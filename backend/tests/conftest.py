@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import create_engine, text
 
 from app import db
+from app.api.eval import recent_calls
 from app.config import get_settings
 from app.main import app
 from app.models import Base
@@ -75,3 +76,9 @@ def create_token(client: httpx.AsyncClient) -> CreateToken:
 def build_auth_header(token: str) -> dict[str, str]:
     """The header that logs a request in."""
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(autouse=True)
+def reset_rate_limit() -> None:
+    """Tests make test users quickly, so each one starts with a fresh limit."""
+    recent_calls.clear()
