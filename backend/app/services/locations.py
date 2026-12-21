@@ -1,6 +1,11 @@
-"""The six cities Twiggy delivers in, and the centre point of each."""
+"""The six cities Twiggy delivers in, distances, and travel time."""
 
+import math
 from typing import NamedTuple
+
+from app.config import get_settings
+
+EARTH_RADIUS_KM = 6371
 
 
 class Location(NamedTuple):
@@ -24,3 +29,16 @@ CITY_CENTRES: dict[str, Location] = {
 def get_city_centre_address(city: str) -> str:
     """Address text for a user who only told us their city."""
     return f"City centre, {city}"
+
+
+def get_distance_km(start: Location, end: Location) -> float:
+    """Straight-line distance over the Earth's surface (the haversine formula)."""
+    start_lat, start_lng, end_lat, end_lng = map(math.radians, (*start, *end))
+    lat_part = math.sin((end_lat - start_lat) / 2) ** 2
+    lng_part = math.cos(start_lat) * math.cos(end_lat) * math.sin((end_lng - start_lng) / 2) ** 2
+    return 2 * EARTH_RADIUS_KM * math.asin(math.sqrt(lat_part + lng_part))
+
+
+def get_travel_minutes(distance_km: float) -> int:
+    """Minutes on the road at our delivery speed, rounded up."""
+    return math.ceil(distance_km / get_settings().delivery_speed_kmh * 60)

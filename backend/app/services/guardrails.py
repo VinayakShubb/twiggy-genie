@@ -1,8 +1,11 @@
 """Safety rules. They run on the server, so no client, model or prompt can skip them."""
 
 import re
+from datetime import datetime
+from typing import NamedTuple
 
-from app.models import Dish, Profile
+from app.models import Dish, Profile, Restaurant
+from app.services.opening_hours import find_closed_reason
 
 # Which dish types each diet allows. Jain has one more rule, checked in find_diet_problem.
 ALLOWED_VEG_TYPES: dict[str, set[str]] = {
@@ -76,3 +79,32 @@ def find_dish_problem(dish: Dish, profile: Profile) -> str | None:
     """Return the reason this user must not eat this dish, or None if it is safe for them."""
     # Allergens come first because they are the bigger danger.
     return find_allergen_problem(dish, profile) or find_diet_problem(dish, profile)
+
+
+class GuardrailProblem(NamedTuple):
+    """A broken rule: a code for programs and a sentence for people."""
+
+    code: str
+    message: str
+
+
+def find_order_problem(
+    dish: Dish, restaurant: Restaurant, profile: Profile, now: datetime
+) -> GuardrailProblem | None:
+    """Return the first rule that stops this user ordering this dish now, or None.
+
+    The cart, the preview and the final order all call this, so a dish is checked three times.
+    """
+    allergen_problem = find_allergen_problem(dish, profile)
+    if allergen_problem:
+        return GuardrailProblem("ALLERGEN_CONFLICT", allergen_problem)
+    diet_problem = find_diet_problem(dish, profile)
+    if diet_problem:
+        return GuardrailProblem("DIET_CONFLICT", diet_problem)
+    if restaurant.city != profile.city:
+        message = f"{restaurant.name} is in {restaurant.city} and does not deliver to you in {profile.city}."
+        return GuardrailProblem("OUT_OF_DELIVERY_AREA", message)
+    closed_reason = find_closed_reason(restaurant, now)
+    if closed_reason:
+        return GuardrailProblem("RESTAURANT_CLOSED", closed_reason)
+    return None

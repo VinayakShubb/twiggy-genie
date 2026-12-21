@@ -7,8 +7,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import TwiggyError
 from app.models import Dish, Profile, Restaurant
-from app.schemas import MenuDish, MenuResponse, RestaurantSummary
+from app.schemas import DishSummary, MenuDish, MenuResponse, RestaurantSummary
 from app.services.guardrails import find_dish_problem
+from app.services.locations import Location, get_distance_km
 
 
 async def get_profile(session: AsyncSession, user_id: UUID) -> Profile:
@@ -31,6 +32,27 @@ def build_restaurant_summary(restaurant: Restaurant) -> RestaurantSummary:
         open_hours=f"{restaurant.open_time:%H:%M}-{restaurant.close_time:%H:%M}",
         description=restaurant.description_safe,
         description_flagged=restaurant.description_flagged,
+    )
+
+
+def get_distance_to_user(restaurant: Restaurant, profile: Profile) -> float:
+    """Kilometres from the restaurant to the address in the user's profile."""
+    return get_distance_km(Location(restaurant.lat, restaurant.lng), Location(profile.lat, profile.lng))
+
+
+def build_dish_summary(dish: Dish, restaurant: Restaurant, eta_minutes: int | None) -> DishSummary:
+    """Describe a dish in search results and suggestions."""
+    return DishSummary(
+        id=dish.id,
+        name=dish.name,
+        restaurant_id=restaurant.id,
+        restaurant_name=restaurant.name,
+        price=dish.price,
+        veg_type=dish.veg_type,
+        spice_level=dish.spice_level,
+        allergens=dish.allergens,
+        rating=dish.rating,
+        eta_minutes=eta_minutes,
     )
 
 

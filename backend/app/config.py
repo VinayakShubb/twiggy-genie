@@ -42,6 +42,15 @@ class Settings(BaseSettings):
     allowed_hosts: str = "localhost,127.0.0.1"
     allowed_origins: str = "http://localhost:3000"
 
+    delivery_speed_kmh: float = Field(default=25, gt=0)
+    high_value_threshold: int = 2000
+    confirmation_ttl_seconds: int = 300
+    # 1.0 means real minutes. 0.1 makes an order move ten times faster, for demos.
+    sim_speed: float = Field(default=1.0, gt=0)
+    # False: outside opening hours an order gets a warning. True: it is refused.
+    enforce_open_hours: bool = False
+    tz_name: str = "Asia/Kolkata"
+
     @property
     def app_database_url(self) -> str:
         """Pooled link, used by the running app."""

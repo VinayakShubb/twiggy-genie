@@ -1,5 +1,6 @@
 """Request and response shapes shared by the REST API and the MCP server."""
 
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -158,11 +159,28 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
 
 
+class DishSummary(BaseModel):
+    """A dish in search results or suggestions. Always safe for the user it is shown to."""
+
+    id: str
+    name: str
+    restaurant_id: str
+    restaurant_name: str
+    price: int
+    veg_type: str
+    spice_level: int
+    allergens: list[str]
+    rating: float
+    # None when the user browses a city we can't deliver to them from.
+    eta_minutes: int | None
+
+
 class ToolError(BaseModel):
     """Why a tool refused, in a sentence the assistant can show the user."""
 
     code: str
     message: str
+    alternatives: list[DishSummary] = []
 
 
 class ToolResult(BaseModel):
@@ -217,3 +235,155 @@ class MenuToolResult(ToolResult):
 
     restaurant: RestaurantSummary | None = None
     dishes: list[MenuDish] = []
+
+
+class SearchFilters(BaseModel):
+    """What to look for. The user's diet and allergens always apply on top of these."""
+
+    query: str | None = Field(default=None, max_length=200)
+    cuisine: str | None = Field(default=None, max_length=50)
+    veg_only: bool = False
+    max_price: int | None = Field(default=None, gt=0)
+    min_rating: float | None = Field(default=None, ge=0, le=5)
+    max_eta_minutes: int | None = Field(default=None, gt=0)
+    spice_min: int | None = Field(default=None, ge=0, le=5)
+    spice_max: int | None = Field(default=None, ge=0, le=5)
+    exclude_allergens: list[Allergen] = []
+    city: City | None = None
+    open_now: bool = False
+    limit: int = Field(default=5, ge=1, le=10)
+
+
+class RestaurantResult(BaseModel):
+    """A restaurant in search results, with its best matching dishes."""
+
+    id: str
+    name: str
+    cuisine: str
+    rating: float
+    eta_minutes: int | None
+    distance_km: float | None
+    open_now: bool
+    opens_at: str
+    description: str
+    description_flagged: bool
+    matching_dishes: list[DishSummary]
+
+
+class SearchResponse(BaseModel):
+    """Search results, plus what was left out and why."""
+
+    restaurants: list[RestaurantResult] = []
+    filtered_note: str | None = None
+    # Filled only when nothing matched.
+    alternatives: list[DishSummary] = []
+
+
+class AddToCartRequest(BaseModel):
+    """A dish and how many."""
+
+    dish_id: str
+    quantity: int = 1
+
+
+class UpdateCartRequest(BaseModel):
+    """The new quantity for a dish in the cart. 0 removes it."""
+
+    quantity: int
+
+
+class OrderLine(BaseModel):
+    """One dish in a cart or an order."""
+
+    dish_id: str
+    name: str
+    quantity: int
+    price: int
+    line_total: int
+
+
+class CartResponse(BaseModel):
+    """The user's cart."""
+
+    restaurant_id: str | None = None
+    restaurant_name: str | None = None
+    open_now: bool | None = None
+    items: list[OrderLine] = []
+    subtotal: int = 0
+    eta_minutes: int | None = None
+    warnings: list[str] = []
+
+
+class PreviewResponse(BaseModel):
+    """What the user must see before saying yes, and the id that proves they saw it."""
+
+    confirmation_id: str
+    expires_at: datetime
+    restaurant_name: str
+    items: list[OrderLine]
+    subtotal: int
+    total: int
+    eta_minutes: int
+    deliver_to: str
+    warnings: list[str]
+    requires_second_confirmation: bool
+    over_default_budget: bool
+    confirm_prompt: str
+
+
+class PlaceOrderRequest(BaseModel):
+    """The confirmation id from a preview, and the second yes for a large order."""
+
+    confirmation_id: str
+    high_value_confirmed: bool = False
+
+
+class TimelineStep(BaseModel):
+    """A status the order has reached, and when."""
+
+    status: str
+    at: datetime
+
+
+class OrderResponse(BaseModel):
+    """An order as its owner sees it."""
+
+    id: UUID
+    status: str
+    restaurant_name: str
+    items: list[OrderLine]
+    total: int
+    deliver_to: str
+    placed_at: datetime
+    eta_minutes: int
+    eta_remaining_minutes: int
+    timeline: list[TimelineStep]
+
+
+class SearchToolResult(ToolResult, SearchResponse):
+    """Result of search_restaurants."""
+
+
+class CartToolResult(ToolResult):
+    """Result of every cart tool."""
+
+    cart: CartResponse | None = None
+
+
+class PreviewToolResult(ToolResult):
+    """Result of preview_order. The preview fields are missing when it was refused."""
+
+    confirmation_id: str | None = None
+    preview: PreviewResponse | None = None
+
+
+class OrderToolResult(ToolResult):
+    """Result of place_order, track_order and cancel_order."""
+
+    order: OrderResponse | None = None
+
+
+class ProfileToolResult(ToolResult):
+    """Result of get_profile."""
+
+    profile: ProfileResponse | None = None
