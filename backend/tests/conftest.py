@@ -1,0 +1,77 @@
+"""Shared test setup.
+
+Tests use a temporary schema with a random name in the real Postgres database. It gets its own
+tables and catalogue and is deleted at the end, so tests never touch real users or orders.
+"""
+
+import asyncio
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from uuid import uuid4
+
+import httpx
+import pytest
+from sqlalchemy import create_engine, text
+
+from app import db
+from app.config import get_settings
+from app.main import app
+from app.models import Base
+from app.seed import seed_catalogue
+
+CreateToken = Callable[..., Awaitable[str]]
+
+
+@pytest.fixture(scope="session")
+def anyio_backend() -> tuple[str, dict]:
+    """Run async tests on asyncio. The Postgres driver can't use the default Windows event loop."""
+    return "asyncio", {"loop_factory": asyncio.SelectorEventLoop}
+
+
+@pytest.fixture(scope="session")
+def test_schema() -> Iterator[str]:
+    """Create a temporary schema with tables and the full catalogue, then delete it."""
+    schema_name = f"test_{uuid4().hex}"
+    engine = create_engine(get_settings().migration_database_url)
+    test_engine = engine.execution_options(schema_translate_map={None: schema_name})
+    with engine.begin() as connection:
+        connection.execute(text(f"CREATE SCHEMA {schema_name}"))
+    try:
+        with test_engine.begin() as connection:
+            Base.metadata.create_all(connection)
+            seed_catalogue(connection)
+        yield schema_name
+    finally:
+        with engine.begin() as connection:
+            connection.execute(text(f"DROP SCHEMA {schema_name} CASCADE"))
+        engine.dispose()
+
+
+@pytest.fixture(scope="session")
+async def client(test_schema: str, anyio_backend: tuple) -> AsyncIterator[httpx.AsyncClient]:
+    """A client that calls our app directly, with every query sent to the temporary schema."""
+    engine = db.create_database_engine(get_settings().app_database_url)
+    db.open_session.configure(bind=engine.execution_options(schema_translate_map={None: test_schema}))
+    async with (
+        app.router.lifespan_context(app),
+        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost:8000") as http_client,
+    ):
+        yield http_client
+    await engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def create_token(client: httpx.AsyncClient) -> CreateToken:
+    """A helper that makes a test user and returns their token."""
+
+    async def create(diet: str = "veg", allergens: list[str] | None = None, city: str = "Bengaluru") -> str:
+        body = {"diet": diet, "allergens": allergens or [], "city": city, "budget": 500}
+        response = await client.post("/api/eval/token", json=body)
+        assert response.status_code == 200, response.text
+        return response.json()["token"]
+
+    return create
+
+
+def build_auth_header(token: str) -> dict[str, str]:
+    """The header that logs a request in."""
+    return {"Authorization": f"Bearer {token}"}
