@@ -1,0 +1,3 @@
+* text=auto
+# Keep the official dataset byte for byte as the organisers gave it.
+data/* -text
