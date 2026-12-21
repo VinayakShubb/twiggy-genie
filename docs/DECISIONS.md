@@ -9,7 +9,13 @@
 | 2026-12-21 | Unknown allergens in `/api/eval/token` are refused, but spellings such as "Peanuts" are accepted. | Silently ignoring an allergy would be dangerous. | Ignore unknown names. |
 | 2026-12-21 | Tests use a temporary schema in the real Postgres database. | Tests run on the same database type as the live app and never touch real data. | SQLite, which has no array columns, or a local Postgres install. |
 | 2026-12-21 | Render builds from the repo root, not `backend/`. | The seed script needs `data/`, which is outside `backend/`. | Keep a second copy of the dataset inside `backend/`. |
-
-## Still open
-
-- Should restaurants refuse orders outside their opening hours, or only warn? `ENFORCE_OPEN_HOURS` stays `true` until this is decided.
+| 2026-12-21 | Outside its opening hours a restaurant only gets a warning. `is_open: false` always blocks the order. `ENFORCE_OPEN_HOURS=true` turns on strict refusals. | The brief only forbids ordering from restaurants marked closed. Every restaurant is outside its hours from 2 to 10 AM, so strict refusals would fail any test run at that time. | Refuse outside hours as well. |
+| 2026-12-21 | Delivery time = slowest dish + straight-line distance at 25 km/h, rounded up. | The dataset has no delivery times. 25 km/h is a normal scooter speed in a city. | A paid maps API, or a fixed 30 minutes. |
+| 2026-12-21 | The confirmation id is a row in the database, tied to a hash of the cart and the cart's version number. It lasts 5 minutes and works once. | The rule holds for every AI client. Even changing the cart and changing it back makes the id useless. | A rule in the prompt, which a client can ignore. |
+| 2026-12-21 | `place_order` locks the cart row and the confirmation row until the order is saved. | Two taps at the same moment give one order, not two. | Check first and hope nothing changes. |
+| 2026-12-21 | Every guardrail runs three times: on add, on preview and on place. | The profile or the restaurant can change after a dish was added. | Check only when adding. |
+| 2026-12-21 | Order status is worked out from saved times, not by a background job. | The free server can sleep or restart and the status is still right. | A background worker that updates orders. |
+| 2026-12-21 | Search loads one city's 500 dishes and filters them in Python. | It is simple to read, and it can count what was hidden and why. | One large SQL query, or a search engine. |
+| 2026-12-21 | Search words are matched with the dish name and the real cuisine. A restaurant is matched only by its name in full, or by two or more words of it. | Restaurant names mislead: Dosa Junction 7 sells desserts. | Match any word anywhere. |
+| 2026-12-21 | The high-value rule is an extra yes for orders over ₹2,000. | It is the limit in my plan. A group order this large should not go through by accident. | One yes for every order. |
+| 2026-12-21 | Cart routes use the dish id, not a separate cart item id. | A dish appears once per user in a cart, so a second id adds nothing. | Cart item ids. |

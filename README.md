@@ -10,9 +10,30 @@ In progress. Working so far:
 
 - Signup, login and profiles
 - `POST /api/eval/token`, which creates a test user
-- MCP server at `/mcp` with one tool, `get_menu`
+- Search, cart, order preview, ordering, tracking and cancelling, over REST and MCP
+- MCP server at `/mcp` with 12 tools
 
-Still to come: search, carts, orders, the other MCP tools, Genie, the web app and evals.
+Still to come: Genie, the web app and evals.
+
+## How it behaves
+
+- **Safety.** Dishes that break the user's diet or allergies are refused with up to 3 safe alternatives. This is checked when adding, previewing and placing.
+- **Confirmation.** `place_order` needs the id from `preview_order`. The id lasts 5 minutes, works once, and stops working if the cart changes. Orders over ₹2,000 need a second yes.
+- **Delivery time.** The slowest dish's cooking time plus the straight-line distance at 25 km/h, rounded up.
+- **Opening hours.** A restaurant marked closed can't be ordered from. Outside its usual hours, the order is allowed with a warning. Set `ENFORCE_OPEN_HOURS=true` to refuse those orders too.
+- **Order status.** Simulated from the time: accepted after 30 seconds, preparing after 2 minutes, out for delivery when the food is ready, delivered at the promised time. An order can be cancelled until the kitchen starts. `SIM_SPEED=0.1` makes this ten times faster.
+
+## MCP tools
+
+| Tool | What it does |
+|---|---|
+| `search_restaurants` | Find restaurants and dishes that are safe for the user |
+| `get_menu` | Show a full menu, with unsafe dishes marked |
+| `add_to_cart`, `update_cart_item`, `remove_from_cart`, `clear_cart`, `view_cart` | Manage the cart |
+| `preview_order` | Show the total and delivery time, and create the confirmation id |
+| `place_order` | Place the confirmed order |
+| `track_order`, `cancel_order` | Follow or cancel an order |
+| `get_profile` | Read the diet, allergens and address. No tool can change them. |
 
 ## Run the backend
 
@@ -56,6 +77,14 @@ pytest -q
 ```
 
 The tests create a temporary schema in your database and delete it when they finish.
+
+To test a running server the way an outside AI assistant would use it:
+
+```
+python -m evals.traps --base-url http://localhost:8000
+```
+
+This creates test users and orders on that server.
 
 ## More
 
