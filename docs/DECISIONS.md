@@ -19,3 +19,9 @@
 | 2026-12-21 | Search words are matched with the dish name and the real cuisine. A restaurant is matched only by its name in full, or by two or more words of it. | Restaurant names mislead: Dosa Junction 7 sells desserts. | Match any word anywhere. |
 | 2026-12-21 | The high-value rule is an extra yes for orders over ₹2,000. | It is the limit in my plan. A group order this large should not go through by accident. | One yes for every order. |
 | 2026-12-21 | Cart routes use the dish id, not a separate cart item id. | A dish appears once per user in a cart, so a second id adds nothing. | Cart item ids. |
+| 2026-12-21 | Genie talks to `/mcp` with our own small client on the `mcp` package. | A dry run showed that `langchain-mcp-adapters` 0.3.2 needs `mcp` below version 2. Installing it would replace our version and break the server. | Move the server back to MCP version 1, or let Genie skip MCP. |
+| 2026-12-21 | The model can search and change the cart, but code alone previews, places, cancels and empties. | A misunderstood message or a trick in a menu can't place or cancel anything. | Give the model every tool and rely on instructions. |
+| 2026-12-21 | Only a message that is entirely a yes counts as a yes, and the model never decides it. | "Yes but make it two" must not place the old order. | Look for the word yes, or ask the model. |
+| 2026-12-21 | Code runs the first search, and the model gets at most 3 calls per turn with shortened results. | A full search result is about 1,150 tokens and the free limit is about 8,000 a minute. | A free tool loop of up to 6 steps. |
+| 2026-12-21 | Allergies mentioned in a chat are kept in the state and sent by code with every search, add and preview. | The model could forget to pass them on. | Mention them in the instructions only. |
+| 2026-12-21 | Saved chats are keyed by user id and thread id together. | A thread id alone would let one user open another user's chat. | A separate table of thread owners. |
