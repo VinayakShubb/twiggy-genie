@@ -1,0 +1,28 @@
+# Render settings for the backend. Secrets are typed into the dashboard, never written here.
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: python
+    plan: free
+    # Same region as the Neon database, so queries are fast.
+    region: singapore
+    # No rootDir, because the seed script needs the data folder, which is outside backend.
+    buildCommand: cd backend && pip install . && alembic upgrade head && python -m app.seed
+    # Render sits behind a proxy. These flags let the app see the real address and https.
+    startCommand: cd backend && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_DIRECT
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: http://localhost:3000
