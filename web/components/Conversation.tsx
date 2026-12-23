@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useChat, type ChatMessage } from "@/lib/chat";
 import type { Feeling } from "@/lib/genieFace";
 import { ChatMessageView } from "./ChatMessage";
@@ -8,11 +8,10 @@ import { ChatMessageView } from "./ChatMessage";
 /** Everything said so far. */
 export function Conversation() {
   const { messages, progress } = useChat();
-  const end = useRef<HTMLDivElement>(null);
 
-  // Keep the newest message in view.
+  // Keep the newest message in view. The message box floats over the page, so only the very bottom shows it all.
   useEffect(() => {
-    if (messages.length > 1) end.current?.scrollIntoView({ block: "end" });
+    if (messages.length > 1) window.scrollTo({ top: document.documentElement.scrollHeight });
   }, [messages, progress]);
 
   return (
@@ -24,8 +23,6 @@ export function Conversation() {
             <ChatMessageView message={message} isLatest={index === messages.length - 1} />
           </div>
         ))}
-        {/* The scroll margin leaves room for the message box, which floats over the page. */}
-        <div ref={end} className="scroll-mb-72" />
       </div>
     </>
   );

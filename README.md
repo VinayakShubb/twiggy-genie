@@ -4,6 +4,8 @@ Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 
 
 Twiggy Genie has three parts: a food-ordering commerce API, a remote MCP server at `/mcp`, and Genie, a web chat agent that orders through the same MCP tools.
 
+**Try it:** [twiggy-genie-tawny.vercel.app](https://twiggy-genie-tawny.vercel.app). Press **Try the demo account** on the login page.
+
 ## Status
 
 In progress. Working so far:
@@ -15,7 +17,7 @@ In progress. Working so far:
 - Genie, the chat agent, at `POST /api/chat`
 - The web app: a home screen where Genie takes the order, plus login, food preferences, restaurants, menus, cart, order tracking and past orders
 
-Still to come: the web app's public link, and evals.
+Still to come: evals.
 
 ## How Genie works
 

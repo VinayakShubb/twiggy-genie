@@ -21,8 +21,8 @@ type Props = {
 };
 
 /**
- * The small Genie above the message box. While it works it rides along a loading bar, going through its moods,
- * with a line about food to read. Nobody knows how long an answer takes, so the bar slows down and never reaches the end.
+ * The small Genie above the message box. While it works it stands in the middle and goes through its moods, with a
+ * line about food to read. Nobody knows how long an answer takes, so the bar slows down and never reaches the end.
  */
 export function GenieStatus({ mood, feeling, pokes, progress, children }: Props) {
   const isWorking = progress !== null;
@@ -31,42 +31,38 @@ export function GenieStatus({ mood, feeling, pokes, progress, children }: Props)
   const workingMood = changes === 0 ? mood : MOODS[changes % MOODS.length];
   const workingFeeling = changes === 0 ? "thinking" : workingMood.feeling;
 
-  const speed = isWorking ? "duration-[14s] ease-[cubic-bezier(0.1,0.75,0.25,1)]" : "duration-500 ease-out";
-  return (
-    <div className={isWorking ? "glass glass-blur rounded-2xl p-3 pt-2" : "px-1"}>
-      <div className={`relative flex h-14 items-end sm:h-22 ${isWorking ? "overflow-x-clip" : ""}`}>
-        <div className={`pointer-events-none absolute inset-0 transition-transform ${speed} ${isWorking ? "translate-x-[82%]" : ""}`}>
-          <div className="absolute bottom-0 left-0 h-full [view-transition-name:genie]">
-            <Genie
-              mood={isWorking ? workingMood : mood}
-              feeling={isWorking ? workingFeeling : feeling}
-              pokes={pokes + changes}
-              className="h-full"
-            />
-          </div>
+  if (isWorking) {
+    const lineIndex = Math.floor(changes / CHANGES_PER_LINE);
+    return (
+      <div className="flex flex-col items-center pb-3 text-center">
+        <div className="pointer-events-none h-14 [view-transition-name:genie] sm:h-18">
+          <Genie mood={workingMood} feeling={workingFeeling} pokes={pokes + changes} className="h-full" />
         </div>
-        {!isWorking && (
-          <div className="-mr-5 ml-17 flex min-w-0 flex-1 animate-[rise_.35s_both] gap-2 overflow-x-auto p-1 pr-5 pb-2 sm:mr-0 sm:pr-1 sm:pb-3 [scrollbar-width:none] sm:ml-27">
-            {children}
-          </div>
-        )}
+        <div className="mt-2 h-1 w-24 overflow-hidden rounded-full bg-white/14">
+          <div
+            style={{ backgroundColor: workingMood.tint }}
+            className="h-full origin-left animate-[load_14s_cubic-bezier(0.1,0.75,0.25,1)_both] rounded-full"
+          />
+        </div>
+        <p role="status" className="mt-2 text-sm font-medium">
+          {progress}…
+        </p>
+        {/* Room for two lines, so nothing jumps when a longer one comes. */}
+        <p key={lineIndex} className="mt-0.5 min-h-10 max-w-xs animate-[rise_.4s_both] text-sm text-balance text-muted">
+          {getFoodLine(pokes + lineIndex)}
+        </p>
       </div>
-      {isWorking && (
-        <>
-          <div className="h-1.5 overflow-hidden rounded-full bg-white/14">
-            <div
-              style={{ backgroundColor: workingMood.tint }}
-              className="h-full origin-left animate-[load_14s_cubic-bezier(0.1,0.75,0.25,1)_both] rounded-full"
-            />
-          </div>
-          <p role="status" className="pt-2.5 font-semibold">
-            {progress}…
-          </p>
-          <p key={Math.floor(changes / CHANGES_PER_LINE)} className="min-h-12 animate-[rise_.4s_both] text-sm text-muted sm:min-h-6 sm:text-[15px]">
-            {getFoodLine(pokes + Math.floor(changes / CHANGES_PER_LINE))}
-          </p>
-        </>
-      )}
+    );
+  }
+
+  return (
+    <div className="flex h-14 items-end px-1 sm:h-22">
+      <div className="pointer-events-none h-full shrink-0 [view-transition-name:genie]">
+        <Genie mood={mood} feeling={feeling} pokes={pokes} className="h-full" />
+      </div>
+      <div className="-mr-5 flex min-w-0 flex-1 animate-[rise_.35s_both] gap-2 overflow-x-auto p-1 pr-5 pb-2 [scrollbar-width:none] sm:mr-0 sm:pr-1 sm:pb-3">
+        {children}
+      </div>
     </div>
   );
 }
