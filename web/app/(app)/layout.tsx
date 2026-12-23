@@ -31,7 +31,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <ChatProvider>
         <div className="flex min-h-dvh flex-col">
           <Header profile={session.me.profile} />
-          <main className="flex flex-1 flex-col pb-10">{children}</main>
+          <main className="flex flex-1 flex-col pb-4 md:pb-10">{children}</main>
           <PhoneTabs />
         </div>
         <CartNotice />

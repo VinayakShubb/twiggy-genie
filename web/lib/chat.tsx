@@ -26,7 +26,7 @@ type Chat = {
   progress: string | null;
   /** Send a message. `shownAs` is what the bubble says when a button sends something shorter. */
   send: (text: string, shownAs?: string) => Promise<void>;
-  /** Forget this conversation and go back to the moods. */
+  /** Forget this conversation. */
   startOver: () => void;
 };
 

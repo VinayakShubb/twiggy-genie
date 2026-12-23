@@ -25,7 +25,7 @@ export function PhoneTabs() {
   const isBrowsing = pathname.startsWith("/restaurants");
 
   return (
-    <div className="pointer-events-none sticky bottom-0 z-20 px-3 pb-3 md:hidden">
+    <div className="pointer-events-none sticky bottom-0 z-20 px-3 pb-2.5 md:hidden">
       {isBrowsing && itemCount > 0 && (
         <Link
           href="/cart"
@@ -37,15 +37,15 @@ export function PhoneTabs() {
           <span>View cart</span>
         </Link>
       )}
-      <nav aria-label="Main" className="glass glass-blur pointer-events-auto mx-auto grid max-w-sm grid-cols-4 rounded-full p-1.5">
+      <nav aria-label="Main" className="glass glass-blur pointer-events-auto mx-auto grid max-w-xs grid-cols-4 rounded-full p-1">
         {TABS.map((tab) => (
           <Link
             key={tab.href}
             href={tab.href}
             aria-current={isOpen(tab.href, pathname) ? "page" : undefined}
-            className="flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold text-muted transition-colors aria-[current=page]:bg-white/12 aria-[current=page]:text-ink"
+            className="flex min-h-12 flex-col items-center justify-center rounded-full text-[11px] font-semibold text-muted transition-colors aria-[current=page]:bg-white/12 aria-[current=page]:text-ink"
           >
-            <FoodIcon name={tab.icon} size={28} />
+            <FoodIcon name={tab.icon} size={24} />
             {tab.text}
           </Link>
         ))}

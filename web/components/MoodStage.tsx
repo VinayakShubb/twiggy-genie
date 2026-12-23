@@ -59,7 +59,7 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
         className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]"
       >
         {MOODS.map(({ name, title, tint }) => (
-          <div key={name} className="h-[min(37dvh,440px)] w-full shrink-0 snap-center px-5 text-center sm:h-[min(54dvh,540px)]">
+          <div key={name} className="h-[min(37dvh,440px)] w-full shrink-0 snap-center px-5 text-center sm:h-[clamp(260px,100dvh_-_410px,580px)]">
             <h1
               style={{ color: tint, textShadow: "0 0 28px rgb(21 21 23 / 0.9)" }}
               className="mx-auto max-w-4xl font-display text-[27px] leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl"
@@ -88,7 +88,7 @@ function ArrowButton({ label, side, index, onPress }: ArrowProps) {
       disabled={index < 0 || index >= MOODS.length}
       onClick={() => onPress(index)}
       className={`group glass-clear absolute top-1/2 hidden size-16 place-items-center rounded-full transition duration-300 active:scale-90 disabled:opacity-0 md:grid ${
-        side === "left" ? "left-[12%]" : "right-[12%] rotate-180"
+        side === "left" ? "left-6 lg:left-10" : "right-6 rotate-180 lg:right-10"
       }`}
     >
       <span className="transition-transform duration-300 group-hover:-translate-x-1">

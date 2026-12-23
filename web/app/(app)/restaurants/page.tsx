@@ -122,7 +122,7 @@ function Results({ answer }: { answer: SearchResponse }) {
   return (
     <>
       {answer.filtered_note && <p className="text-muted">{answer.filtered_note}</p>}
-      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5">
         {answer.restaurants.map((restaurant) => (
           <RestaurantCard key={restaurant.id} restaurant={restaurant} />
         ))}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Unbounded } from "next/font/google";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   description: "Tell Genie what you feel like eating. It finds dishes that fit your budget, diet and allergies.",
   icons: { icon: "/logo.png" },
 };
+
+/** When the phone's keyboard opens, the page gets shorter, so the message box stays above it. */
+export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 
 /** The outer page. Every screen can read who is logged in. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {

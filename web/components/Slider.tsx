@@ -13,7 +13,9 @@ export function Slider({ label, children }: { label: string; children: React.Rea
   const [hasMore, setHasMore] = useState({ left: false, right: false });
 
   function checkEnds() {
-    const { scrollLeft, clientWidth, scrollWidth } = track.current!;
+    // The browser can measure once more after the user has left the page.
+    if (!track.current) return;
+    const { scrollLeft, clientWidth, scrollWidth } = track.current;
     // Browsers round these numbers, so the last pixel doesn't count.
     const left = scrollLeft > 1;
     const right = scrollLeft + clientWidth < scrollWidth - 1;
@@ -36,14 +38,14 @@ export function Slider({ label, children }: { label: string; children: React.Rea
   // The row fades out on a side that has more cards.
   const fade = `linear-gradient(to right, ${hasMore.left ? "transparent" : "#000"}, #000 90px calc(100% - 90px), ${hasMore.right ? "transparent" : "#000"})`;
   return (
-    <div role="group" aria-label={label} className="group/slider relative -mx-4 sm:-mx-6">
+    <div role="group" aria-label={label} className="group/slider relative -mx-4 sm:-mx-6 lg:-mx-10">
       <div
         ref={track}
         onScroll={checkEnds}
         style={{ maskImage: fade }}
-        className="relative snap-x scroll-px-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:scroll-px-6"
+        className="relative snap-x scroll-px-4 overflow-x-auto overscroll-x-contain [scrollbar-width:none] sm:scroll-px-6 lg:scroll-px-10"
       >
-        <div ref={cards} className="flex w-max gap-3 px-4 py-2 sm:gap-4 sm:px-6">
+        <div ref={cards} className="flex w-max gap-3 px-4 py-2 sm:gap-4 sm:px-6 lg:px-10">
           {children}
         </div>
       </div>

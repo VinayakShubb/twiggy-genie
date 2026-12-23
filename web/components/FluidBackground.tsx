@@ -33,8 +33,10 @@ void main() {
     place.x += 0.50 / i * sin(i * 1.3 * place.y + time * 0.30 + i * 1.7);
     place.y += 0.42 / i * cos(i * 1.2 * place.x + time * 0.24 + i * 2.3);
   }
-  float ripples = 0.5 + 0.5 * sin(length(place - vec2(0.2, 0.1)) * 5.2 - time * 0.35);
-  float heat = ripples * smoothstep(0.5, 1.08, away) * strength;
+  float ripples = 0.5 + 0.5 * sin(length(place - vec2(0.2, 0.1)) * 5.2 + time * 0.35);
+  // The glow leans in towards the middle and back out again, like slow breathing.
+  float edge = 0.35 - 0.06 * sin(time * 0.4);
+  float heat = ripples * smoothstep(edge, edge + 0.68, away) * strength;
 
   vec3 color = vec3(0.082, 0.082, 0.09);
   color = mix(color, colors[0], smoothstep(0.10, 0.34, heat));
@@ -48,7 +50,7 @@ type Painter = { gl: WebGLRenderingContext; program: WebGLProgram };
 
 type Props = { colors: Mood["background"]; /** From 0 to 1. Lower it where people read. */ strength?: number };
 
-/** Glowing shapes that flow around the edges of the screen. Without WebGL the page keeps its plain violet glow. */
+/** Glowing shapes that flow in from the edges of the screen. Without WebGL the page keeps its plain violet glow. */
 export function FluidBackground({ colors, strength = 1 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const painter = useRef<Painter | null>(null);

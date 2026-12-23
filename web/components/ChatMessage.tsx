@@ -14,11 +14,12 @@ type Props = { message: ChatMessage; isLatest: boolean };
 export function ChatMessageView({ message, isLatest }: Props) {
   const { send, progress } = useChat();
   const canAnswer = isLatest && progress === null;
-  const look = message.from === "user" ? "self-end bg-brand text-white" : "self-start glass";
+  // Genie's words are plain text on the page. Only the user's are in a bubble.
+  const look = message.from === "user" ? "max-w-[82%] self-end rounded-3xl bg-brand px-4 py-2.5 text-white" : "self-start leading-relaxed";
 
   return (
     <div className="flex flex-col gap-3">
-      <p className={`max-w-[85%] rounded-2xl px-4 py-3 whitespace-pre-line sm:max-w-xl ${look}`}>{message.text}</p>
+      <p className={`whitespace-pre-line sm:max-w-xl ${look}`}>{message.text}</p>
       {message.dishes?.map((dish, index) => (
         <DishCard key={dish.id} dish={dish}>
           {/* Genie numbered these dishes, so the number is the clearest answer to send. */}

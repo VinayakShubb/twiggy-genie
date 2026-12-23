@@ -23,6 +23,8 @@
 
 @layer base {
   html {
+    /* Phones hold the screen closer, so everything is a little smaller there. */
+    @apply max-md:text-[93.75%];
     /* Makes the browser's own parts dark too, such as scrollbars and select menus. */
     color-scheme: dark;
   }
@@ -50,7 +52,7 @@
     @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-white/18 bg-white/8 px-4 text-center font-semibold transition hover:border-white/50 hover:bg-white/14 disabled:opacity-60;
   }
   .chip {
-    @apply glass min-h-11 shrink-0 rounded-full px-4 font-medium whitespace-nowrap transition hover:border-white/50 disabled:opacity-60;
+    @apply glass min-h-10 shrink-0 rounded-full px-3.5 text-sm font-medium whitespace-nowrap md:min-h-11 md:px-4 md:text-base transition hover:border-white/50 disabled:opacity-60;
   }
   .chip[aria-pressed="true"] {
     @apply border-accent bg-brand/70 font-semibold text-white;
@@ -64,7 +66,7 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
   .page {
-    @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6;
+    @apply mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-10;
   }
   .title {
     @apply font-display text-xl font-semibold tracking-tight text-balance sm:text-2xl;

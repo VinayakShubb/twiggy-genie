@@ -34,7 +34,7 @@ export function GenieStatus({ mood, feeling, pokes, progress, children }: Props)
   const speed = isWorking ? "duration-[14s] ease-[cubic-bezier(0.1,0.75,0.25,1)]" : "duration-500 ease-out";
   return (
     <div className={isWorking ? "glass glass-blur rounded-2xl p-3 pt-2" : "px-1"}>
-      <div className="relative flex h-18 items-end overflow-x-clip sm:h-22">
+      <div className={`relative flex h-14 items-end sm:h-22 ${isWorking ? "overflow-x-clip" : ""}`}>
         <div className={`pointer-events-none absolute inset-0 transition-transform ${speed} ${isWorking ? "translate-x-[82%]" : ""}`}>
           <div className="absolute bottom-0 left-0 h-full [view-transition-name:genie]">
             <Genie
@@ -46,7 +46,7 @@ export function GenieStatus({ mood, feeling, pokes, progress, children }: Props)
           </div>
         </div>
         {!isWorking && (
-          <div className="ml-22 flex min-w-0 flex-1 animate-[rise_.35s_both] gap-2 overflow-x-auto p-1 pb-3 [scrollbar-width:none] sm:ml-27">
+          <div className="-mr-5 ml-17 flex min-w-0 flex-1 animate-[rise_.35s_both] gap-2 overflow-x-auto p-1 pr-5 pb-2 sm:mr-0 sm:pr-1 sm:pb-3 [scrollbar-width:none] sm:ml-27">
             {children}
           </div>
         )}
@@ -62,7 +62,7 @@ export function GenieStatus({ mood, feeling, pokes, progress, children }: Props)
           <p role="status" className="pt-2.5 font-semibold">
             {progress}…
           </p>
-          <p key={Math.floor(changes / CHANGES_PER_LINE)} className="min-h-12 animate-[rise_.4s_both] text-[15px] text-muted sm:min-h-6">
+          <p key={Math.floor(changes / CHANGES_PER_LINE)} className="min-h-12 animate-[rise_.4s_both] text-sm text-muted sm:min-h-6 sm:text-[15px]">
             {getFoodLine(pokes + Math.floor(changes / CHANGES_PER_LINE))}
           </p>
         </>
