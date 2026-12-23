@@ -21,3 +21,6 @@ node_modules/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Full-size originals (110 MB). The app uses the cropped copies in web/public.
+IMAGES FOR TWIGGY/
