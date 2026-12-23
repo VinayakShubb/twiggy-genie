@@ -68,6 +68,17 @@
   .page {
     @apply mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-10;
   }
+  /* --raised goes from 0 (flat) to 1 (lifted) while the finger moves, so the card needs no animation of its own. */
+  .raised-card {
+    translate: 0 calc(var(--raised, 0) * -14px);
+    scale: calc(0.9 + var(--raised, 0) * 0.12);
+    opacity: calc(0.55 + var(--raised, 0) * 0.45);
+    filter: drop-shadow(0 12px 10px rgb(0 0 0 / calc(var(--raised, 0) * 0.55)));
+    @media (width >= 64rem) {
+      scale: calc(1 + var(--raised, 0) * 0.04);
+      opacity: 1;
+    }
+  }
   .title {
     @apply font-display text-xl font-semibold tracking-tight text-balance sm:text-2xl;
   }

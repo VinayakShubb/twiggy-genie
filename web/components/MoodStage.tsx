@@ -100,7 +100,7 @@ function ArrowButton({ label, side, index, onPress }: ArrowProps) {
 
 /**
  * One card for each mood, for people who would rather tap than swipe. On phones and tablets the row moves together
- * with the slides, so the card of the mood on screen is always in the middle. On a laptop all the cards fit.
+ * with the slides, so the card of the mood on screen is always in the middle. On a laptop all the cards fit. The chosen card rises.
  */
 export function MoodButtons({ slides, moodIndex, onShow }: Pick<Props, "slides" | "moodIndex" | "onShow">) {
   const row = useRef<HTMLDivElement>(null);
@@ -108,10 +108,14 @@ export function MoodButtons({ slides, moodIndex, onShow }: Pick<Props, "slides" 
   useEffect(() => {
     const stage = slides.current!;
     function follow() {
-      const [first, second] = row.current!.children as HTMLCollectionOf<HTMLElement>;
+      const cards = [...row.current!.children] as HTMLElement[];
       // 1.5 means halfway between the second and the third slide.
       const position = stage.scrollLeft / stage.clientWidth;
-      row.current!.scrollLeft = position * (second.offsetLeft - first.offsetLeft);
+      row.current!.scrollLeft = position * (cards[1].offsetLeft - cards[0].offsetLeft);
+      // The card in the middle is fully raised (1). One card further away it lies flat (0).
+      cards.forEach((card, index) => {
+        card.style.setProperty("--raised", String(Math.max(0, 1 - Math.abs(index - position))));
+      });
     }
     follow();
     stage.addEventListener("scroll", follow, { passive: true });
@@ -123,14 +127,14 @@ export function MoodButtons({ slides, moodIndex, onShow }: Pick<Props, "slides" 
       ref={row}
       role="group"
       aria-label="Choose a mood"
-      className="flex gap-2.5 overflow-x-auto px-[calc(50%-4.5rem)] py-1 [scrollbar-width:none] [view-transition-name:moods] sm:px-[calc(50%-4.75rem)] lg:justify-center lg:px-10"
+      className="flex gap-2.5 overflow-x-auto -my-5 px-[calc(50%-4.5rem)] py-6 [scrollbar-width:none] [view-transition-name:moods] sm:px-[calc(50%-4.75rem)] lg:justify-center lg:px-10"
     >
       {MOODS.map(({ name, picture }, index) => (
         <button
           key={name}
           aria-pressed={index === moodIndex}
           onClick={() => onShow(index)}
-          className="group glass relative flex h-20 w-36 shrink-0 items-start overflow-hidden rounded-2xl p-3 text-left text-[15px] leading-tight font-semibold transition duration-300 hover:border-white/50 aria-pressed:border-white/80 max-lg:not-aria-pressed:scale-90 max-lg:not-aria-pressed:opacity-55 sm:h-24 sm:w-38"
+          className="group glass relative flex h-20 w-36 shrink-0 items-start overflow-hidden rounded-2xl p-3 text-left text-[15px] leading-tight font-semibold raised-card transition-colors duration-300 hover:border-white/50 aria-pressed:border-white/80 sm:h-24 sm:w-38"
         >
           {name}
           <FoodPicture
