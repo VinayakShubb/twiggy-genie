@@ -10,6 +10,7 @@ const TABS = [
   { href: "/", icon: "home", text: "Genie" },
   { href: "/restaurants", icon: "restaurants", text: "Restaurants" },
   { href: "/orders", icon: "orders", text: "Orders" },
+  { href: "/cart", icon: "cart", text: "Cart" },
   { href: "/preferences", icon: "profile", text: "Profile" },
 ] as const;
 
@@ -37,15 +38,25 @@ export function PhoneTabs() {
           <span>View cart</span>
         </Link>
       )}
-      <nav aria-label="Main" className="glass glass-blur pointer-events-auto mx-auto grid max-w-xs grid-cols-4 rounded-full p-1">
+      <nav aria-label="Main" className="glass glass-blur pointer-events-auto mx-auto grid max-w-sm grid-cols-5 rounded-full p-1">
         {TABS.map((tab) => (
           <Link
             key={tab.href}
             href={tab.href}
             aria-current={isOpen(tab.href, pathname) ? "page" : undefined}
-            className="flex min-h-12 flex-col items-center justify-center rounded-full text-[11px] font-semibold text-muted transition-colors aria-[current=page]:bg-white/12 aria-[current=page]:text-ink"
+            className="flex min-h-12 flex-col items-center justify-center rounded-full text-[10.5px] font-semibold text-muted transition-colors aria-[current=page]:bg-white/12 aria-[current=page]:text-ink"
           >
-            <FoodIcon name={tab.icon} size={24} />
+            <span className="relative">
+              <FoodIcon name={tab.icon} size={24} />
+              {tab.href === "/cart" && itemCount > 0 && (
+                <span
+                  aria-label={formatItemCount(itemCount)}
+                  className="absolute -top-1 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] leading-none font-bold text-white"
+                >
+                  {itemCount}
+                </span>
+              )}
+            </span>
             {tab.text}
           </Link>
         ))}
