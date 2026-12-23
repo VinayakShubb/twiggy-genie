@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Feeling } from "@/lib/genieFace";
 import { getSteps, isCopy, MOOD_LOOP, MOODS } from "@/lib/moods";
+import { getPlace, goToPlace } from "@/lib/slides";
 import { FoodPicture } from "./FoodPicture";
 import { Genie } from "./Genie";
 import { Icon } from "./Icons";
@@ -31,7 +32,7 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
   // Open on the right slide. Only the first one matters, because after that the slides decide the mood.
   const firstMood = useRef(moodIndex);
   useEffect(() => {
-    slides.current!.scrollTo({ left: (MOODS.length + firstMood.current) * slides.current!.clientWidth, behavior: "instant" });
+    goToPlace(slides.current!, MOODS.length + firstMood.current, "instant");
   }, [slides]);
 
   useEffect(() => {
@@ -45,12 +46,12 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
 
   /** Go to the same mood in the middle set, so there is always more to swipe on both sides. */
   function returnToMiddle() {
-    const { scrollLeft, clientWidth } = slides.current!;
-    const place = Math.round(scrollLeft / clientWidth);
+    const position = getPlace(slides.current!);
+    const place = Math.round(position);
     // A finger may be holding the slides between two moods. Then the next stop does it.
-    const isBetween = Math.abs(scrollLeft - place * clientWidth) > 2;
+    const isBetween = Math.abs(position - place) > 0.02;
     if (isBetween || !isCopy(place)) return;
-    slides.current!.scrollTo({ left: (MOODS.length + (place % MOODS.length)) * clientWidth, behavior: "instant" });
+    goToPlace(slides.current!, MOODS.length + (place % MOODS.length), "instant");
   }
 
   function poke() {
@@ -66,8 +67,7 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
         tabIndex={0}
         aria-label="Swipe to change the mood"
         onScroll={(event) => {
-          const { scrollLeft, clientWidth } = event.currentTarget;
-          const index = Math.round(scrollLeft / clientWidth) % MOODS.length;
+          const index = Math.round(getPlace(event.currentTarget)) % MOODS.length;
           if (index !== moodIndex) onMoodChange(index);
           clearTimeout(stopTimer.current);
           stopTimer.current = setTimeout(returnToMiddle, STOPPED_MILLISECONDS);
@@ -125,8 +125,7 @@ export function MoodButtons({ slides, moodIndex, onShow }: Pick<Props, "slides" 
     const stage = slides.current!;
     function follow() {
       const cards = [...row.current!.children] as HTMLElement[];
-      // 1.5 means halfway between the second and the third slide.
-      const position = stage.scrollLeft / stage.clientWidth;
+      const position = getPlace(stage);
       // Browsers round offsetLeft, so measuring across the whole row is more exact than between two cards.
       const cardStep = (cards[cards.length - 1].offsetLeft - cards[0].offsetLeft) / (cards.length - 1);
       row.current!.scrollLeft = position * cardStep;

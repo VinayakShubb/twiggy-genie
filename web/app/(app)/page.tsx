@@ -12,6 +12,7 @@ import { MoodButtons, MoodStage } from "@/components/MoodStage";
 import { changeWithMotion } from "@/lib/changeWithMotion";
 import { useChat } from "@/lib/chat";
 import { getFirstMood, getSteps, MOODS } from "@/lib/moods";
+import { getPlace, goToPlace } from "@/lib/slides";
 
 const REPLIES = ["Make it two", "Something less spicy", "Where is my order?"];
 /** The background is dimmer behind the chat, where people read. */
@@ -33,9 +34,8 @@ export default function HomePage() {
   const feeling = getFeeling(messages[messages.length - 1], isTyping);
 
   function showMood(index: number) {
-    const { scrollLeft, clientWidth } = slides.current!;
-    const place = Math.round(scrollLeft / clientWidth);
-    slides.current!.scrollTo({ left: (place + getSteps(place, index)) * clientWidth, behavior: "smooth" });
+    const place = Math.round(getPlace(slides.current!));
+    goToPlace(slides.current!, place + getSteps(place, index), "smooth");
   }
 
   function openChat() {
