@@ -56,7 +56,7 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
           if (index !== moodIndex) onMoodChange(index);
         }}
         onClick={poke}
-        className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]"
+        className="-mt-6 flex snap-x snap-mandatory pt-6 overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]"
       >
         {MOODS.map(({ name, title, tint }) => (
           <div key={name} className="h-[min(37dvh,440px)] w-full shrink-0 snap-center px-5 text-center sm:h-[clamp(260px,100dvh_-_410px,580px)]">
@@ -69,7 +69,7 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
           </div>
         ))}
       </div>
-      <div className="pointer-events-none absolute bottom-0 left-1/2 h-[78%] sm:h-[80%] -translate-x-1/2 [view-transition-name:genie]">
+      <div className="pointer-events-none absolute bottom-0 left-1/2 h-[72%] sm:h-[76%] -translate-x-1/2 [view-transition-name:genie]">
         <Genie mood={mood} feeling={feeling} pokes={pokes} className="h-full" />
       </div>
       <ArrowButton label="Previous mood" side="left" index={moodIndex - 1} onPress={onShow} />
@@ -98,20 +98,39 @@ function ArrowButton({ label, side, index, onPress }: ArrowProps) {
   );
 }
 
-/** One button for each mood, for people who would rather tap than swipe. */
-export function MoodButtons({ moodIndex, onShow }: Pick<Props, "moodIndex" | "onShow">) {
+/**
+ * One card for each mood, for people who would rather tap than swipe. On phones and tablets the row moves together
+ * with the slides, so the card of the mood on screen is always in the middle. On a laptop all the cards fit.
+ */
+export function MoodButtons({ slides, moodIndex, onShow }: Pick<Props, "slides" | "moodIndex" | "onShow">) {
+  const row = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const stage = slides.current!;
+    function follow() {
+      const [first, second] = row.current!.children as HTMLCollectionOf<HTMLElement>;
+      // 1.5 means halfway between the second and the third slide.
+      const position = stage.scrollLeft / stage.clientWidth;
+      row.current!.scrollLeft = position * (second.offsetLeft - first.offsetLeft);
+    }
+    follow();
+    stage.addEventListener("scroll", follow, { passive: true });
+    return () => stage.removeEventListener("scroll", follow);
+  }, [slides]);
+
   return (
     <div
+      ref={row}
       role="group"
       aria-label="Choose a mood"
-      className="page flex gap-2.5 overflow-x-auto py-1 [scrollbar-width:none] [view-transition-name:moods] lg:justify-center"
+      className="flex gap-2.5 overflow-x-auto px-[calc(50%-4.5rem)] py-1 [scrollbar-width:none] [view-transition-name:moods] sm:px-[calc(50%-4.75rem)] lg:justify-center lg:px-10"
     >
       {MOODS.map(({ name, picture }, index) => (
         <button
           key={name}
           aria-pressed={index === moodIndex}
           onClick={() => onShow(index)}
-          className="group glass relative flex h-20 w-28 shrink-0 items-start overflow-hidden rounded-2xl p-3 text-left text-[15px] leading-tight font-semibold transition hover:border-white/50 aria-pressed:border-white/80 sm:h-24 sm:w-38"
+          className="group glass relative flex h-20 w-36 shrink-0 items-start overflow-hidden rounded-2xl p-3 text-left text-[15px] leading-tight font-semibold transition duration-300 hover:border-white/50 aria-pressed:border-white/80 max-lg:not-aria-pressed:scale-90 max-lg:not-aria-pressed:opacity-55 sm:h-24 sm:w-38"
         >
           {name}
           <FoodPicture

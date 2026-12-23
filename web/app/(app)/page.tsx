@@ -123,7 +123,7 @@ export default function HomePage() {
               onTyping={setIsTyping}
             />
           </div>
-          {!isChatOpen && <MoodButtons moodIndex={moodIndex} onShow={showMood} />}
+          {!isChatOpen && <MoodButtons slides={slides} moodIndex={moodIndex} onShow={showMood} />}
         </section>
         {isChatOpen && <CartSidebar />}
       </div>
