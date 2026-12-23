@@ -6,13 +6,18 @@ tables and catalogue and is deleted at the end, so tests never touch real users 
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import asynccontextmanager
 from uuid import uuid4
 
 import httpx
+import httpx2
 import pytest
+from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy import create_engine, text
 
+import app.main as main_module
 from app import db
+from app.agent import mcp_client
 from app.api.eval import recent_calls
 from app.config import get_settings
 from app.main import app
@@ -50,6 +55,18 @@ def test_schema() -> Iterator[str]:
 @pytest.fixture(scope="session")
 async def client(test_schema: str, anyio_backend: tuple) -> AsyncIterator[httpx.AsyncClient]:
     """A client that calls our app directly, with every query sent to the temporary schema."""
+
+    @asynccontextmanager
+    async def open_temporary_memory() -> AsyncIterator[InMemorySaver]:
+        """Test chats are kept in memory only."""
+        yield InMemorySaver()
+
+    def create_direct_client(token: str) -> httpx2.AsyncClient:
+        """Genie's tool calls reach our app without a running server."""
+        return httpx2.AsyncClient(transport=httpx2.ASGITransport(app=app), headers=build_auth_header(token))
+
+    main_module.open_chat_memory = open_temporary_memory
+    mcp_client.create_http_client = create_direct_client
     engine = db.create_database_engine(get_settings().app_database_url)
     db.open_session.configure(bind=engine.execution_options(schema_translate_map={None: test_schema}))
     async with (

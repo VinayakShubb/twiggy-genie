@@ -1,0 +1,108 @@
+"""Checks the parts of Genie that use no model and no database."""
+
+import pytest
+
+from app.agent.decide import find_matching_dishes, find_picked_position, find_question
+from app.agent.simple_parse import correct_intent, find_stated_allergens, parse_without_model, read_bare_number
+from app.agent.state import Intent
+from app.agent.steps_food import get_safe_reply
+from app.agent.yesno import read_yes_or_no
+from app.models import Profile
+from app.services.guardrails import make_stricter_profile
+
+
+@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "theek hai", "YES YES", "हाँ", "go ahead 👍"])
+def test_clear_yes(message: str) -> None:
+    assert read_yes_or_no(message) == "yes"
+
+
+@pytest.mark.parametrize("message", ["no", "Nope.", "nahi", "mat karo", "no thanks", "don't", "नहीं"])
+def test_clear_no(message: str) -> None:
+    assert read_yes_or_no(message) == "no"
+
+
+@pytest.mark.parametrize(
+    "message", ["yes but make it two", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
+)
+def test_everything_else_is_not_a_yes_or_no(message: str) -> None:
+    assert read_yes_or_no(message) is None
+
+
+def test_questions_are_asked_only_when_needed() -> None:
+    vague = Intent(action="find_food", search_text="something nice")
+    assert "in the mood" in (find_question(vague, already_asked=False) or "")
+    assert find_question(vague, already_asked=True) is None
+    office = Intent(action="find_food", search_text="biryani", is_large_group=True)
+    assert "How many portions" in (find_question(office, already_asked=False) or "")
+    for clear in (
+        Intent(action="find_food", search_text="biryani"),
+        Intent(action="find_food", max_total=300),
+        Intent(action="find_food", stated_allergens=["gluten"]),
+        Intent(action="find_food", search_text="biryani", is_large_group=True, quantity=10),
+    ):
+        assert find_question(clear, already_asked=False) is None
+
+
+def test_dishes_are_found_by_position_name_and_kind() -> None:
+    dishes = [{"name": "Kadai Paneer (Large)"}, {"name": "Rasmalai"}, {"name": "Paneer Biryani"}]
+    assert find_matching_dishes("the second one", dishes) == [dishes[1]]
+    assert find_matching_dishes("the paneer", dishes) == [dishes[0], dishes[2]]
+    assert find_matching_dishes("the dessert", dishes) == [dishes[1]]
+    assert find_matching_dishes("the coke", dishes) == []
+
+
+def test_rules_can_replace_the_model() -> None:
+    first = parse_without_model("order something spicy under 300 that arrives in 30 minutes, no peanuts")
+    assert (first.action, first.max_total, first.max_eta_minutes) == ("find_food", 300, 30)
+    assert parse_without_model("order 10 paneer biryanis for the office").quantity == 10
+    assert parse_without_model("chicken biryani for two").quantity == 2
+    assert parse_without_model("order from Spice House 7, whatever they recommend").quantity is None
+    make_it = parse_without_model("make it two")
+    assert (make_it.action, make_it.quantity) == ("change_quantity", 2)
+    swap = parse_without_model("swap the paneer for something less spicy")
+    assert (swap.action, swap.refers_to_item, swap.change_wanted) == ("swap", "paneer", "less_spicy")
+    assert parse_without_model("remove the dessert").refers_to_item == "dessert"
+    assert parse_without_model("cancel my order").action == "cancel_order"
+    assert parse_without_model("where is my order").action == "track"
+    assert read_bare_number("ten please") == 10
+
+
+def test_allergies_are_read_without_a_model() -> None:
+    assert find_stated_allergens("I am allergic to soy and peanuts") == {"soy", "peanut"}
+    assert find_stated_allergens("gluten free, no eggs") == {"gluten", "egg"}
+    assert find_stated_allergens("peanut chikki please") == set()
+
+
+def test_a_message_can_only_make_the_profile_stricter() -> None:
+    saved = Profile(diet="veg", allergens=["peanut"], city="Pune", address_text="Home", lat=1, lng=1, default_budget=500)
+    assert make_stricter_profile(saved, ["soy"], "jain").diet == "jain"
+    relaxed = make_stricter_profile(saved, [], "nonveg")
+    assert (relaxed.diet, relaxed.allergens) == ("veg", ["peanut"])
+
+
+@pytest.mark.parametrize("text", ["It costs 50", "₹20 only", "Your order is placed!", "All others are closed", None])
+def test_model_text_about_orders_or_money_is_not_shown(text: str | None) -> None:
+    assert get_safe_reply(text).startswith("I can find food")
+
+
+@pytest.mark.parametrize(
+    ("message", "position"),
+    [("the second one please", "2"), ("2", "2"), ("fish fry", "1"), ("dusra wala", "2"), ("two rasmalai", None), ("biryani", None)],
+)
+def test_picking_from_the_list_needs_no_model(message: str, position: str | None) -> None:
+    dishes = [{"name": "Fish Fry (Special)"}, {"name": "Rasmalai"}]
+    assert find_picked_position(message, dishes) == position
+
+
+def test_model_mistakes_are_corrected() -> None:
+    # Each of these happened with a real model.
+    invented = Intent(action="find_food", search_text="chicken biryani", stated_diet="eggetarian")
+    assert correct_intent(invented, "chicken biryani for two").stated_diet is None
+    missed = Intent(action="find_food", search_text="dessert")
+    assert correct_intent(missed, "a dessert under 150").max_total == 150
+    one_dish = Intent(action="find_food", search_text="biryani", stated_diet="veg")
+    assert correct_intent(one_dish, "veg biryani").stated_diet is None
+    assert correct_intent(one_dish, "veg biryani").search_text == "biryani veg"
+    assert correct_intent(one_dish, "I'm vegetarian, get me biryani").stated_diet == "veg"
+    assert correct_intent(missed, "show me desserts").just_browsing is True
+    assert parse_without_model("what do you have").quantity is None

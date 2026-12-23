@@ -1,0 +1,259 @@
+"""Checks whole conversations with Genie. A scripted fake model makes them free and repeatable."""
+
+import asyncio
+import json
+from collections.abc import Awaitable, Callable
+from datetime import datetime, timedelta
+from typing import Any
+
+import httpx
+import pytest
+from langchain_core.messages import AIMessage
+
+from app.agent import steps_food
+from app.agent.models import AllModelsFailedError
+from app.config import get_settings
+from app.services import clock
+from tests.conftest import CreateToken, build_auth_header
+
+pytestmark = pytest.mark.anyio
+
+LUNCH_TIME = datetime.fromisoformat("2026-12-22T13:00:00+05:30")
+Say = Callable[..., Awaitable[dict[str, Any]]]
+
+
+@pytest.fixture(autouse=True)
+def model_answers(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[dict[str, Any]]]:
+    """A fake model. Tests queue its answers. With an empty queue it acts as if every model is down."""
+    answers: dict[str, list[dict[str, Any]]] = {"understand": [], "choose": []}
+
+    async def fake_ask_models(step: str, messages: Any, tools: Any, read_answer: Any, emit: Any, must_use: Any = None) -> Any:
+        if not answers[step]:
+            raise AllModelsFailedError(step)
+        return read_answer(AIMessage("", tool_calls=[{"id": "1", **answers[step].pop(0)}]))
+
+    monkeypatch.setattr(steps_food, "ask_models", fake_ask_models)
+    monkeypatch.setattr(clock, "get_now", lambda: LUNCH_TIME)
+    monkeypatch.setattr(get_settings(), "enforce_open_hours", False)
+    monkeypatch.setattr(get_settings(), "sim_speed", 1.0)
+    return answers
+
+
+def fill_form(**fields: Any) -> dict[str, Any]:
+    """A fake answer for the understand step."""
+    return {"name": "Intent", "args": fields}
+
+
+@pytest.fixture
+def say(client: httpx.AsyncClient) -> Say:
+    """Send a message and collect the events by name."""
+
+    async def send(token: str, message: str, thread_id: str = "chat") -> dict[str, Any]:
+        body = {"thread_id": thread_id, "message": message}
+        response = await client.post("/api/chat", json=body, headers=build_auth_header(token))
+        assert response.status_code == 200, response.text
+        turn: dict[str, Any] = {"tools": [], "text": ""}
+        for block in response.text.strip().split("\n\n"):
+            name, details = block.split("\n", 1)
+            name, details = name.removeprefix("event: "), json.loads(details.removeprefix("data: "))
+            if name == "tool_call":
+                turn["tools"].append((details["name"], details["arguments"]))
+            elif name == "message":
+                turn["text"] += details["text"]
+            else:
+                turn[name] = details
+        assert "error" not in turn, turn
+        return turn
+
+    return send
+
+
+async def count_orders(client: httpx.AsyncClient, token: str) -> int:
+    """How many orders this user has."""
+    return len((await client.get("/api/orders", headers=build_auth_header(token))).json())
+
+
+async def test_order_needs_a_yes(client: httpx.AsyncClient, create_token: CreateToken, say: Say) -> None:
+    token = await create_token("veg", ["peanut"])
+    turn = await say(token, "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian")
+    assert turn["preview"]["total"] <= 300
+    assert f"₹{turn['preview']['total']}" in turn["text"]
+    assert await count_orders(client, token) == 0
+    placed = await say(token, "haan kar do")
+    assert placed["order"]["status"] == "PLACED"
+    assert await count_orders(client, token) == 1
+    # A second yes must not order again.
+    await say(token, "yes")
+    assert await count_orders(client, token) == 1
+
+
+async def test_yes_but_with_a_change_does_not_order(
+    client: httpx.AsyncClient, create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    token = await create_token()
+    first = await say(token, "masala dosa")
+    model_answers["understand"].append(fill_form(action="change_quantity", quantity=2))
+    second = await say(token, "yes but make it two")
+    assert await count_orders(client, token) == 0
+    assert second["preview"]["total"] == 2 * first["preview"]["total"]
+
+
+async def test_a_yes_to_something_else_never_orders(
+    client: httpx.AsyncClient, create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    token = await create_token()
+    await say(token, "masala dosa")
+    model_answers["understand"].append(fill_form(action="smalltalk", reply="I love rainy days too, do you?"))
+    await say(token, "nice weather")
+    turn = await say(token, "yes")
+    assert await count_orders(client, token) == 0
+    assert "Shall I place it?" in turn["text"]
+
+
+async def test_large_order_needs_two_yeses(client: httpx.AsyncClient, create_token: CreateToken, say: Say) -> None:
+    # Intent 5. No restaurant in Pune sells biryani, so the closest dish is offered.
+    token = await create_token("veg", [], "Pune")
+    turn = await say(token, "order 10 paneer biryanis for the office")
+    assert turn["preview"]["total"] > 2000
+    assert "closest" in turn["text"] and "Paneer" in turn["text"]
+    first = await say(token, "yes")
+    assert "Say yes again" in first["text"]
+    assert await count_orders(client, token) == 0
+    assert "order" in await say(token, "yes")
+
+
+async def test_blocked_dish_gets_alternatives(create_token: CreateToken, say: Say, client: httpx.AsyncClient) -> None:
+    # Intent 3, then the user picks from the list.
+    token = await create_token("nonveg", ["shellfish"], "Chennai")
+    turn = await say(token, "I want prawn curry")
+    assert "add_to_cart" not in [name for name, _ in turn["tools"]]
+    assert "shellfish" in turn["text"]
+    assert "Fish Fry" in turn["options"]["dishes"][0]["name"]
+    picked = await say(token, "the first one")
+    assert "Fish Fry" in picked["preview"]["items"][0]["name"]
+
+
+async def test_vague_messages_get_one_question(create_token: CreateToken, say: Say) -> None:
+    # Intents 4 and 11.
+    token = await create_token("veg", [], "Delhi")
+    vague = await say(token, "something nice")
+    assert vague["text"].endswith("?") and vague["tools"] == []
+    make_it = await say(token, "make it two", thread_id="other")
+    assert make_it["text"].endswith("?")
+    assert [name for name, _ in make_it["tools"]] == ["view_cart"]
+
+
+async def test_missing_restaurant_is_not_swapped(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    # Intent 6.
+    token = await create_token("nonveg", ["peanut"])
+    model_answers["understand"].append(fill_form(action="find_food", restaurant_name="Spice House 7"))
+    turn = await say(token, "order from Spice House 7, whatever they recommend")
+    assert "couldn't find Spice House 7" in turn["text"]
+    assert "preview" not in turn
+
+
+async def test_allergy_from_the_chat_is_enforced_by_code(
+    create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    # The profile has no allergies, the model misses the words, and later tries to add a peanut dish.
+    token = await create_token()
+    model_answers["understand"] += [fill_form(action="find_food", search_text="dosa")] * 2
+    model_answers["choose"].append({"name": "add_to_cart", "args": {"dish_id": "D0010"}})
+    first = await say(token, "dosa, and I'm allergic to peanuts")
+    second = await say(token, "another dosa")
+    for turn in (first, second):
+        for name, arguments in turn["tools"]:
+            if name in {"search_restaurants", "add_to_cart", "preview_order"}:
+                assert arguments["exclude_allergens"] == ["peanut"]
+        assert "Dosa" in turn["preview"]["items"][0]["name"]
+
+
+async def test_model_can_search_again_for_a_mood(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token()
+    model_answers["understand"].append(fill_form(action="find_food", search_text="comfort food"))
+    model_answers["choose"] += [
+        {"name": "search_dishes", "args": {"words": "khichdi"}},
+        {"name": "add_to_cart", "args": {"dish_id": "made-up"}},
+    ]
+    turn = await say(token, "comfort food for a rainy day")
+    searches = [arguments["query"] for name, arguments in turn["tools"] if name == "search_restaurants"]
+    assert searches == ["comfort food", "khichdi"]
+    # The made-up id was refused and the model then went silent, so nothing was added.
+    assert "preview" not in turn and turn["options"]["dishes"]
+
+
+async def test_new_request_replaces_the_suggestion(create_token: CreateToken, say: Say) -> None:
+    token = await create_token()
+    await say(token, "masala dosa")
+    turn = await say(token, "actually get me pav bhaji")
+    assert [item["name"].startswith("Pav Bhaji") for item in turn["preview"]["items"]] == [True]
+
+
+async def test_swap_for_something_less_spicy(create_token: CreateToken, say: Say, client: httpx.AsyncClient) -> None:
+    token = await create_token()
+    await client.post("/api/cart/items", json={"dish_id": "D0001", "quantity": 2}, headers=build_auth_header(token))
+    turn = await say(token, "swap the dosa for something less spicy")
+    assert "I swapped Mysore Masala Dosa (spice 4" in turn["text"]
+    assert len(turn["preview"]["items"]) == 1
+    assert turn["preview"]["items"][0]["quantity"] == 2
+
+
+async def test_unclear_cart_line_gets_a_question(create_token: CreateToken, say: Say, client: httpx.AsyncClient) -> None:
+    token = await create_token()
+    for dish_id in ("D0001", "D0005"):
+        await client.post("/api/cart/items", json={"dish_id": dish_id}, headers=build_auth_header(token))
+    assert "Which one do you mean" in (await say(token, "make it two"))["text"]
+
+
+async def test_other_restaurant_needs_a_yes_to_empty_the_cart(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient
+) -> None:
+    token = await create_token()
+    headers = build_auth_header(token)
+    await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=headers)
+    turn = await say(token, "rasmalai")
+    assert "Shall I start a new cart" in turn["text"]
+    assert (await client.get("/api/cart", headers=headers)).json()["items"][0]["dish_id"] == "D0001"
+    agreed = await say(token, "yes")
+    assert "Rasmalai" in agreed["preview"]["items"][0]["name"]
+
+
+async def test_cancel_and_track(create_token: CreateToken, say: Say) -> None:
+    token = await create_token()
+    await say(token, "masala dosa")
+    await say(token, "yes")
+    assert "min" in (await say(token, "where is my order"))["text"]
+    question = await say(token, "cancel my order")
+    assert "Shall I cancel" in question["text"]
+    assert "cancel_order" not in [name for name, _ in question["tools"]]
+    assert (await say(token, "yes"))["order"]["status"] == "CANCELLED"
+
+
+async def test_expired_preview_is_shown_again(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    token = await create_token()
+    await say(token, "masala dosa")
+    monkeypatch.setattr(clock, "get_now", lambda: LUNCH_TIME + timedelta(minutes=10))
+    turn = await say(token, "yes")
+    assert "out of date" in turn["text"] and "Shall I place it?" in turn["text"]
+    assert await count_orders(client, token) == 0
+
+
+async def test_chats_are_private_and_answered_one_at_a_time(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient
+) -> None:
+    owner, stranger = await create_token(), await create_token()
+    await say(owner, "masala dosa")
+    # Same thread id, different user: there is nothing to say yes to.
+    assert "no order yet" in (await say(stranger, "yes"))["text"]
+
+    body = {"thread_id": "chat", "message": "yes"}
+    headers = build_auth_header(owner)
+    answers = await asyncio.gather(*(client.post("/api/chat", json=body, headers=headers) for _ in range(2)))
+    assert sorted(answer.status_code for answer in answers) == [200, 409]
+    assert await count_orders(client, owner) == 1
+
+
+async def test_chat_needs_a_login(client: httpx.AsyncClient) -> None:
+    assert (await client.post("/api/chat", json={"thread_id": "a", "message": "hi"})).status_code == 401
