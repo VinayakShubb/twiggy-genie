@@ -25,7 +25,7 @@ export function Header({ profile }: { profile: Profile | null }) {
     <header className="sticky top-0 z-20 border-b border-white/8 bg-page/35 backdrop-blur-xl">
       <div className="page flex h-15 items-center gap-3 md:h-18 md:gap-5">
         <Link href="/" className="shrink-0">
-          <Brand hideNameOnPhone />
+          <Brand />
         </Link>
         {profile && (
           <Link href="/preferences" className="flex min-h-11 min-w-0 items-center gap-1.5 font-medium md:max-lg:hidden">
