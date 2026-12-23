@@ -34,3 +34,12 @@
 | 2026-12-23 | The user's token is passed to LangGraph as context, not as state. | State is saved in the database. A login token must not be. | Keep it in the state. |
 | 2026-12-23 | A turn runs in its own task and finishes even if the page is closed. | An order can't be left half done. | Tie the turn to the open page. |
 | 2026-12-23 | An overloaded model is skipped after 10 seconds and rested for a minute, and choosing a dish uses at most 2 model calls. | The last backup model timed out in testing, and one request used 4 calls of a limit of 100 a day. | Wait longer, or allow more searches. |
+| 2026-12-23 | The website passes `/api` and `/mcp` on to the backend, so the browser talks to one site only. | No cross-site rules to set up, and the API and MCP server also work on the website's link. | Call the backend's own address from the browser. |
+| 2026-12-23 | The chat stream is sent with `no-transform`. | The website compressed it, so all progress arrived at once at the end. | Turn compression off for the whole website. |
+| 2026-12-23 | The buttons on Genie's order card send "yes" and "no" as chat messages. | There is one path for placing an order in the chat, with the same checks as a typed yes. | A separate order request from the card. |
+| 2026-12-23 | The cart screen also shows a preview first, and orders over ₹2,000 need a second press. | The rule must hold with and without Genie. | Place the order straight from the cart. |
+| 2026-12-23 | A new user must choose a diet before seeing any food, and nothing is chosen for them. | We can't tell what is safe without it, and a wrong guess could suggest food they don't eat. | Start everyone as veg. |
+| 2026-12-23 | The app has no page for test results. They go in the README. | Customers don't need them, and the app should feel like a real product. | A public `/evals` page. |
+| 2026-12-23 | The tracking screen asks for the status every 5 seconds until the order is finished. | It is simple and survives a restart of the free server. | Push updates from the server, which can be added later. |
+| 2026-12-23 | Dishes have drawings, shared by similar dishes. | The dataset has no photos, and we may use drawings we made freely. | Stock photos. |
+| 2026-12-23 | REST search returns up to 20 restaurants. The MCP tool still stops at 10. | A city has 20 restaurants and the home screen shows them all. Short MCP answers save model tokens. | Pages of 10. |

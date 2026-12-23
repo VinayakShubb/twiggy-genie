@@ -13,8 +13,9 @@ In progress. Working so far:
 - Search, cart, order preview, ordering, tracking and cancelling, over REST and MCP
 - MCP server at `/mcp` with 12 tools
 - Genie, the chat agent, at `POST /api/chat`
+- The web app: login, food preferences, restaurants, menus, cart, chat with Genie, order tracking and past orders
 
-Still to come: the web app and evals.
+Still to come: the web app's public link, and evals.
 
 ## How Genie works
 
@@ -75,6 +76,27 @@ You need Python 3.12 and a Postgres database, for example a free one from Neon.
    On Windows, keep `--reload`. The Postgres driver needs the event loop it selects.
 
 API docs are at http://localhost:8000/docs.
+
+## Run the web app
+
+You need Node.js 20.9 or newer, and the backend running.
+
+```
+cd web
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. The website passes `/api`, `/mcp` and `/health` on to the backend at `http://localhost:8000`. To use another backend, copy `web/.env.example` to `web/.env.local` and change `BACKEND_URL`.
+
+| Folder | What is in it |
+|---|---|
+| `web/app` | One file per screen |
+| `web/components` | The parts the screens share, such as the cart and the dish card |
+| `web/lib` | Calls to the backend, the login, the cart, the chat stream and the data types |
+| `web/public/food` | Drawings of the dishes, because the dataset has no photos |
+
+The map on the tracking screen is a drawing. Order status is simulated, so there is no real rider to locate.
 
 ## Get a test token
 
