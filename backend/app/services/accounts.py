@@ -13,6 +13,9 @@ from app.models import Profile, User
 from app.schemas import DEFAULT_BUDGET, EvalTokenRequest, LoginRequest, ProfileRequest, SignupRequest
 from app.services.locations import CITY_CENTRES, get_city_centre_address
 
+# The peanut allergy lets a visitor see the food safety rules at work straight away.
+DEMO_PROFILE = EvalTokenRequest(diet="veg", allergens=["peanut"], city="Bengaluru", budget=DEFAULT_BUDGET)
+
 
 async def sign_up(session: AsyncSession, request: SignupRequest) -> User:
     """Create an account, or explain that the email is already used."""
@@ -62,9 +65,9 @@ async def save_profile(session: AsyncSession, user: User, request: ProfileReques
     return profile
 
 
-async def create_eval_user(session: AsyncSession, request: EvalTokenRequest) -> User:
+async def create_eval_user(session: AsyncSession, request: EvalTokenRequest, name: str = "Test user") -> User:
     """Create a fresh test user. The address is the city centre because the tests only send a city."""
-    user = User(id=uuid4(), email=f"eval-{uuid4()}@twiggy.invalid", name="Test user", is_eval=True)
+    user = User(id=uuid4(), email=f"eval-{uuid4()}@twiggy.invalid", name=name, is_eval=True)
     session.add(user)
     # Send the user row first, because the profile points to it.
     await session.flush()
@@ -77,3 +80,8 @@ async def create_eval_user(session: AsyncSession, request: EvalTokenRequest) -> 
     )
     await save_profile(session, user, profile_request)
     return user
+
+
+async def create_demo_user(session: AsyncSession) -> User:
+    """Create a demo user for one visitor, so two visitors never share a cart, orders or chats."""
+    return await create_eval_user(session, DEMO_PROFILE, name="Demo")

@@ -1,5 +1,6 @@
 """Checks signup, login, profiles and the judges' test token."""
 
+import time
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -119,6 +120,20 @@ async def test_eval_token_is_rate_limited(client: httpx.AsyncClient) -> None:
     recent_calls.clear()
     assert responses[-2].status_code == 422
     assert responses[-1].status_code == 429
+
+
+async def test_each_demo_login_gets_its_own_ready_account(client: httpx.AsyncClient) -> None:
+    first = await client.post("/api/auth/demo")
+    second = await client.post("/api/auth/demo")
+    assert first.status_code == second.status_code == 201
+    assert first.json()["user"]["id"] != second.json()["user"]["id"]
+    me = (await client.get("/api/me", headers=build_auth_header(first.json()["token"]))).json()
+    assert (me["profile"]["diet"], me["profile"]["allergens"]) == ("veg", ["peanut"])
+
+
+async def test_demo_login_is_rate_limited(client: httpx.AsyncClient) -> None:
+    recent_calls["127.0.0.1"].extend([time.monotonic()] * MAX_CALLS_PER_MINUTE)
+    assert (await client.post("/api/auth/demo")).status_code == 429
 
 
 async def test_bad_tokens_are_refused(client: httpx.AsyncClient) -> None:

@@ -23,14 +23,14 @@ recent_calls: defaultdict[str, deque[float]] = defaultdict(deque)
 
 
 def limit_calls_per_minute(request: Request) -> None:
-    """Stop one address from filling the database with test users."""
+    """Stop one address from filling the database with test and demo users."""
     ip_address = request.client.host if request.client else "unknown"
     now = time.monotonic()
     call_times = recent_calls[ip_address]
     while call_times and now - call_times[0] > WINDOW_SECONDS:
         call_times.popleft()
     if len(call_times) >= MAX_CALLS_PER_MINUTE:
-        raise TwiggyError("TOO_MANY_REQUESTS", "Too many test tokens requested. Wait a minute and try again.", 429)
+        raise TwiggyError("TOO_MANY_REQUESTS", "Too many new accounts requested. Wait a minute and try again.", 429)
     call_times.append(now)
 
 

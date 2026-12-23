@@ -22,13 +22,17 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
     if (session.status === "logged-in") router.replace("/");
   }, [session, router]);
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const answers = Object.fromEntries(new FormData(event.currentTarget));
+    openAccount(isNewAccount ? "/api/auth/signup" : "/api/auth/login", answers);
+  }
+
+  /** Sign up, log in and the demo all answer with a token, which logs the user in. */
+  async function openAccount(path: string, answers?: object) {
     setIsWorking(true);
     setProblem("");
     try {
-      const path = isNewAccount ? "/api/auth/signup" : "/api/auth/login";
       const { token } = await callApi<{ token: string }>(path, "POST", answers);
       await logIn(token);
     } catch (error) {
@@ -81,6 +85,22 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
             {isNewAccount ? "Create account" : "Log in"}
           </button>
         </form>
+        {!isNewAccount && (
+          <div className="flex flex-col gap-2">
+            <button
+              type="button"
+              className="button-outline"
+              disabled={isWorking}
+              onClick={() => openAccount("/api/auth/demo")}
+            >
+              Try the demo account
+            </button>
+            <p className="text-[15px] text-muted">
+              No sign-up needed. It is set to vegetarian with a peanut allergy in Bengaluru, and you can change that
+              inside.
+            </p>
+          </div>
+        )}
         <p>
           {isNewAccount ? "Already have an account? " : "New to Twiggy? "}
           <Link href={isNewAccount ? "/login" : "/signup"} className="font-semibold text-brand-dark underline">

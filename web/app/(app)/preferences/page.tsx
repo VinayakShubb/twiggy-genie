@@ -16,7 +16,7 @@ export default function PreferencesPage() {
       </div>
       <PreferencesForm profile={profile} />
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-6">
-        <p className="text-muted">Logged in as {user.email}</p>
+        <p className="text-muted">{user.email.endsWith("@twiggy.invalid") ? "You are using a demo account." : `Logged in as ${user.email}`}</p>
         <button className="button-outline" onClick={logOut}>
           Log out
         </button>

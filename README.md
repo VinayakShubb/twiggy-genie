@@ -87,7 +87,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The website passes `/api`, `/mcp` and `/health` on to the backend at `http://localhost:8000`. To use another backend, copy `web/.env.example` to `web/.env.local` and change `BACKEND_URL`.
+Open http://localhost:3000 and press **Try the demo account**, or create your own. The demo needs no password, and each visitor gets a separate account.
+
+The website passes `/api`, `/mcp` and `/health` on to the backend at `http://localhost:8000`. To use another backend, copy `web/.env.example` to `web/.env.local` and change `BACKEND_URL`.
 
 | Folder | What is in it |
 |---|---|

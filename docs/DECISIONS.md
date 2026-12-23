@@ -42,4 +42,5 @@
 | 2026-12-23 | The app has no page for test results. They go in the README. | Customers don't need them, and the app should feel like a real product. | A public `/evals` page. |
 | 2026-12-23 | The tracking screen asks for the status every 5 seconds until the order is finished. | It is simple and survives a restart of the free server. | Push updates from the server, which can be added later. |
 | 2026-12-23 | Dishes have drawings, shared by similar dishes. | The dataset has no photos, and we may use drawings we made freely. | Stock photos. |
+| 2026-12-23 | The demo button opens a new account for each visitor, already set to vegetarian with a peanut allergy. | Two judges on one shared login would change each other's cart, orders and chat. The allergy shows the safety rules straight away. | One shared demo email and password. |
 | 2026-12-23 | REST search returns up to 20 restaurants. The MCP tool still stops at 10. | A city has 20 restaurants and the home screen shows them all. Short MCP answers save model tokens. | Pages of 10. |
