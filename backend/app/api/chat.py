@@ -40,5 +40,6 @@ async def chat(
     """
     events = start_turn(request.app.state.genie, user.id, credentials.credentials, body.thread_id, body.message)
     # X-Accel-Buffering stops proxies from holding events back until the end.
-    headers = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    # "no-transform" stops the website from compressing the answer, which would hold events back until the end.
+    headers = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}
     return StreamingResponse(format_events(events), media_type="text/event-stream", headers=headers)

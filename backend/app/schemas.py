@@ -253,7 +253,8 @@ class SearchFilters(BaseModel):
     extra_diet: Diet | None = None
     city: City | None = None
     open_now: bool = False
-    limit: int = Field(default=5, ge=1, le=10)
+    # The website lists a whole city, which is 20 restaurants. The MCP tool stops at 10 to keep answers short.
+    limit: int = Field(default=5, ge=1, le=20)
 
 
 class RestaurantResult(BaseModel):
