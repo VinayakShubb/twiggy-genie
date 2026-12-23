@@ -84,9 +84,9 @@ export function PreferencesForm({ profile }: { profile: Profile | null }) {
   }
 
   return (
-    <form onSubmit={save} className="flex flex-col gap-8">
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-3 text-xl font-semibold">What do you eat?</legend>
+    <form onSubmit={save} className="flex flex-col gap-4">
+      <fieldset className="glass flex flex-col gap-3 rounded-3xl p-5 sm:p-6">
+        <legend className="float-left mb-1 w-full text-xl font-semibold">What do you eat?</legend>
         <div className="flex flex-wrap gap-2">
           {DIETS.map(({ value, text }) => (
             <button type="button" key={value} className="chip" aria-pressed={diet === value} onClick={() => setDiet(value)}>
@@ -95,8 +95,8 @@ export function PreferencesForm({ profile }: { profile: Profile | null }) {
           ))}
         </div>
       </fieldset>
-      <fieldset className="flex flex-col gap-3">
-        <legend className="mb-1 text-xl font-semibold">Any allergies?</legend>
+      <fieldset className="glass flex flex-col gap-3 rounded-3xl p-5 sm:p-6">
+        <legend className="float-left w-full text-xl font-semibold">Any allergies?</legend>
         <p className="text-muted">Dishes with these ingredients are blocked everywhere, even if you ask Genie.</p>
         <div className="flex flex-wrap gap-2">
           {ALLERGENS.map(({ value, text }) => (
@@ -112,8 +112,8 @@ export function PreferencesForm({ profile }: { profile: Profile | null }) {
           ))}
         </div>
       </fieldset>
-      <fieldset className="grid gap-4 sm:grid-cols-[200px_1fr]">
-        <legend className="mb-3 text-xl font-semibold">Where should we deliver?</legend>
+      <fieldset className="glass grid gap-4 rounded-3xl p-5 sm:grid-cols-[200px_1fr] sm:p-6">
+        <legend className="float-left mb-1 w-full text-xl font-semibold sm:col-span-2">Where should we deliver?</legend>
         <label className="flex flex-col gap-1.5 font-semibold">
           City
           <select className="field" value={city} onChange={(event) => setCity(event.target.value)}>
@@ -134,7 +134,7 @@ export function PreferencesForm({ profile }: { profile: Profile | null }) {
           />
         </label>
       </fieldset>
-      <label className="flex flex-col gap-1.5 font-semibold">
+      <label className="glass flex flex-col gap-1.5 rounded-3xl p-5 font-semibold sm:p-6">
         <span className="text-xl">Usual budget for an order (₹)</span>
         <span className="font-normal text-muted">We tell you when an order costs more than this.</span>
         <input

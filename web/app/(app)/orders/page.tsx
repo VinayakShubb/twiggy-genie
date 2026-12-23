@@ -44,7 +44,7 @@ function OrderRow({ order }: { order: Order }) {
   }
 
   return (
-    <article className="flex flex-wrap items-center gap-4 rounded-2xl border border-line p-4">
+    <article className="flex flex-wrap items-center gap-4 glass rounded-2xl p-4">
       <FoodPicture src={getDishPicture(order.items[0].name)} className="size-20 rounded-xl" />
       <Link href={`/orders/${order.id}`} className="min-w-0 flex-1 basis-52">
         <h2 className="text-lg font-semibold">{order.restaurant_name}</h2>

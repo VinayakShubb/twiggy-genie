@@ -55,7 +55,7 @@ export function CartPanel() {
 /** The cart in a box that stays in view while the page scrolls. Laptop only. */
 export function CartSidebar() {
   return (
-    <aside aria-label="Cart" className="sticky top-24 hidden rounded-2xl border border-line bg-card/90 p-5 lg:block">
+    <aside aria-label="Cart" className="sticky top-24 hidden glass rounded-3xl p-5 lg:block">
       <CartPanel />
     </aside>
   );

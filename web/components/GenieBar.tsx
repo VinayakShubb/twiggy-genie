@@ -4,10 +4,16 @@ import { useState } from "react";
 import { useChat } from "@/lib/chat";
 import { Icon } from "./Icons";
 
-type Props = { placeholder: string; /** Genie looks down at the box while someone types. */ onTyping: (isTyping: boolean) => void };
+type Props = {
+  placeholder: string;
+  /** Someone tapped the box and is about to write. */
+  onOpen: () => void;
+  /** Genie looks down at the box while someone types. */
+  onTyping: (isTyping: boolean) => void;
+};
 
 /** The box for talking to Genie. It is under the moods and under the chat. */
-export function GenieBar({ placeholder, onTyping }: Props) {
+export function GenieBar({ placeholder, onOpen, onTyping }: Props) {
   const { send, progress } = useChat();
   const [text, setText] = useState("");
 
@@ -21,7 +27,7 @@ export function GenieBar({ placeholder, onTyping }: Props) {
   }
 
   return (
-    <form onSubmit={submit} className="flex items-center gap-1 glass rounded-2xl p-1.5 focus-within:border-white/50">
+    <form onSubmit={submit} className="glass glass-blur flex items-center gap-1 rounded-2xl p-1.5 [view-transition-name:genie-bar] focus-within:border-white/50">
       <input
         aria-label="Message Genie"
         value={text}
@@ -29,6 +35,7 @@ export function GenieBar({ placeholder, onTyping }: Props) {
           setText(event.target.value);
           onTyping(event.target.value !== "");
         }}
+        onFocus={onOpen}
         onBlur={() => onTyping(false)}
         placeholder={placeholder}
         maxLength={500}

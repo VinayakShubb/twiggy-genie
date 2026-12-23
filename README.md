@@ -98,7 +98,7 @@ The website passes `/api`, `/mcp` and `/health` on to the backend at `http://loc
 | `web/lib` | Calls to the backend, the login, the cart, the chat stream and the data types |
 | `web/public/food` | Drawings of the dishes, because the dataset has no photos |
 
-Genie's face and shape come from `web/lib/genieFace.ts` and `web/lib/moods.ts`, and `web/components/Genie.tsx` draws them. The ingredients in `web/lib/dishes.ts` are typical ones we wrote, because the dataset has none. They were checked against its allergens, and the safety rules use only the dataset.
+Genie's face and shape come from `web/lib/genieFace.ts` and `web/lib/moods.ts`, and `web/components/Genie.tsx` draws them on a picture of the body. The photos, icons and bodies were made with Gemini, and `PROMPTS.md` has the prompts that are still to do. The ingredients in `web/lib/dishes.ts` are typical ones we wrote, because the dataset has none. They were checked against its allergens, and the safety rules use only the dataset.
 
 The map on the tracking screen is a drawing. Order status is simulated, so there is no real rider to locate.
 

@@ -54,7 +54,7 @@ function isYesNoQuestion(message: ChatMessage): boolean {
 function PreviewCard({ preview, canAnswer }: { preview: Preview; canAnswer: boolean }) {
   const { send } = useChat();
   return (
-    <div className="flex w-full max-w-xl flex-col gap-4 rounded-2xl border border-line p-4 sm:p-5">
+    <div className="flex w-full max-w-xl flex-col gap-4 glass rounded-2xl p-4 sm:p-5">
       <p className="font-semibold">{preview.restaurant_name}</p>
       <OrderLines lines={preview.items} total={preview.total} />
       <DeliveryFacts etaMinutes={preview.eta_minutes} address={preview.deliver_to} warnings={preview.warnings} />
@@ -74,7 +74,7 @@ function PreviewCard({ preview, canAnswer }: { preview: Preview; canAnswer: bool
 
 function OrderCard({ order }: { order: Order }) {
   return (
-    <div className="flex w-full max-w-xl items-center justify-between gap-4 rounded-2xl border border-line p-4">
+    <div className="flex w-full max-w-xl items-center justify-between gap-4 glass rounded-2xl p-4">
       <div>
         <p className="font-semibold">{order.restaurant_name}</p>
         <p className="text-muted">

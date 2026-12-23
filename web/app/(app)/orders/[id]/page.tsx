@@ -41,7 +41,7 @@ export default function OrderPage() {
           <p className="text-muted">To {order.deliver_to}</p>
         </div>
         <OrderTimeline order={order} />
-        <div className="flex flex-col gap-3 rounded-2xl border border-line p-5">
+        <div className="flex flex-col gap-3 glass rounded-2xl p-5">
           <h2 className="font-semibold">{order.restaurant_name}</h2>
           <OrderLines lines={order.items} total={order.total} />
         </div>

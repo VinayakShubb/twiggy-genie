@@ -1,4 +1,4 @@
-/** Finds the picture for a dish. The dataset has no photos, so similar dishes share a drawing. */
+/** Finds the photo for a dish. The dataset has none, so these were made for Twiggy, one for each of the 46 dishes. */
 
 import { DISHES, type DishDetails } from "./dishes";
 
@@ -8,22 +8,22 @@ function findDish(dishName: string): DishDetails | undefined {
 }
 
 export function getDishPicture(dishName: string): string {
-  return `/food/${findDish(dishName)?.picture ?? "thali"}.svg`;
+  return findDish(dishName)?.picture ?? "/dishes/veg-thali-coastal.webp";
 }
 
 export function getIngredients(dishName: string): string {
   return findDish(dishName)?.ingredients ?? "ingredients the restaurant has not listed";
 }
 
-/** Pictures on the home screen, and the search each one runs. */
+/** Pictures on the restaurants screen, and the search each one runs. */
 export const CRAVINGS = [
-  { name: "Dosa", picture: "/food/dosa.svg" },
-  { name: "Biryani", picture: "/food/biryani.svg" },
-  { name: "Paneer", picture: "/food/paneer.svg" },
-  { name: "Noodles", picture: "/food/noodles.svg" },
-  { name: "Paratha", picture: "/food/paratha.svg" },
-  { name: "Pav bhaji", picture: "/food/pavbhaji.svg" },
-  { name: "Idli", picture: "/food/idli.svg" },
-  { name: "Salad", picture: "/food/salad.svg" },
-  { name: "Dessert", picture: "/food/gulab.svg" },
+  { name: "Dosa", picture: "/dishes/masala-dosa.webp" },
+  { name: "Biryani", picture: "/dishes/veg-dum-biryani.webp" },
+  { name: "Paneer", picture: "/dishes/paneer-butter-masala.webp" },
+  { name: "Noodles", picture: "/dishes/veg-hakka-noodles.webp" },
+  { name: "Paratha", picture: "/dishes/aloo-paratha.webp" },
+  { name: "Pav bhaji", picture: "/dishes/pav-bhaji.webp" },
+  { name: "Idli", picture: "/dishes/idli-sambar.webp" },
+  { name: "Salad", picture: "/dishes/quinoa-salad.webp" },
+  { name: "Dessert", picture: "/dishes/gulab-jamun.webp" },
 ];

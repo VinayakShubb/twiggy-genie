@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
-import { Figtree } from "next/font/google";
+import { Hanken_Grotesk, Unbounded } from "next/font/google";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
 
-const figtree = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-figtree" });
+/** Wide and round like Genie, for headings only. */
+const unbounded = Unbounded({ subsets: ["latin", "latin-ext"], variable: "--font-unbounded" });
+/** Easy to read at small sizes, for everything else. */
+const hanken = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-hanken" });
 
 export const metadata: Metadata = {
   title: "Twiggy",
@@ -14,7 +17,7 @@ export const metadata: Metadata = {
 /** The outer page. Every screen can read who is logged in. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={figtree.variable}>
+    <html lang="en" className={`${unbounded.variable} ${hanken.variable}`}>
       <body>
         <SessionProvider>{children}</SessionProvider>
       </body>

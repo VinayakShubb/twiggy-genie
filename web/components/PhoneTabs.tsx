@@ -4,13 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCart } from "@/lib/cart";
 import { formatItemCount, formatPrice } from "@/lib/format";
-import { Icon } from "./Icons";
+import { FoodIcon } from "./Icons";
 
 const TABS = [
   { href: "/", icon: "home", text: "Genie" },
   { href: "/restaurants", icon: "restaurants", text: "Restaurants" },
   { href: "/orders", icon: "orders", text: "Orders" },
-  { href: "/preferences", icon: "person", text: "Profile" },
+  { href: "/preferences", icon: "profile", text: "Profile" },
 ] as const;
 
 /** Whether a link points to the screen that is open. Every path starts with "/", so home needs an exact match. */
@@ -37,7 +37,7 @@ export function PhoneTabs() {
           <span>View cart</span>
         </Link>
       )}
-      <nav aria-label="Main" className="glass pointer-events-auto mx-auto grid max-w-sm grid-cols-4 rounded-full p-1.5">
+      <nav aria-label="Main" className="glass glass-blur pointer-events-auto mx-auto grid max-w-sm grid-cols-4 rounded-full p-1.5">
         {TABS.map((tab) => (
           <Link
             key={tab.href}
@@ -45,7 +45,7 @@ export function PhoneTabs() {
             aria-current={isOpen(tab.href, pathname) ? "page" : undefined}
             className="flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold text-muted transition-colors aria-[current=page]:bg-white/12 aria-[current=page]:text-ink"
           >
-            <Icon name={tab.icon} />
+            <FoodIcon name={tab.icon} size={28} />
             {tab.text}
           </Link>
         ))}

@@ -8,7 +8,7 @@ import { useSession } from "@/lib/session";
 import { Brand } from "./Brand";
 import { FoodPicture } from "./FoodPicture";
 
-const PICTURES = ["dosa", "noodles", "paneer", "rasmalai"];
+const PICTURES = ["masala-dosa", "veg-hakka-noodles", "paneer-butter-masala", "rasmalai"];
 
 /** The log in and sign up screens. They differ only in the name field and the words. */
 export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
@@ -46,7 +46,7 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
       <div className="mx-auto flex w-full max-w-lg flex-col justify-center gap-6 px-6 py-10">
         <Brand />
         <div className="flex flex-col gap-3">
-          <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl">
+          <h1 className="font-display text-3xl leading-tight font-semibold tracking-tight text-balance sm:text-4xl">
             {isNewAccount ? "Create your account" : "Good food, picked for you."}
           </h1>
           <p className="text-lg text-muted">
@@ -110,7 +110,7 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
       </div>
       <div className="hidden max-h-dvh grid-cols-2 grid-rows-2 gap-3 p-3 lg:sticky lg:top-0 lg:grid">
         {PICTURES.map((name) => (
-          <FoodPicture key={name} src={`/food/${name}.svg`} className="size-full min-h-0 rounded-2xl" />
+          <FoodPicture key={name} src={`/dishes/${name}.webp`} className="size-full min-h-0 rounded-2xl" />
         ))}
       </div>
     </main>

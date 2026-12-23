@@ -43,6 +43,11 @@
 | 2026-12-23 | The tracking screen asks for the status every 5 seconds until the order is finished. | It is simple and survives a restart of the free server. | Push updates from the server, which can be added later. |
 | 2026-12-23 | Dishes have drawings, shared by similar dishes. | The dataset has no photos, and we may use drawings we made freely. | Stock photos. |
 | 2026-12-23 | The demo button opens a new account for each visitor, already set to vegetarian with a peanut allergy. | Two judges on one shared login would change each other's cart, orders and chat. The allergy shows the safety rules straight away. | One shared demo email and password. |
+| 2026-12-23 | Genie's body is now a picture for each mood, and code still draws the face. | The clay bodies look 3D, and only a drawn face can blink, look around and change feelings. | Keep the body drawn by code. |
+| 2026-12-23 | The background is glowing bands of colour on charcoal, kept away from the middle where the words are. | Shubb wanted the feeling of Spotify Wrapped without copying it. | The softer violet flow. |
+| 2026-12-23 | Opening the chat uses the browser's View Transitions. The message box is never replaced, so typing isn't interrupted. | The big Genie glides into the small one with a few lines of CSS and no library. Older browsers just switch. | An animation library. |
+| 2026-12-23 | The small Genie's loading bar slows down and never fills. | Nobody knows how long an AI answer takes, so a full bar would be a lie. | A spinner. |
+| 2026-12-23 | Headings use Unbounded and the rest uses Hanken Grotesk. | Wide, round headings match Genie, and the plain font is easy to read. | Figtree for everything. |
 | 2026-12-23 | The home screen is Genie. Restaurants moved to their own page. | The project is about an assistant that orders food, so it should be the first thing people see. | Restaurants first, with a chat page. |
 | 2026-12-23 | Genie is drawn by code. Its face is a list of numbers, and each frame moves them towards the current feeling. | A picture can't blink, look around or change feelings smoothly. | A video or a set of images. |
 | 2026-12-23 | The moving background is a small WebGL program, drawn at a quarter of the size. | It runs at 60 frames a second on a laptop's built-in graphics and needs no library. | A 3D library, or a looping video. |

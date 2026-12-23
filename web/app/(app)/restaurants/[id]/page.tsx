@@ -10,6 +10,7 @@ import { QuantityButtons } from "@/components/QuantityButtons";
 import { Loading, Problem } from "@/components/Status";
 import { getDishPicture, getIngredients } from "@/lib/food";
 import { formatPrice, getSpiceName } from "@/lib/format";
+import { getRestaurantPhoto } from "@/lib/restaurantPhotos";
 import type { Menu, MenuDish } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 
@@ -30,8 +31,8 @@ export default function MenuPage() {
           <Icon name="back" />
           All restaurants
         </Link>
-        <div className="flex items-center gap-5 pt-3 pb-5">
-          <FoodPicture src={getDishPicture(dishes[0].name)} className="size-24 shrink-0 rounded-2xl sm:size-28" />
+        <div className="flex flex-col gap-5 pt-3 pb-5">
+          <FoodPicture src={getRestaurantPhoto(restaurant.id)} className="h-48 w-full rounded-3xl sm:h-72" />
           <div className="flex flex-col items-start gap-1.5">
             <h1 className="title">{restaurant.name}</h1>
             <p className="text-muted">

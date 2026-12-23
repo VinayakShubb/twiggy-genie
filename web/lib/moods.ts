@@ -1,4 +1,4 @@
-/** The six moods on the home screen. Each one changes Genie's shape, the colours and the ideas it offers. */
+/** The six moods on the home screen. Each one changes Genie's body, the colours and the ideas it offers. */
 
 import type { Feeling } from "./genieFace";
 
@@ -8,13 +8,18 @@ export type Color = [number, number, number];
 export type Mood = {
   name: string;
   title: string;
+  /** The dish on the mood's button. */
   picture: string;
   ideas: string[];
   feeling: Feeling;
-  body: Color;
-  background: [Color, Color, Color];
-  /** How far Genie's edge is from its middle in each direction. 0 is straight up, and 1 is a plain circle. */
-  shape: (angle: number) => number;
+  /** The picture of Genie's body. All bodies stand on the same line in a frame of 300 by 270. */
+  body: string;
+  /** Where the face goes on that body, and how big it is. */
+  face: { y: number; scale: number };
+  /** The colour of the big heading. */
+  tint: string;
+  /** The background's bands of colour, from the outer edge to the middle. */
+  background: [Color, Color, Color, Color];
 };
 
 // The ideas name no meat or allergens, so they suit every diet.
@@ -22,62 +27,68 @@ export const MOODS: Mood[] = [
   {
     name: "Hungry",
     title: "What are you craving?",
-    picture: "thali",
+    picture: "/dishes/veg-thali-coastal.webp",
     ideas: ["Something filling under ₹300", "Surprise me with dinner"],
     feeling: "happy",
-    body: [255, 176, 32],
-    background: [[118, 48, 245], [62, 14, 150], [172, 52, 232]],
-    shape: (angle) => 1 - 0.05 * Math.cos(2 * angle),
+    body: "/genie/hungry.webp",
+    face: { y: 160, scale: 1 },
+    tint: "#ffd27a",
+    background: [[92, 40, 200], [240, 84, 60], [255, 178, 40], [255, 236, 170]],
   },
   {
     name: "Spicy",
     title: "How much heat today?",
-    picture: "meatcurry",
+    picture: "/dishes/kadai-paneer.webp",
     ideas: ["Something spicy under ₹300", "The spiciest dish near me"],
     feeling: "fierce",
-    body: [255, 107, 53],
-    background: [[196, 24, 52], [110, 8, 48], [214, 74, 12]],
-    shape: (angle) => 0.94 + 0.42 * Math.exp(-(((angle - 0.12) / 0.34) ** 2)),
+    body: "/genie/spicy.webp",
+    face: { y: 184, scale: 0.88 },
+    tint: "#ffab8f",
+    background: [[120, 14, 70], [232, 40, 44], [255, 122, 40], [255, 214, 120]],
   },
   {
     name: "Sweet",
     title: "Got a sweet tooth?",
-    picture: "gulab",
+    picture: "/dishes/gulab-jamun.webp",
     ideas: ["Show me desserts", "Something sweet under ₹200"],
     feeling: "cosy",
-    body: [255, 158, 199],
-    background: [[196, 30, 110], [104, 18, 110], [160, 40, 190]],
-    shape: (angle) => 0.95 + 0.11 * Math.abs(Math.cos(3.5 * angle)),
+    body: "/genie/sweet.webp",
+    face: { y: 172, scale: 0.95 },
+    tint: "#ffb8dc",
+    background: [[96, 50, 220], [226, 52, 140], [255, 140, 190], [190, 236, 255]],
   },
   {
     name: "Light",
     title: "Keeping it light?",
-    picture: "salad",
+    picture: "/dishes/quinoa-salad.webp",
     ideas: ["Something light for lunch", "Show me healthy bowls"],
     feeling: "calm",
-    body: [168, 224, 95],
-    background: [[10, 118, 84], [6, 62, 72], [40, 130, 50]],
-    shape: (angle) => 1 - 0.19 * Math.cos(angle) + 0.05 * Math.cos(2 * angle),
+    body: "/genie/light.webp",
+    face: { y: 182, scale: 0.88 },
+    tint: "#cdf07c",
+    background: [[20, 92, 60], [84, 160, 30], [70, 206, 190], [214, 250, 210]],
   },
   {
     name: "Late night",
     title: "Still awake?",
-    picture: "noodles",
+    picture: "/dishes/veg-hakka-noodles.webp",
     ideas: ["Something quick to eat", "A late night snack under ₹200"],
     feeling: "sleepy",
-    body: [157, 187, 255],
-    background: [[36, 52, 170], [18, 18, 84], [70, 50, 190]],
-    shape: (angle) => 1 - 0.17 * Math.cos(2 * angle) - 0.05 * Math.cos(angle),
+    body: "/genie/late-night.webp",
+    face: { y: 172, scale: 1 },
+    tint: "#b3b0ff",
+    background: [[60, 44, 190], [96, 84, 240], [120, 190, 250], [96, 130, 40]],
   },
   {
     name: "Friends",
     title: "Feeding the whole gang?",
-    picture: "biryani",
+    picture: "/dishes/veg-dum-biryani.webp",
     ideas: ["Dinner for four under ₹1500", "Biryani for three"],
     feeling: "excited",
-    body: [255, 212, 59],
-    background: [[176, 30, 124], [92, 24, 180], [200, 70, 24]],
-    shape: (angle) => 0.98 + 0.12 * Math.cos(5 * angle),
+    body: "/genie/friends.webp",
+    face: { y: 162, scale: 0.86 },
+    tint: "#ffe066",
+    background: [[36, 110, 40], [240, 80, 66], [140, 122, 250], [70, 206, 214]],
   },
 ];
 

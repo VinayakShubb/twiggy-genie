@@ -47,12 +47,7 @@ export function DeliveryMap({ status, restaurantName }: { status: OrderStatus; r
       </g>
       {rider && (
         <g style={{ transform: `translate(${rider[0]}px, ${rider[1]}px)`, transition: "transform 1.5s ease" }}>
-          <circle r="25" fill="#6A3DF0" stroke="#fff" strokeWidth="4" />
-          <g stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="-9" cy="6" r="4" />
-            <circle cx="10" cy="6" r="4" />
-            <path d="M-5 6H4L8-7H3M-12 0H-3L0 6" />
-          </g>
+          <image href="/icons/delivery.webp" x="-42" y="-62" width="84" height="84" />
         </g>
       )}
     </svg>
