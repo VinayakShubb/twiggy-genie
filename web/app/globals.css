@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* The design's colours and font. Tailwind turns each colour into classes such as bg-brand and text-muted. */
+@theme inline {
+  --font-sans: var(--font-figtree);
+  --color-brand: #d63b12;
+  --color-brand-dark: #a82a08;
+  --color-brand-soft: #fff1ec;
+  --color-ink: #1c1c21;
+  --color-muted: #5f606b;
+  --color-line: #e6e6ea;
+  --color-edge: #cfcfd6;
+  --color-surface: #f4f4f6;
+  --color-good: #1e7b45;
+  --color-notice: #fff6dc;
+}
+
+@layer base {
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* Looks that repeat on almost every screen. */
+@layer components {
+  .button {
+    @apply inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 text-center font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60;
+  }
+  .button-outline {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-edge bg-white px-4 text-center font-semibold transition-colors hover:border-ink disabled:opacity-60;
+  }
+  .chip {
+    @apply min-h-11 shrink-0 rounded-full border border-edge bg-white px-4 font-medium whitespace-nowrap transition-colors hover:border-ink disabled:opacity-60;
+  }
+  .chip[aria-pressed="true"] {
+    @apply border-brand bg-brand-soft font-semibold text-brand-dark;
+  }
+  .field {
+    @apply h-13 w-full rounded-xl border border-[#b9b9c3] bg-white px-4 font-normal;
+  }
+  .page {
+    @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6;
+  }
+  .title {
+    @apply text-2xl font-bold tracking-tight sm:text-3xl;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
