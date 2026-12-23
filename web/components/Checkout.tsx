@@ -70,7 +70,7 @@ export function Checkout() {
       <dialog
         ref={dialog}
         aria-label="Confirm your order"
-        className="m-auto w-[min(440px,calc(100%-24px))] rounded-3xl p-6 text-ink backdrop:bg-black/50"
+        className="m-auto w-[min(440px,calc(100%-24px))] rounded-3xl border border-line bg-card p-6 text-ink backdrop:bg-black/70"
       >
         {preview && (
           <div className="flex flex-col gap-4">

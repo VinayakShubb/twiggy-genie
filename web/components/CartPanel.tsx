@@ -19,7 +19,7 @@ export function CartPanel() {
       <div className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Your cart is empty</h2>
         <p className="text-muted">Add a dish from a menu, or tell Genie what you want.</p>
-        <Link href="/" className="button-outline">
+        <Link href="/restaurants" className="button-outline">
           Browse restaurants
         </Link>
       </div>
@@ -55,7 +55,7 @@ export function CartPanel() {
 /** The cart in a box that stays in view while the page scrolls. Laptop only. */
 export function CartSidebar() {
   return (
-    <aside aria-label="Cart" className="sticky top-24 hidden rounded-2xl border border-line p-5 lg:block">
+    <aside aria-label="Cart" className="sticky top-24 hidden rounded-2xl border border-line bg-card/90 p-5 lg:block">
       <CartPanel />
     </aside>
   );

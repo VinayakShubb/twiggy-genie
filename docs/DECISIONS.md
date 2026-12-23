@@ -43,4 +43,10 @@
 | 2026-12-23 | The tracking screen asks for the status every 5 seconds until the order is finished. | It is simple and survives a restart of the free server. | Push updates from the server, which can be added later. |
 | 2026-12-23 | Dishes have drawings, shared by similar dishes. | The dataset has no photos, and we may use drawings we made freely. | Stock photos. |
 | 2026-12-23 | The demo button opens a new account for each visitor, already set to vegetarian with a peanut allergy. | Two judges on one shared login would change each other's cart, orders and chat. The allergy shows the safety rules straight away. | One shared demo email and password. |
+| 2026-12-23 | The home screen is Genie. Restaurants moved to their own page. | The project is about an assistant that orders food, so it should be the first thing people see. | Restaurants first, with a chat page. |
+| 2026-12-23 | Genie is drawn by code. Its face is a list of numbers, and each frame moves them towards the current feeling. | A picture can't blink, look around or change feelings smoothly. | A video or a set of images. |
+| 2026-12-23 | The moving background is a small WebGL program, drawn at a quarter of the size. | It runs at 60 frames a second on a laptop's built-in graphics and needs no library. | A 3D library, or a looping video. |
+| 2026-12-23 | Moods use the browser's own sideways scrolling. | Finger, trackpad, arrow keys and buttons all work without extra code. | A carousel library. |
+| 2026-12-23 | The app is dark with a violet glow, and the brand name is Twiggy. The assistant is called Genie. | It follows the look of the District mobile app, as chosen by Shubb. | The earlier white and red design. |
+| 2026-12-23 | Menus show what a dish is usually made with. We wrote these 46 lists, and checked them against the dataset's allergens. | The dataset has no ingredients. A list that names an unlisted allergen would be unsafe. | Show no ingredients. |
 | 2026-12-23 | REST search returns up to 20 restaurants. The MCP tool still stops at 10. | A city has 20 restaurants and the home screen shows them all. Short MCP answers save model tokens. | Pages of 10. |

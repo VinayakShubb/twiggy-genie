@@ -14,6 +14,8 @@ export type ChatMessage = {
   dishes?: DishSummary[];
   preview?: Preview;
   order?: Order;
+  /** Something went wrong, so Genie looks worried. */
+  isProblem?: boolean;
 };
 
 type Cards = Pick<ChatMessage, "dishes" | "preview" | "order">;
@@ -24,6 +26,8 @@ type Chat = {
   progress: string | null;
   /** Send a message. `shownAs` is what the bubble says when a button sends something shorter. */
   send: (text: string, shownAs?: string) => Promise<void>;
+  /** Forget this conversation and go back to the moods. */
+  startOver: () => void;
 };
 
 const PROGRESS_TEXTS: Record<string, string> = {
@@ -35,12 +39,6 @@ const PROGRESS_TEXTS: Record<string, string> = {
   place_order: "Placing your order",
   track_order: "Checking your order",
   cancel_order: "Cancelling your order",
-};
-
-const GREETING: ChatMessage = {
-  id: 0,
-  from: "genie",
-  text: "Hi! What do you feel like eating? You can write in English or Hinglish.",
 };
 
 const ChatContext = createContext<Chat | null>(null);
@@ -56,9 +54,9 @@ function removeListedDishes(text: string): string {
 /** Keeps the conversation while the user moves between screens. A page reload starts a new one. */
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { showCart, reload } = useCart();
-  const [messages, setMessages] = useState([GREETING]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
-  const [threadId] = useState(() => crypto.randomUUID());
+  const [threadId, setThreadId] = useState(() => crypto.randomUUID());
   // A ref changes at once, so a double tap can't send twice.
   const isSending = useRef(false);
 
@@ -78,7 +76,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         const { text } = details as { text: string };
         addMessage({ from: "genie", text: cards.dishes ? removeListedDishes(text) : text, ...cards });
       }
-      if (name === "error") addMessage({ from: "genie", text: (details as { message: string }).message });
+      if (name === "error") addMessage({ from: "genie", text: (details as { message: string }).message, isProblem: true });
     },
     [addMessage, showCart],
   );
@@ -96,7 +94,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         // Placing an order empties the cart on the server.
         if (cards.order) await reload();
       } catch (error) {
-        addMessage({ from: "genie", text: getErrorMessage(error) });
+        addMessage({ from: "genie", text: getErrorMessage(error), isProblem: true });
       } finally {
         isSending.current = false;
         setProgress(null);
@@ -105,7 +103,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [addMessage, handleEvent, reload, threadId],
   );
 
-  const value = useMemo(() => ({ messages, progress, send }), [messages, progress, send]);
+  const startOver = useCallback(() => {
+    // An answer that is still arriving belongs to the old conversation.
+    if (isSending.current) return;
+    setMessages([]);
+    setThreadId(crypto.randomUUID());
+  }, []);
+
+  const value = useMemo(
+    () => ({ messages, progress, send, startOver }),
+    [messages, progress, send, startOver],
+  );
   return <ChatContext value={value}>{children}</ChatContext>;
 }
 

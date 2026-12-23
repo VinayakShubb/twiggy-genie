@@ -15,7 +15,7 @@ const DIET_LABELS: Record<string, string> = { veg: "Veg", egg: "Contains egg" };
 
 /** The dot in a square that Indian menus use for veg and non-veg. */
 export function VegMark({ vegType }: { vegType: string }) {
-  const color = vegType === "veg" ? "text-good" : "text-brand-dark";
+  const color = vegType === "veg" ? "text-fresh" : "text-alert";
   return (
     <span className={`flex items-center gap-2 text-sm font-semibold ${color}`}>
       <span className="grid size-4 place-items-center rounded border-[1.5px] border-current">

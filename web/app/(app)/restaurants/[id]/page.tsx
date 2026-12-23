@@ -8,7 +8,7 @@ import { FoodPicture } from "@/components/FoodPicture";
 import { Icon } from "@/components/Icons";
 import { QuantityButtons } from "@/components/QuantityButtons";
 import { Loading, Problem } from "@/components/Status";
-import { getDishPicture } from "@/lib/food";
+import { getDishPicture, getIngredients } from "@/lib/food";
 import { formatPrice, getSpiceName } from "@/lib/format";
 import type { Menu, MenuDish } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
@@ -26,7 +26,7 @@ export default function MenuPage() {
   return (
     <div className="page grid grid-cols-1 items-start gap-12 pt-5 lg:grid-cols-[minmax(0,1fr)_372px]">
       <section>
-        <Link href="/" className="inline-flex min-h-11 items-center gap-1 font-semibold">
+        <Link href="/restaurants" className="inline-flex min-h-11 items-center gap-1 font-semibold">
           <Icon name="back" />
           All restaurants
         </Link>
@@ -65,7 +65,8 @@ function DishRow({ dish, canOrder }: { dish: MenuDish; canOrder: boolean }) {
         <p className="text-[15px] text-muted">
           Rated {dish.rating.toFixed(1)} · {getSpiceName(dish.spice_level)}
         </p>
-        {dish.blocked_reason && <p className="font-semibold text-brand-dark">{dish.blocked_reason}</p>}
+        <p className="max-w-lg text-[15px] text-muted">Usually made with {getIngredients(dish.name)}.</p>
+        {dish.blocked_reason && <p className="font-semibold text-alert">{dish.blocked_reason}</p>}
       </div>
       <div className="relative w-30 shrink-0 pb-5 sm:w-39">
         <FoodPicture

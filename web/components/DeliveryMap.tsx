@@ -23,21 +23,21 @@ export function DeliveryMap({ status, restaurantName }: { status: OrderStatus; r
       aria-label={`Illustrated route from ${restaurantName} to your address`}
       className="h-72 w-full rounded-3xl lg:h-[560px]"
     >
-      <rect width="760" height="560" fill="#ECEEF0" />
-      <path d="M-20 420Q180 380 300 470T800 500V600H-20z" fill="#CFE3EE" />
-      <rect x="60" y="60" width="150" height="110" rx="14" fill="#D5E6D0" />
-      <rect x="500" y="350" width="170" height="80" rx="14" fill="#D5E6D0" />
-      <g stroke="#fff" fill="none" strokeLinejoin="round">
+      <rect width="760" height="560" fill="#15151B" />
+      <path d="M-20 420Q180 380 300 470T800 500V600H-20z" fill="#14263A" />
+      <rect x="60" y="60" width="150" height="110" rx="14" fill="#16281F" />
+      <rect x="500" y="350" width="170" height="80" rx="14" fill="#16281F" />
+      <g stroke="#2B2B35" fill="none" strokeLinejoin="round">
         <path
           strokeWidth="16"
           d="M-20 210H780M-20 330H780M250-20V400M430-20V460M620-20V480M100 180V400M-20 40L330 120L780 60"
         />
         <path strokeWidth="7" d="M340-20V340M520-20V330M-20 270H780M160-20V330" />
       </g>
-      <path d={ROUTE} stroke="#1C1C21" strokeWidth="6" fill="none" strokeLinejoin="round" />
-      <circle cx="160" cy="210" r="13" fill="#fff" stroke="#1C1C21" strokeWidth="6" />
-      <circle cx="620" cy="330" r="13" fill="#D63B12" stroke="#fff" strokeWidth="5" />
-      <g fontSize="17" fontWeight="600" fill="#1C1C21" stroke="#ECEEF0" strokeWidth="5" paintOrder="stroke">
+      <path d={ROUTE} stroke="#B39DFF" strokeWidth="6" fill="none" strokeLinejoin="round" />
+      <circle cx="160" cy="210" r="13" fill="#15151B" stroke="#B39DFF" strokeWidth="6" />
+      <circle cx="620" cy="330" r="13" fill="#6A3DF0" stroke="#fff" strokeWidth="5" />
+      <g fontSize="17" fontWeight="600" fill="#F5F5F7" stroke="#15151B" strokeWidth="5" paintOrder="stroke">
         <text x="160" y="252" textAnchor="middle">
           {restaurantName}
         </text>
@@ -47,7 +47,7 @@ export function DeliveryMap({ status, restaurantName }: { status: OrderStatus; r
       </g>
       {rider && (
         <g style={{ transform: `translate(${rider[0]}px, ${rider[1]}px)`, transition: "transform 1.5s ease" }}>
-          <circle r="25" fill="#D63B12" stroke="#fff" strokeWidth="4" />
+          <circle r="25" fill="#6A3DF0" stroke="#fff" strokeWidth="4" />
           <g stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="-9" cy="6" r="4" />
             <circle cx="10" cy="6" r="4" />

@@ -21,7 +21,7 @@ export default function OrdersPage() {
       {orders.length === 0 && (
         <div className="flex flex-col items-start gap-4">
           <p className="text-muted">You haven&apos;t ordered anything yet.</p>
-          <Link href="/" className="button">
+          <Link href="/restaurants" className="button">
             Browse restaurants
           </Link>
         </div>

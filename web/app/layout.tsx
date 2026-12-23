@@ -6,7 +6,7 @@ import "./globals.css";
 const figtree = Figtree({ subsets: ["latin", "latin-ext"], variable: "--font-figtree" });
 
 export const metadata: Metadata = {
-  title: "Twiggy Genie",
+  title: "Twiggy",
   description: "Tell Genie what you feel like eating. It finds dishes that fit your budget, diet and allergies.",
   icons: { icon: "/icon.svg" },
 };

@@ -8,7 +8,7 @@ type Props = { dishId: string; dishName: string; raised?: boolean };
 export function QuantityButtons({ dishId, dishName, raised = false }: Props) {
   const { getQuantity, addDish, changeQuantity, isBusy } = useCart();
   const quantity = getQuantity(dishId);
-  const look = `h-11 rounded-xl border border-edge bg-white font-bold text-brand ${raised ? "shadow-md" : ""}`;
+  const look = `h-11 rounded-xl border border-edge bg-card font-bold text-accent ${raised ? "shadow-md" : ""}`;
 
   if (quantity === 0) {
     return (

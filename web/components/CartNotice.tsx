@@ -13,7 +13,7 @@ export function CartNotice() {
   return (
     <div
       role="alert"
-      className="fixed inset-x-3 bottom-24 z-30 mx-auto flex max-w-lg flex-col gap-3 rounded-2xl border border-line bg-white p-4 shadow-xl md:bottom-6"
+      className="fixed inset-x-3 bottom-24 z-30 mx-auto flex max-w-lg flex-col gap-3 rounded-2xl border border-line bg-card p-4 shadow-xl md:bottom-6"
     >
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium">{notice.message}</p>

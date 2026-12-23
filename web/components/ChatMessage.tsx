@@ -14,7 +14,7 @@ type Props = { message: ChatMessage; isLatest: boolean };
 export function ChatMessageView({ message, isLatest }: Props) {
   const { send, progress } = useChat();
   const canAnswer = isLatest && progress === null;
-  const look = message.from === "user" ? "self-end bg-[#ffe3d9]" : "self-start bg-surface";
+  const look = message.from === "user" ? "self-end bg-brand text-white" : "self-start glass";
 
   return (
     <div className="flex flex-col gap-3">
@@ -23,7 +23,7 @@ export function ChatMessageView({ message, isLatest }: Props) {
         <DishCard key={dish.id} dish={dish}>
           {/* Genie numbered these dishes, so the number is the clearest answer to send. */}
           {canAnswer && (
-            <button className="button-outline text-brand" onClick={() => send(String(index + 1), dish.name)}>
+            <button className="button-outline text-accent" onClick={() => send(String(index + 1), dish.name)}>
               Choose
             </button>
           )}

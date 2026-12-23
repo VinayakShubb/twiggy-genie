@@ -3,21 +3,33 @@
 /* The design's colours and font. Tailwind turns each colour into classes such as bg-brand and text-muted. */
 @theme inline {
   --font-sans: var(--font-figtree);
-  --color-brand: #d63b12;
-  --color-brand-dark: #a82a08;
-  --color-brand-soft: #fff1ec;
-  --color-ink: #1c1c21;
-  --color-muted: #5f606b;
-  --color-line: #e6e6ea;
-  --color-edge: #cfcfd6;
-  --color-surface: #f4f4f6;
+  --color-brand: #6a3df0;
+  --color-brand-dark: #5529d6;
+  --color-brand-soft: #2a1f52;
+  --color-accent: #b39dff;
+  --color-page: #0b0b10;
+  --color-card: #16161b;
+  --color-surface: #212128;
+  --color-line: #292932;
+  --color-edge: #41414d;
+  --color-ink: #f5f5f7;
+  --color-muted: #a9a9b5;
   --color-good: #1e7b45;
-  --color-notice: #fff6dc;
+  --color-fresh: #5cd68b;
+  --color-alert: #ff9384;
+  --color-notice: #3b2f0e;
 }
 
 @layer base {
+  html {
+    /* Makes the browser's own parts dark too, such as scrollbars and select menus. */
+    color-scheme: dark;
+  }
   body {
-    @apply bg-white font-sans text-ink antialiased;
+    @apply bg-page font-sans text-ink antialiased;
+    /* The violet light at the top of every screen. */
+    background-image: radial-gradient(90% 420px at 50% -90px, #4a22b8 0%, #21104f 50%, transparent 100%);
+    background-repeat: no-repeat;
   }
   button:not(:disabled) {
     cursor: pointer;
@@ -31,25 +43,37 @@
 /* Looks that repeat on almost every screen. */
 @layer components {
   .button {
-    @apply inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 text-center font-bold text-white transition-colors hover:bg-brand-dark disabled:opacity-60;
+    @apply inline-flex min-h-12 items-center justify-center rounded-xl bg-brand px-5 text-center font-bold text-white transition active:scale-[0.98] hover:bg-brand-dark disabled:opacity-60;
   }
   .button-outline {
-    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-edge bg-white px-4 text-center font-semibold transition-colors hover:border-ink disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-edge bg-card px-4 text-center font-semibold transition-colors hover:border-ink disabled:opacity-60;
   }
   .chip {
-    @apply min-h-11 shrink-0 rounded-full border border-edge bg-white px-4 font-medium whitespace-nowrap transition-colors hover:border-ink disabled:opacity-60;
+    @apply min-h-11 shrink-0 rounded-full border border-edge bg-card/80 px-4 font-medium whitespace-nowrap transition-colors hover:border-ink disabled:opacity-60;
   }
   .chip[aria-pressed="true"] {
-    @apply border-brand bg-brand-soft font-semibold text-brand-dark;
+    @apply border-accent bg-brand-soft font-semibold text-ink;
   }
   .field {
-    @apply h-13 w-full rounded-xl border border-[#b9b9c3] bg-white px-4 font-normal;
+    @apply h-13 w-full rounded-xl border border-edge bg-card px-4 font-normal;
+  }
+  /* A floating panel over the moving background. */
+  .glass {
+    @apply border border-white/12 bg-[#121217]/80 backdrop-blur-xl;
   }
   .page {
     @apply mx-auto w-full max-w-[1240px] px-4 sm:px-6;
   }
   .title {
     @apply text-2xl font-bold tracking-tight sm:text-3xl;
+  }
+}
+
+/* Used by classes such as animate-[rise_.5s_both]. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }
 

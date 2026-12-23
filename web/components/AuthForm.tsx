@@ -77,7 +77,7 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
             {isNewAccount && <span className="text-[15px] font-normal text-muted">At least 8 characters</span>}
           </label>
           {problem && (
-            <p role="alert" className="font-medium text-brand-dark">
+            <p role="alert" className="font-medium text-alert">
               {problem}
             </p>
           )}
@@ -103,7 +103,7 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
         )}
         <p>
           {isNewAccount ? "Already have an account? " : "New to Twiggy? "}
-          <Link href={isNewAccount ? "/login" : "/signup"} className="font-semibold text-brand-dark underline">
+          <Link href={isNewAccount ? "/login" : "/signup"} className="font-semibold text-accent underline">
             {isNewAccount ? "Log in" : "Create an account"}
           </Link>
         </p>

@@ -39,8 +39,8 @@ export function OrderTimeline({ order }: { order: Order }) {
   );
 }
 
-/** Green for finished steps, red for the current one, empty for the rest. */
+/** Green for finished steps, violet for the current one, empty for the rest. */
 function getDotColor(index: number, currentStep: number, isLast: boolean): string {
   if (index === currentStep && !isLast) return "border-brand bg-brand";
-  return index <= currentStep ? "border-good bg-good" : "border-edge bg-white";
+  return index <= currentStep ? "border-good bg-good" : "border-edge bg-card";
 }
