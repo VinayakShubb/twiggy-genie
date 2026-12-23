@@ -97,3 +97,21 @@ export function getFirstMood(): number {
   const hour = new Date().getHours();
   return hour >= 22 || hour < 5 ? 4 : 0;
 }
+
+/**
+ * The moods three times in a row, so swiping past the last one shows the first one again. People are always in the
+ * middle set. When they stop in another set, the screen jumps to the same mood in the middle, which nobody can see.
+ */
+export const MOOD_LOOP: Mood[] = [...MOODS, ...MOODS, ...MOODS];
+
+/** Whether a place in the loop belongs to the first or last set, which only repeat the middle one. */
+export function isCopy(place: number): boolean {
+  return place < MOODS.length || place >= 2 * MOODS.length;
+}
+
+/** Steps from one place in the loop to another mood, going the shorter way round. Negative means to the left. */
+export function getSteps(from: number, to: number): number {
+  const count = MOODS.length;
+  const stepsRight = (((to - from) % count) + count) % count;
+  return stepsRight > count / 2 ? stepsRight - count : stepsRight;
+}

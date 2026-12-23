@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Feeling } from "@/lib/genieFace";
-import { MOODS } from "@/lib/moods";
+import { getSteps, isCopy, MOOD_LOOP, MOODS } from "@/lib/moods";
 import { FoodPicture } from "./FoodPicture";
 import { Genie } from "./Genie";
 import { Icon } from "./Icons";
 
 const SURPRISE_MILLISECONDS = 900;
+/** No movement for this long means the slides have stopped. */
+const STOPPED_MILLISECONDS = 120;
 
 type Props = {
   /** The part that scrolls. The page owns it, because the mood buttons further down move it too. */
@@ -29,7 +31,7 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
   // Open on the right slide. Only the first one matters, because after that the slides decide the mood.
   const firstMood = useRef(moodIndex);
   useEffect(() => {
-    slides.current!.scrollTo({ left: firstMood.current * slides.current!.clientWidth, behavior: "instant" });
+    slides.current!.scrollTo({ left: (MOODS.length + firstMood.current) * slides.current!.clientWidth, behavior: "instant" });
   }, [slides]);
 
   useEffect(() => {
@@ -37,6 +39,19 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
     const timer = setTimeout(() => setIsSurprised(false), SURPRISE_MILLISECONDS);
     return () => clearTimeout(timer);
   }, [pokes]);
+
+  const stopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(stopTimer.current), []);
+
+  /** Go to the same mood in the middle set, so there is always more to swipe on both sides. */
+  function returnToMiddle() {
+    const { scrollLeft, clientWidth } = slides.current!;
+    const place = Math.round(scrollLeft / clientWidth);
+    // A finger may be holding the slides between two moods. Then the next stop does it.
+    const isBetween = Math.abs(scrollLeft - place * clientWidth) > 2;
+    if (isBetween || !isCopy(place)) return;
+    slides.current!.scrollTo({ left: (MOODS.length + (place % MOODS.length)) * clientWidth, behavior: "instant" });
+  }
 
   function poke() {
     setPokes(pokes + 1);
@@ -52,14 +67,16 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
         aria-label="Swipe to change the mood"
         onScroll={(event) => {
           const { scrollLeft, clientWidth } = event.currentTarget;
-          const index = Math.round(scrollLeft / clientWidth);
+          const index = Math.round(scrollLeft / clientWidth) % MOODS.length;
           if (index !== moodIndex) onMoodChange(index);
+          clearTimeout(stopTimer.current);
+          stopTimer.current = setTimeout(returnToMiddle, STOPPED_MILLISECONDS);
         }}
         onClick={poke}
         className="-mt-6 flex snap-x snap-mandatory pt-6 overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]"
       >
-        {MOODS.map(({ name, title, tint }) => (
-          <div key={name} className="h-[min(37dvh,440px)] w-full shrink-0 snap-center px-5 text-center sm:h-[clamp(260px,100dvh_-_410px,580px)]">
+        {MOOD_LOOP.map(({ title, tint }, place) => (
+          <div key={place} aria-hidden={isCopy(place)} className="h-[min(37dvh,440px)] w-full shrink-0 snap-center px-5 text-center sm:h-[clamp(260px,100dvh_-_410px,580px)]">
             <h1
               style={{ color: tint, textShadow: "0 0 28px rgb(21 21 23 / 0.9)" }}
               className="mx-auto max-w-4xl font-display text-[27px] leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl"
@@ -72,8 +89,8 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
       <div className="pointer-events-none absolute bottom-0 left-1/2 h-[72%] sm:h-[76%] -translate-x-1/2 [view-transition-name:genie]">
         <Genie mood={mood} feeling={feeling} pokes={pokes} className="h-full" />
       </div>
-      <ArrowButton label="Previous mood" side="left" index={moodIndex - 1} onPress={onShow} />
-      <ArrowButton label="Next mood" side="right" index={moodIndex + 1} onPress={onShow} />
+      <ArrowButton label="Previous mood" side="left" index={(moodIndex + MOODS.length - 1) % MOODS.length} onPress={onShow} />
+      <ArrowButton label="Next mood" side="right" index={(moodIndex + 1) % MOODS.length} onPress={onShow} />
     </section>
   );
 }
@@ -85,9 +102,8 @@ function ArrowButton({ label, side, index, onPress }: ArrowProps) {
   return (
     <button
       aria-label={label}
-      disabled={index < 0 || index >= MOODS.length}
       onClick={() => onPress(index)}
-      className={`group glass-clear absolute top-1/2 hidden size-16 place-items-center rounded-full transition duration-300 active:scale-90 disabled:opacity-0 md:grid ${
+      className={`group glass-clear absolute top-1/2 hidden size-16 place-items-center rounded-full transition duration-300 active:scale-90 md:grid ${
         side === "left" ? "left-6 lg:left-10" : "right-6 rotate-180 lg:right-10"
       }`}
     >
@@ -111,10 +127,12 @@ export function MoodButtons({ slides, moodIndex, onShow }: Pick<Props, "slides" 
       const cards = [...row.current!.children] as HTMLElement[];
       // 1.5 means halfway between the second and the third slide.
       const position = stage.scrollLeft / stage.clientWidth;
-      row.current!.scrollLeft = position * (cards[1].offsetLeft - cards[0].offsetLeft);
+      // Browsers round offsetLeft, so measuring across the whole row is more exact than between two cards.
+      const cardStep = (cards[cards.length - 1].offsetLeft - cards[0].offsetLeft) / (cards.length - 1);
+      row.current!.scrollLeft = position * cardStep;
       // The card in the middle is fully raised (1). One card further away it lies flat (0).
-      cards.forEach((card, index) => {
-        card.style.setProperty("--raised", String(Math.max(0, 1 - Math.abs(index - position))));
+      cards.forEach((card, place) => {
+        card.style.setProperty("--raised", String(Math.max(0, 1 - Math.abs(getSteps(position, place)))));
       });
     }
     follow();
@@ -129,12 +147,14 @@ export function MoodButtons({ slides, moodIndex, onShow }: Pick<Props, "slides" 
       aria-label="Choose a mood"
       className="flex gap-2.5 overflow-x-auto -my-5 px-[calc(50%-4.5rem)] py-6 [scrollbar-width:none] [view-transition-name:moods] sm:px-[calc(50%-4.75rem)] lg:justify-center lg:px-10"
     >
-      {MOODS.map(({ name, picture }, index) => (
+      {MOOD_LOOP.map(({ name, picture }, place) => (
         <button
-          key={name}
-          aria-pressed={index === moodIndex}
-          onClick={() => onShow(index)}
-          className="group glass relative flex h-20 w-36 shrink-0 items-start overflow-hidden rounded-2xl p-3 text-left text-[15px] leading-tight font-semibold raised-card transition-colors duration-300 hover:border-white/50 aria-pressed:border-white/80 sm:h-24 sm:w-38"
+          key={place}
+          aria-hidden={isCopy(place)}
+          tabIndex={isCopy(place) ? -1 : undefined}
+          aria-pressed={place % MOODS.length === moodIndex}
+          onClick={() => onShow(place % MOODS.length)}
+          className={`${isCopy(place) ? "lg:hidden" : ""} group glass relative flex h-20 w-36 shrink-0 items-start overflow-hidden rounded-2xl p-3 text-left text-[15px] leading-tight font-semibold raised-card transition-colors duration-300 hover:border-white/50 aria-pressed:border-white/80 sm:h-24 sm:w-38`}
         >
           {name}
           <FoodPicture
