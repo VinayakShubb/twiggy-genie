@@ -13,7 +13,7 @@ from app.models import Cart, CartItem, Dish, Profile, Restaurant
 from app.schemas import CartResponse, OrderLine
 from app.services import clock
 from app.services.catalog import get_distance_to_user, get_profile
-from app.services.guardrails import find_dish_problem
+from app.services.guardrails import find_dish_problem, make_stricter_profile
 from app.services.locations import get_travel_minutes
 from app.services.opening_hours import find_closed_reason, find_hours_warning, is_open_now
 from app.services.refusals import refuse_if_not_allowed
@@ -176,10 +176,18 @@ async def view_cart(session: AsyncSession, user_id: UUID) -> CartResponse:
     return await build_cart_response(session, cart, profile)
 
 
-async def add_dish(session: AsyncSession, user_id: UUID, dish_id: str, quantity: int = 1) -> CartResponse:
+async def add_dish(
+    session: AsyncSession,
+    user_id: UUID,
+    dish_id: str,
+    quantity: int = 1,
+    exclude_allergens: list[str] | None = None,
+    extra_diet: str | None = None,
+) -> CartResponse:
     """Add a dish, or more of it. Unsafe dishes are refused with safe alternatives."""
     check_quantity(quantity)
-    profile = await get_profile(session, user_id)
+    saved_profile = await get_profile(session, user_id)
+    profile = make_stricter_profile(saved_profile, exclude_allergens or [], extra_diet)
     dish, restaurant = await find_dish(session, dish_id)
     await refuse_if_not_allowed(session, profile, dish, restaurant, clock.get_now())
 

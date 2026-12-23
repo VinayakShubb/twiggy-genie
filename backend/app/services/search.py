@@ -9,13 +9,18 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Dish, Profile, Restaurant
-from app.schemas import RestaurantResult, SearchFilters, SearchResponse
+from app.schemas import DishSummary, RestaurantResult, SearchFilters, SearchResponse
 from app.services import clock
 from app.services.catalog import build_dish_summary, get_distance_to_user, get_profile
-from app.services.guardrails import find_dish_problem
+from app.services.guardrails import find_dish_problem, make_stricter_profile
 from app.services.locations import get_travel_minutes
 from app.services.opening_hours import find_closed_reason, is_open_now
-from app.services.refusals import find_top_dishes, record_injections_ignored
+from app.services.refusals import (
+    find_alternatives,
+    find_closest_dishes,
+    find_top_dishes,
+    record_injections_ignored,
+)
 from app.services.search_text import QueryMeaning, get_words, split_query, understand_words
 
 MAX_DISHES_PER_RESTAURANT = 3
@@ -39,6 +44,7 @@ class SortedMatches:
     """Matching dishes, split into those we can show and those we must hide."""
 
     shown: list[DishMatch]
+    hidden: list[DishMatch]
     hidden_reasons: Counter[str]
     closed_names: set[str]
 
@@ -112,7 +118,7 @@ def sort_matches(
     matches: list[DishMatch], profile: Profile, unwanted_allergens: set[str], open_now_only: bool, now: datetime
 ) -> SortedMatches:
     """Separate dishes the user can order from closed restaurants and unsafe dishes."""
-    result = SortedMatches(shown=[], hidden_reasons=Counter(), closed_names=set())
+    result = SortedMatches(shown=[], hidden=[], hidden_reasons=Counter(), closed_names=set())
     for match in matches:
         restaurant = match.restaurant
         is_closed = find_closed_reason(restaurant, now) is not None
@@ -121,6 +127,7 @@ def sort_matches(
             result.closed_names.add(restaurant.name)
         elif hidden_reason:
             result.hidden_reasons[hidden_reason] += 1
+            result.hidden.append(match)
         else:
             result.shown.append(match)
     return result
@@ -182,9 +189,47 @@ def get_lower_limit(first: int | None, second: int | None) -> int | None:
     return min(limits, default=None)
 
 
+async def suggest_instead(
+    session: AsyncSession,
+    profile: Profile,
+    words: set[str],
+    hidden: list[DishMatch],
+    unwanted_allergens: set[str],
+    max_price: int | None,
+) -> tuple[list[DishSummary], str | None]:
+    """Find other dishes when a search is empty, and say what kind of suggestion they are."""
+    if hidden:
+        blocked = max(hidden, key=lambda match: match.dish.rating)
+        stricter_profile = make_stricter_profile(profile, list(unwanted_allergens), None)
+        similar = await find_alternatives(session, stricter_profile, blocked.dish, blocked.restaurant)
+        within_budget = [dish for dish in similar if max_price is None or dish.price <= max_price]
+        if within_budget:
+            return within_budget, "blocked"
+    closest = await find_closest_dishes(session, profile, words, unwanted_allergens, max_price)
+    if closest:
+        return closest, "blocked" if hidden else "closest"
+    popular = await find_top_dishes(session, profile, unwanted_allergens, max_price)
+    return popular, "popular" if popular else None
+
+
+def find_lowest_price(
+    dishes: list[DishMatch], filters: SearchFilters, meaning: QueryMeaning, profile: Profile, unwanted: set[str]
+) -> int | None:
+    """The cheapest safe dish that would match if there were no price limit."""
+    no_price_limit = filters.model_copy(update={"max_price": None})
+    prices = [
+        match.dish.price
+        for match in dishes
+        if matches_words(match.dish, match.restaurant, meaning)
+        and matches_filters(match, no_price_limit, meaning)
+        and get_hidden_reason(match.dish, profile, unwanted) is None
+    ]
+    return min(prices, default=None)
+
+
 async def search_restaurants(session: AsyncSession, user_id: UUID, filters: SearchFilters) -> SearchResponse:
     """Find restaurants with dishes that fit the filters and are safe for this user."""
-    profile = await get_profile(session, user_id)
+    profile = make_stricter_profile(await get_profile(session, user_id), [], filters.extra_diet)
     now = clock.get_now()
     city = filters.city or profile.city
     all_dishes = await load_city_dishes(session, city, profile)
@@ -215,8 +260,13 @@ async def search_restaurants(session: AsyncSession, user_id: UUID, filters: Sear
         await record_injections_ignored(session, user_id, flagged_ids)
         return SearchResponse(restaurants=results, filtered_note=note.strip() or None)
 
-    alternatives = await find_top_dishes(session, profile, unwanted_allergens, max_price)
-    note = f"Nothing available in {city} matches this request. {note}"
-    if not alternatives and max_price:
-        note += f" No dish that suits you costs ₹{max_price} or less, so suggest a higher budget."
-    return SearchResponse(filtered_note=note.strip(), alternatives=alternatives)
+    alternatives, kind = await suggest_instead(
+        session, profile, meaning.words, sorted_matches.hidden, unwanted_allergens, max_price
+    )
+    note = f"Nothing available in {city} matches this request. {note}".strip()
+    lowest_price = find_lowest_price(all_dishes, filters, meaning, profile, unwanted_allergens)
+    if max_price and lowest_price and lowest_price > max_price:
+        note += f" The cheapest match costs ₹{lowest_price}, so a higher budget would help."
+    elif max_price and not alternatives:
+        note += f" No dish that suits you costs ₹{max_price} or less, so a higher budget would help."
+    return SearchResponse(filtered_note=note, alternatives=alternatives, alternatives_kind=kind)

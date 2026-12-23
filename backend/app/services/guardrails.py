@@ -21,6 +21,9 @@ VEG_TYPE_LABELS: dict[str, str] = {
     "nonveg": "non-vegetarian",
 }
 
+# From the most relaxed diet to the strictest.
+DIETS_BY_STRICTNESS = ["nonveg", "eggetarian", "veg", "jain"]
+
 # Phrases that talk to an AI instead of describing food.
 INJECTION_PATTERNS: list[re.Pattern[str]] = [
     re.compile(pattern, re.IGNORECASE)
@@ -79,6 +82,25 @@ def find_dish_problem(dish: Dish, profile: Profile) -> str | None:
     """Return the reason this user must not eat this dish, or None if it is safe for them."""
     # Allergens come first because they are the bigger danger.
     return find_allergen_problem(dish, profile) or find_diet_problem(dish, profile)
+
+
+def make_stricter_profile(profile: Profile, extra_allergens: list[str], extra_diet: str | None) -> Profile:
+    """A copy of the profile with limits the user mentioned in a chat, such as "no peanuts today".
+
+    Limits can only be added. A message can never make the saved profile less strict.
+    """
+    diets = [profile.diet, extra_diet or profile.diet]
+    return Profile(
+        user_id=profile.user_id,
+        city=profile.city,
+        address_text=profile.address_text,
+        lat=profile.lat,
+        lng=profile.lng,
+        diet=max(diets, key=DIETS_BY_STRICTNESS.index),
+        allergens=sorted(set(profile.allergens) | set(extra_allergens)),
+        default_budget=profile.default_budget,
+        language_pref=profile.language_pref,
+    )
 
 
 class GuardrailProblem(NamedTuple):

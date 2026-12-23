@@ -21,6 +21,7 @@ from app.schemas import (
     CartResponse,
     CartToolResult,
     City,
+    Diet,
     MenuToolResult,
     OrderResponse,
     OrderToolResult,
@@ -127,6 +128,7 @@ async def search_restaurants(
     spice_min: Annotated[int | None, Field(ge=0, le=5, description="3 or more is spicy")] = None,
     spice_max: Annotated[int | None, Field(ge=0, le=5)] = None,
     exclude_allergens: list[Allergen] | None = None,
+    extra_diet: Annotated[Diet | None, Field(description="Used only if stricter than the profile")] = None,
     city: City | None = None,
     open_now: Annotated[bool, Field(description="Only restaurants inside their usual hours")] = False,
     limit: Annotated[int, Field(ge=1, le=10)] = 5,
@@ -142,6 +144,7 @@ async def search_restaurants(
         spice_min=spice_min,
         spice_max=spice_max,
         exclude_allergens=exclude_allergens or [],
+        extra_diet=extra_diet,
         city=city,
         open_now=open_now,
         limit=limit,
@@ -174,9 +177,13 @@ async def get_menu(restaurant_id: str) -> MenuToolResult:
 
 
 @mcp.tool()
-async def add_to_cart(dish_id: str, quantity: int = 1) -> CartToolResult:
+async def add_to_cart(
+    dish_id: str, quantity: int = 1, exclude_allergens: list[Allergen] | None = None, extra_diet: Diet | None = None
+) -> CartToolResult:
     """Add a dish by id, such as D0001. Dishes that break the user's diet or allergies are refused."""
-    return await run_cart_action(lambda session, user_id: cart.add_dish(session, user_id, dish_id, quantity))
+    return await run_cart_action(
+        lambda session, user_id: cart.add_dish(session, user_id, dish_id, quantity, exclude_allergens, extra_diet)
+    )
 
 
 @mcp.tool()
@@ -204,11 +211,13 @@ async def view_cart() -> CartToolResult:
 
 
 @mcp.tool()
-async def preview_order() -> PreviewToolResult:
+async def preview_order(
+    exclude_allergens: list[Allergen] | None = None, extra_diet: Diet | None = None
+) -> PreviewToolResult:
     """Get the total, delivery time, warnings and a confirmation_id. Show these to the user and wait for a yes."""
     async with db.open_session() as session:
         try:
-            preview = await orders.preview_order(session, get_current_user_id())
+            preview = await orders.preview_order(session, get_current_user_id(), exclude_allergens, extra_diet)
         except TwiggyError as error:
             return PreviewToolResult(ok=False, error=build_tool_error(error), next_step=get_next_step_after(error))
     next_step = "Show confirm_prompt to the user. Call place_order only after they say yes."

@@ -249,6 +249,8 @@ class SearchFilters(BaseModel):
     spice_min: int | None = Field(default=None, ge=0, le=5)
     spice_max: int | None = Field(default=None, ge=0, le=5)
     exclude_allergens: list[Allergen] = []
+    # Used only if it is stricter than the saved diet.
+    extra_diet: Diet | None = None
     city: City | None = None
     open_now: bool = False
     limit: int = Field(default=5, ge=1, le=10)
@@ -277,6 +279,8 @@ class SearchResponse(BaseModel):
     filtered_note: str | None = None
     # Filled only when nothing matched.
     alternatives: list[DishSummary] = []
+    # blocked: like a dish this user can't have. closest: shares a word with the request. popular: top rated.
+    alternatives_kind: Literal["blocked", "closest", "popular"] | None = None
 
 
 class AddToCartRequest(BaseModel):
@@ -387,3 +391,10 @@ class ProfileToolResult(ToolResult):
     """Result of get_profile."""
 
     profile: ProfileResponse | None = None
+
+
+class ChatRequest(BaseModel):
+    """A message for Genie. The page makes up a thread id for each new chat."""
+
+    thread_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
+    message: str = Field(min_length=1, max_length=500)

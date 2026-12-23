@@ -14,6 +14,7 @@ from app.services.catalog import build_dish_summary, get_distance_to_user
 from app.services.guardrails import find_dish_problem, find_order_problem
 from app.services.locations import get_travel_minutes
 from app.services.opening_hours import find_closed_reason
+from app.services.search_text import get_words
 
 MAX_ALTERNATIVES = 3
 
@@ -116,6 +117,26 @@ async def find_top_dishes(
         if not set(dish.allergens) & unwanted_allergens and (max_price is None or dish.price <= max_price)
     ]
     ranked = sorted(options, key=lambda option: (-option[0].rating, option[0].price))
+    return pick_different_dishes(ranked, profile)
+
+
+async def find_closest_dishes(
+    session: AsyncSession, profile: Profile, words: set[str], unwanted_allergens: set[str], max_price: int | None
+) -> list[DishSummary]:
+    """Safe dishes that share at least one word with the request, for a dish no restaurant here sells."""
+
+    def count_shared_words(dish: Dish) -> int:
+        """How much of the request this dish name covers."""
+        return len(words & get_words(dish.base_name))
+
+    options = [
+        (dish, restaurant)
+        for dish, restaurant in await load_safe_dishes(session, profile)
+        if count_shared_words(dish)
+        and not set(dish.allergens) & unwanted_allergens
+        and (max_price is None or dish.price <= max_price)
+    ]
+    ranked = sorted(options, key=lambda option: (-count_shared_words(option[0]), -option[0].rating))
     return pick_different_dishes(ranked, profile)
 
 

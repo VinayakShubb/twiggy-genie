@@ -24,6 +24,7 @@ from app.services.cart import (
 )
 from app.services.catalog import get_profile
 from app.services.confirmations import check_confirmation, issue_confirmation
+from app.services.guardrails import make_stricter_profile
 from app.services.refusals import refuse_if_not_allowed
 from app.services.simulator import (
     CANCELLABLE_STATUSES,
@@ -46,10 +47,13 @@ async def check_whole_cart(
     return contents.restaurant
 
 
-async def preview_order(session: AsyncSession, user_id: UUID) -> PreviewResponse:
+async def preview_order(
+    session: AsyncSession, user_id: UUID, exclude_allergens: list[str] | None = None, extra_diet: str | None = None
+) -> PreviewResponse:
     """Show what would be ordered and create the confirmation id for it."""
     now = clock.get_now()
-    profile = await get_profile(session, user_id)
+    saved_profile = await get_profile(session, user_id)
+    profile = make_stricter_profile(saved_profile, exclude_allergens or [], extra_diet)
     contents = await load_contents(session, await lock_cart(session, user_id))
     restaurant = await check_whole_cart(session, contents, profile, now)
 

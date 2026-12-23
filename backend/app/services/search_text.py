@@ -7,7 +7,8 @@ from dataclasses import dataclass, field
 IGNORED_WORDS = set(
     "a an the some something anything any and or with for from of in to me my i am want get order please "
     "food dish meal item option good nice best top tasty cheap quick fast hot fresh near nearby deliver "
-    "arrive that rs inr rupee restaurant place breakfast lunch dinner snack".split()
+    "arrive that rs inr rupee restaurant place breakfast lunch dinner snack show find give bring have has "
+    "what which is are you can some more hungry people person office family".split()
 )
 
 SPICY_WORDS = {"spicy"}
