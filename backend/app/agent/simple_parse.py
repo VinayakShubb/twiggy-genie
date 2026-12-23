@@ -65,7 +65,8 @@ def correct_intent(intent: Intent, message: str) -> Intent:
     search_text = intent.search_text
     if intent.stated_diet in {"veg", "jain"} and diet is None and re.search(r"\b(veg|jain)", message.lower()):
         # The diet word describes the dish, so search for it instead of remembering it for the whole chat.
-        search_text = f"{search_text or ''} {intent.stated_diet}".strip()
+        if not re.search(r"\b(veg|jain)", (search_text or "").lower()):
+            search_text = f"{search_text or ''} {intent.stated_diet}".strip()
     return intent.model_copy(
         update={
             "just_browsing": intent.just_browsing or bool(STARTS_BROWSING.search(message.lower())),

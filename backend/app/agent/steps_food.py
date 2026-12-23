@@ -17,7 +17,8 @@ from app.agent.state import ChatContext, ChatState, Intent
 from app.agent.steps_order import build_refusal
 from app.services.guardrails import DIETS_BY_STRICTNESS
 
-MAX_CHOOSE_CALLS = 3
+# One more search and one pick. More calls rarely help and use up the free daily limit.
+MAX_CHOOSE_CALLS = 2
 MAX_OPTIONS_FOR_MODEL = 8
 SPICE_LEVELS = {"mild": (0, 1), "medium": (2, 3), "spicy": (3, 5)}
 HELP_TEXT = "I can find food, fill your cart, and track or cancel an order. What would you like to eat?"

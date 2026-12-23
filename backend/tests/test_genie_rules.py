@@ -1,7 +1,11 @@
 """Checks the parts of Genie that use no model and no database."""
 
-import pytest
+import asyncio
 
+import pytest
+from langchain_core.messages import AIMessage
+
+from app.agent import models
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question
 from app.agent.simple_parse import correct_intent, find_stated_allergens, parse_without_model, read_bare_number
 from app.agent.state import Intent
@@ -106,3 +110,34 @@ def test_model_mistakes_are_corrected() -> None:
     assert correct_intent(one_dish, "I'm vegetarian, get me biryani").stated_diet == "veg"
     assert correct_intent(missed, "show me desserts").just_browsing is True
     assert parse_without_model("what do you have").quantity is None
+
+
+class FakeModel:
+    """A model that always gives the same answer, or always fails."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.calls = 0
+
+    def bind_tools(self, tools: list, tool_choice: str | None = None) -> "FakeModel":
+        """Accept any tools."""
+        return self
+
+    async def ainvoke(self, messages: list) -> AIMessage:
+        """Answer or fail."""
+        self.calls += 1
+        if self.error:
+            raise self.error
+        return AIMessage("ok")
+
+
+def test_an_overloaded_model_is_skipped_and_then_rested(monkeypatch: pytest.MonkeyPatch) -> None:
+    busy, working = FakeModel(RuntimeError("504 DEADLINE_EXCEEDED")), FakeModel()
+    monkeypatch.setattr(models, "get_models", lambda: {"busy": busy, "working": working})
+    monkeypatch.setattr(models, "resting_until", {})
+    used = []
+    for _ in range(2):
+        answer = models.ask_models("step", [], [], lambda message: message.content, lambda _, use: used.append(use["name"]))
+        assert asyncio.run(answer) == "ok"
+    assert used == ["working", "working"]
+    assert busy.calls == 1

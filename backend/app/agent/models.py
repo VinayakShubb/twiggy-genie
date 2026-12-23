@@ -1,6 +1,7 @@
 """The AI models, in order of preference. If one is busy, the next one answers."""
 
 import logging
+import re
 import time
 from collections.abc import Callable, Sequence
 from functools import lru_cache
@@ -16,8 +17,9 @@ from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
-MODEL_TIMEOUT_SECONDS = 20
-# After a model says its limit is reached, don't ask it again for this long.
+# Google refuses a time limit below 10 seconds.
+MODEL_TIMEOUT_SECONDS = 10
+# After a model is over its limit or overloaded, don't ask it again for this long.
 REST_SECONDS = 60
 resting_until: dict[str, float] = {}
 
@@ -55,9 +57,9 @@ def get_models() -> dict[str, BaseChatModel]:
     return models
 
 
-def is_limit_error(error: Exception) -> bool:
-    """Whether the model refused because we asked too often."""
-    return 429 in (getattr(error, "status_code", None), getattr(error, "code", None)) or "429" in str(error)
+def is_busy_error(error: Exception) -> bool:
+    """Whether the model is over its limit (429), overloaded (503) or too slow (504)."""
+    return bool(re.search(r"\b(429|503|504)\b", str(error))) or "timeout" in type(error).__name__.lower()
 
 
 async def ask_models[Answer](
@@ -78,7 +80,7 @@ async def ask_models[Answer](
             answer = read_answer(message)
         except Exception as error:  # Each provider raises its own error types, and any of them means "try the next".
             logger.warning("Model %s failed at %s: %s", name, step, type(error).__name__)
-            if is_limit_error(error):
+            if is_busy_error(error):
                 resting_until[name] = time.monotonic() + REST_SECONDS
             continue
         usage = message.usage_metadata or {}

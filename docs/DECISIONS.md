@@ -33,3 +33,4 @@
 | 2026-12-23 | If no restaurant sells the dish, Genie proposes the closest one and says so. If the dish is unsafe, it only lists safe ones. | No restaurant in Pune sells biryani. For an allergy, the user should choose. | Say no and stop. |
 | 2026-12-23 | The user's token is passed to LangGraph as context, not as state. | State is saved in the database. A login token must not be. | Keep it in the state. |
 | 2026-12-23 | A turn runs in its own task and finishes even if the page is closed. | An order can't be left half done. | Tie the turn to the open page. |
+| 2026-12-23 | An overloaded model is skipped after 10 seconds and rested for a minute, and choosing a dish uses at most 2 model calls. | The last backup model timed out in testing, and one request used 4 calls of a limit of 100 a day. | Wait longer, or allow more searches. |
