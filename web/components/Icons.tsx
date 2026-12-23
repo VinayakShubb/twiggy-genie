@@ -34,6 +34,6 @@ export function Icon({ name, size = 22, strokeWidth = 2 }: Props) {
 }
 
 /** The food icons for the main screens, made for Twiggy. They are cut from one picture and saved in public/icons. */
-export function FoodIcon({ name, size }: { name: "home" | "restaurants" | "orders" | "cart" | "profile" | "location"; size: number }) {
+export function FoodIcon({ name, size }: { name: "home" | "restaurants" | "orders" | "cart" | "profile"; size: number }) {
   return <Image src={`/icons/${name}.webp`} alt="" width={size} height={size} unoptimized className="shrink-0" />;
 }

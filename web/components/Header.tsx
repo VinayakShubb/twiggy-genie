@@ -6,7 +6,7 @@ import { useCart } from "@/lib/cart";
 import { formatItemCount } from "@/lib/format";
 import type { Profile } from "@/lib/types";
 import { Brand } from "./Brand";
-import { FoodIcon } from "./Icons";
+import { FoodIcon, Icon } from "./Icons";
 import { isOpen } from "./PhoneTabs";
 
 /** The bar at the top. On phones the links move to the tabs at the bottom. */
@@ -29,7 +29,7 @@ export function Header({ profile }: { profile: Profile | null }) {
         </Link>
         {profile && (
           <Link href="/preferences" className="flex min-h-11 min-w-0 items-center gap-1.5 font-medium md:max-lg:hidden">
-            <FoodIcon name="location" size={24} />
+            <Icon name="pin" size={20} />
             <span className="truncate">{profile.address_text}</span>
           </Link>
         )}
