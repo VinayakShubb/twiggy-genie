@@ -25,3 +25,11 @@
 | 2026-12-21 | Code runs the first search, and the model gets at most 3 calls per turn with shortened results. | A full search result is about 1,150 tokens and the free limit is about 8,000 a minute. | A free tool loop of up to 6 steps. |
 | 2026-12-21 | Allergies mentioned in a chat are kept in the state and sent by code with every search, add and preview. | The model could forget to pass them on. | Mention them in the instructions only. |
 | 2026-12-21 | Saved chats are keyed by user id and thread id together. | A thread id alone would let one user open another user's chat. | A separate table of thread owners. |
+| 2026-12-23 | Genie proposes a real order by default and only lists dishes for "show me". | Most of the official sample requests never say "order" but expect a preview. Nothing is placed without a yes. | List options first, which adds a step every time. |
+| 2026-12-23 | When every model is busy, simple rules fill the form. | The free limits are small, and people must still be able to order. | Show an error and ask them to come back. |
+| 2026-12-23 | Code checks what the model understood: budget, time, diet and allergies. | In real runs one model missed a budget and another invented a diet. | Trust the model, or write longer instructions. |
+| 2026-12-23 | A diet counts for the whole chat only after "I am vegetarian" or similar. | "Veg biryani" describes one dish, not the person. | Remember every diet word. |
+| 2026-12-23 | Picking "the second one" from a list uses no model. | It is faster, free and never misread. A model got this wrong in testing. | Let the model work it out. |
+| 2026-12-23 | If no restaurant sells the dish, Genie proposes the closest one and says so. If the dish is unsafe, it only lists safe ones. | No restaurant in Pune sells biryani. For an allergy, the user should choose. | Say no and stop. |
+| 2026-12-23 | The user's token is passed to LangGraph as context, not as state. | State is saved in the database. A login token must not be. | Keep it in the state. |
+| 2026-12-23 | A turn runs in its own task and finishes even if the page is closed. | An order can't be left half done. | Tie the turn to the open page. |

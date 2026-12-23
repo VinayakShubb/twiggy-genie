@@ -7,6 +7,7 @@
 | 2026-12-21 | AI coding assistant | Wrote the database tables, seed script, diet and allergen rules, signup and login, test token endpoint, the first MCP tool, the Render config and their tests. | To fill in |
 | 2026-12-21 | AI coding assistant | Wrote search, the cart, confirmation ids, orders, the status simulator, the other MCP tools, the trap script and their tests. | Decided that opening hours should warn and not refuse. Rest to fill in |
 | 2026-12-21 | AI coding assistant | Reviewed the plan for Genie, found a library that would have broken the MCP server, and rewrote the plan. | Asked for the review because the first plan did not look right. Rest to fill in |
+| 2026-12-23 | AI coding assistant | Wrote Genie: the graph, instructions, model fallbacks, chat route and tests. Tried it with real models and fixed what they got wrong. | To fill in |
 
 ## Where I did not use AI
 
