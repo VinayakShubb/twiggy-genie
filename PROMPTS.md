@@ -11,14 +11,29 @@ The icons, 40 dishes and five Genie bodies are done and in the app. **8 prompts 
 
 ## 1. Twiggy logo
 
-Attach the picture of the orange Genie body to this prompt, so the logo matches it.
+The logo is a symbol, not a character, so it never looks like Genie. This prompt makes four ideas at once. Don't attach any picture to it.
 
 ```text
-An app icon for a food delivery brand called Twiggy. One small character: a round, slightly squashed mango-orange body made of soft matte modelling clay with faint finger marks, rounded and slightly squashed, gentle studio light from the upper left, with a short brown twig and one fresh green leaf on top, like the attached picture. Its face is very simple: two short upright dark oval eyes, each with one tiny white spark, and a small happy smile. The leaf leans to the right and the twig curves slightly, so together they hint at the letter T.
+One image that is a contact sheet of 4 separate app icons in a strict grid of 2 columns and 2 rows. All cells are exactly the same size, square, with straight, even, thin pure white gaps between them. Four different logo ideas for a premium food delivery brand called Twiggy.
 
-The character sits in the centre and fills 70% of the picture, seen straight from the front. Background: one flat, solid violet, #6A3DF0, edge to edge. Bold, simple shapes that stay clear at 32 pixels. No text, no letters, no border, no rounded frame, no shadow on the background, no extra objects.
+Style for all four: a flat, modern vector logo made of two or three bold, smooth shapes with rounded ends. Solid colours only: a warm white symbol, #FFF8EC, with one fresh lime green leaf, #B6F24A, on a flat violet background, #6A3DF0, that fills the whole cell. The symbol is centred and fills 60% of its cell. It is balanced, simple enough to draw from memory and clear at 32 pixels.
+
+Row 1, left to right:
+1. A bold letter T shaped like a twig: a thick upright stem, a crossbar that curves up slightly like a branch, and one leaf growing from the right end of the crossbar.
+2. A fork standing upright with three short, thick prongs. Its handle becomes a gently curved twig, with one leaf growing from the side.
+Row 2, left to right:
+3. A bold lowercase letter t. The stem curves into a hook at the bottom, and the crossbar is one single leaf, pointed at both ends.
+4. A simple half-round bowl seen from the side, with one short twig rising from the middle and one leaf at its tip, like steam.
+
+Never show: a face, eyes, a smile, a mascot, a fruit, clay, 3D, shadows, gradients, texture, thin lines, a map pin, extra words, numbers, labels or borders. The only letters are the T in cell 1 and the t in cell 3.
 
 Image shape: 1:1 square, highest resolution.
+```
+
+Pick your favourite, then reply in the same chat with its number:
+
+```text
+Make only logo number 1 again, as one single picture. Keep the same shapes and colours, centred, filling 60% of the picture, with perfectly smooth, clean edges. Flat violet background, #6A3DF0, edge to edge. No text, no border, no rounded frame, no shadow. Image shape: 1:1 square, highest resolution.
 ```
 
 ## 2. Genie's Late night body
