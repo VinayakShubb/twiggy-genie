@@ -1,5 +1,7 @@
 """Sentences about money and orders. They are filled in by code, so a model can't change a number."""
 
+from typing import Any
+
 from app.schemas import OrderLine
 
 
@@ -26,4 +28,61 @@ def build_second_confirm_message(total: int, item_count: int, limit: int) -> str
     return (
         f"This order is ₹{total} for {item_count} items, which is over ₹{limit}. "
         "Ask the user to say yes a second time before placing it."
+    )
+
+
+STATUS_SENTENCES = {
+    "PLACED": "Your order from {restaurant} is placed and waiting for the restaurant to accept it.",
+    "ACCEPTED": "{restaurant} has accepted your order.",
+    "PREPARING": "{restaurant} is preparing your food.",
+    "OUT_FOR_DELIVERY": "Your order from {restaurant} is on the way.",
+    "DELIVERED": "Your order from {restaurant} was delivered. Enjoy your meal!",
+    "CANCELLED": "Your order from {restaurant} was cancelled.",
+}
+
+
+def describe_dish(dish: dict[str, Any]) -> str:
+    """One line about a dish in search results."""
+    arrival = f", about {dish['eta_minutes']} min" if dish["eta_minutes"] else ""
+    return f"{dish['name']} from {dish['restaurant_name']}, ₹{dish['price']}, rated {dish['rating']}{arrival}"
+
+
+def build_options(dishes: list[dict[str, Any]]) -> str:
+    """A numbered list, so the user can say "the second one"."""
+    return "\n".join(f"{number}. {describe_dish(dish)}" for number, dish in enumerate(dishes, start=1))
+
+
+def build_pick_note(dish: dict[str, Any]) -> str:
+    """Why this dish was picked, using only real data."""
+    arrival = f" and can arrive in about {dish['eta_minutes']} min" if dish["eta_minutes"] else ""
+    return f"I picked {dish['name']} from {dish['restaurant_name']}. It is rated {dish['rating']}{arrival}."
+
+
+def build_status_reply(order: dict[str, Any]) -> str:
+    """Where an order is right now."""
+    sentence = STATUS_SENTENCES[order["status"]].format(restaurant=order["restaurant_name"])
+    if order["eta_remaining_minutes"]:
+        sentence += f" It should arrive in about {order['eta_remaining_minutes']} min."
+    return sentence
+
+
+def build_placed_reply(order: dict[str, Any]) -> str:
+    """Sent after an order is placed."""
+    return (
+        f"Order placed! {order['restaurant_name']} has your order for ₹{order['total']}. "
+        f"It should arrive in about {order['eta_minutes']} min at {order['deliver_to']}. "
+        "You can cancel until the kitchen starts cooking."
+    )
+
+
+def build_second_yes_question(total: int) -> str:
+    """The second question for a large order."""
+    return f"That's ₹{total}, which is a large order. Should I really place it? Say yes again to confirm."
+
+
+def build_over_budget_reply(total: int, max_total: int) -> str:
+    """Sent when the total is more than the user asked for."""
+    return (
+        f"That comes to ₹{total}, which is ₹{total - max_total} over your limit of ₹{max_total}, "
+        "so I haven't asked to place it. Would you like fewer portions or something cheaper?"
     )

@@ -1,0 +1,135 @@
+"""Fills the same form as the model, using plain rules.
+
+It takes over when every model is busy or out of its free quota, so people can still order.
+It also double-checks allergies, because missing one is dangerous.
+"""
+
+import re
+
+from app.agent.state import Action, Intent
+from app.services.search_text import ALLERGEN_WORDS, DELIVERY_TIME, PRICE_LIMIT, get_words, split_query
+
+NUMBER_WORDS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "ek": 1, "do": 2, "teen": 3, "char": 4, "paanch": 5,
+}  # fmt: skip
+NUMBER = rf"(\d+|{'|'.join(NUMBER_WORDS)})"
+
+ALLERGIC_TO = re.compile(r"\ballerg(?:ic|y)\s+(?:to\s+)?((?:\w+(?:\s*,\s*|\s+and\s+|\s+or\s+)?){1,4})")
+MAKE_IT = re.compile(rf"\bmake\s+(?:it|that|them|the\s+(?P<item>[\w ]+?))\s+{NUMBER}\b")
+REMOVE = re.compile(r"\b(?:remove|delete|take out|hata do)\s+(?:the\s+|my\s+)?(?P<item>[\w ]+)")
+SWAP = re.compile(r"\b(?:swap|replace|change)\s+(?:the\s+|my\s+)?(?P<item>[\w ]+?)\s+(?:for|with|to)\s+(?P<wanted>.+)")
+SHOWN_ITEM = re.compile(r"\b(?:the\s+)?(?P<item>first|second|third|last)(?:\s+one)?\b")
+# "Do" is two in Hindi, but not in "do you have".
+AMOUNT = re.compile(rf"\b(?:for\s+{NUMBER}\b|{NUMBER}\s+(?!you\b|i\b|we\b|they\b|not\b)(?=[a-z]))")
+OWN_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're|main|hum)\b.{0,20}?\b(veg|vegetarian|jain|eggetarian|shakahari)\b")
+DIET_WORDS = {"veg": "veg", "vegetarian": "veg", "shakahari": "veg", "jain": "jain", "eggetarian": "eggetarian"}
+BROWSING = re.compile(r"\b(show|list|browse|what|which|menu|options)\b")
+
+STARTS_BROWSING = re.compile(r"^\s*(?:please\s+)?(?:show|list|browse|what|which)\b")
+
+SIMPLE_COMMANDS: list[tuple[Action, re.Pattern[str]]] = [
+    ("cancel_order", re.compile(r"\bcancel\b.*\border\b")),
+    ("track", re.compile(r"\b(track|status|where is|where's|kahan hai|kahan)\b")),
+    ("clear_cart", re.compile(r"\b(clear|empty)\b.*\bcart\b|\bstart over\b")),
+    ("checkout", re.compile(r"\b(checkout|check out|place (my|the) order|order now)\b")),
+    ("reorder_usual", re.compile(r"\bmy usual\b|\bthe usual\b")),
+    ("smalltalk", re.compile(r"^\s*(hi|hello|hey|namaste|thanks|thank you)\b[\s!.]*$")),
+]
+
+
+def read_number(text: str) -> int:
+    """Turn "two" or "2" into 2."""
+    return NUMBER_WORDS.get(text) or int(text)
+
+
+def find_stated_allergens(message: str) -> set[str]:
+    """Allergens in phrases such as "no peanuts", "gluten free" and "allergic to soy"."""
+    allergens = set(split_query(message).unwanted_allergens)
+    for match in ALLERGIC_TO.finditer(message.lower()):
+        for word in get_words(match.group(1)):
+            allergens |= ALLERGEN_WORDS.get(word, set())
+    return allergens
+
+
+def find_stated_diet(message: str) -> str | None:
+    """The diet in "I am vegetarian". "Veg biryani" is about one dish, so it doesn't count."""
+    match = OWN_DIET.search(message.lower().replace("’", "'"))
+    return DIET_WORDS[match.group(1)] if match else None
+
+
+def correct_intent(intent: Intent, message: str) -> Intent:
+    """Fix the mistakes models make most: a missed budget, time limit or "show me", and an invented diet."""
+    rules = parse_without_model(message)
+    diet = find_stated_diet(message)
+    search_text = intent.search_text
+    if intent.stated_diet in {"veg", "jain"} and diet is None and re.search(r"\b(veg|jain)", message.lower()):
+        # The diet word describes the dish, so search for it instead of remembering it for the whole chat.
+        search_text = f"{search_text or ''} {intent.stated_diet}".strip()
+    return intent.model_copy(
+        update={
+            "just_browsing": intent.just_browsing or bool(STARTS_BROWSING.search(message.lower())),
+            "max_total": intent.max_total or rules.max_total,
+            "max_eta_minutes": intent.max_eta_minutes or rules.max_eta_minutes,
+            "quantity": rules.quantity if intent.quantity is None else intent.quantity,
+            "stated_diet": diet,
+            "search_text": search_text,
+        }
+    )
+
+
+def read_bare_number(message: str) -> int | None:
+    """The number in an answer such as "10" or "two please"."""
+    match = re.fullmatch(rf"{NUMBER}(?:\s+(?:please|portions?|plates?))?[.!]?", message.lower().strip())
+    return read_number(match.group(1)) if match else None
+
+
+def read_change_wanted(text: str) -> str | None:
+    """What should be different about the new dish in a swap."""
+    if re.search(r"\b(less spicy|milder|mild|not spicy)\b", text):
+        return "less_spicy"
+    if re.search(r"\b(spicier|more spicy|spicy)\b", text):
+        return "spicier"
+    if re.search(r"\b(cheaper|less expensive)\b", text):
+        return "cheaper"
+    return None
+
+
+def read_cart_change(text: str) -> Intent | None:
+    """Recognise changes to dishes that are already in the cart."""
+    if match := SWAP.search(text):
+        change = read_change_wanted(match["wanted"])
+        wanted_dish = None if change else match["wanted"]
+        return Intent(action="swap", refers_to_item=match["item"], change_wanted=change, search_text=wanted_dish)
+    if match := MAKE_IT.search(text):
+        quantity = read_number(match.group(match.lastindex or 0))
+        return Intent(action="change_quantity", refers_to_item=match["item"], quantity=quantity)
+    if match := REMOVE.search(text):
+        return Intent(action="remove", refers_to_item=match["item"])
+    return None
+
+
+def parse_without_model(message: str) -> Intent:
+    """Fill the form with rules. Anything not recognised is treated as a search for food."""
+    text = message.lower().strip()
+    for action, pattern in SIMPLE_COMMANDS:
+        if pattern.search(text):
+            return Intent(action=action)
+    if cart_change := read_cart_change(text):
+        return cart_change
+
+    limits = split_query(text)
+    without_limits = PRICE_LIMIT.sub(" ", DELIVERY_TIME.sub(" ", text))
+    amount = AMOUNT.search(without_limits)
+    shown_item = SHOWN_ITEM.search(text)
+    return Intent(
+        action="find_food",
+        just_browsing=bool(BROWSING.search(text)),
+        search_text=AMOUNT.sub(" ", without_limits).strip()[:200],
+        max_total=limits.max_price or None,
+        max_eta_minutes=limits.max_eta_minutes or None,
+        quantity=min(read_number(amount.group(1) or amount.group(2)), 1000) if amount else None,
+        is_large_group=amount is None and bool(re.search(r"\b(office|party|team)\b", text)),
+        refers_to_item=shown_item["item"] if shown_item else None,
+        stated_diet=find_stated_diet(text),
+    )

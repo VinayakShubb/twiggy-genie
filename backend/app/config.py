@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -51,6 +52,19 @@ class Settings(BaseSettings):
     enforce_open_hours: bool = False
     tz_name: str = "Asia/Kolkata"
 
+    # "chain" tries the online models in order. "ollama" uses a model on your own computer.
+    llm_provider: Literal["chain", "ollama"] = "chain"
+    groq_api_key: str = ""
+    groq_model_primary: str = "openai/gpt-oss-120b"
+    groq_model_secondary: str = "qwen/qwen3.8-27b"
+    google_api_key: str = ""
+    gemini_model_lite: str = "gemini-3.5-flash-lite"
+    gemini_model_flash: str = "gemini-3.8-flash"
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "qwen3:8b"
+    # The port this server runs on. Render sets it.
+    port: int = 8000
+
     @property
     def app_database_url(self) -> str:
         """Pooled link, used by the running app."""
@@ -69,8 +83,14 @@ class Settings(BaseSettings):
     @property
     def allowed_host_list(self) -> list[str]:
         """Host names the MCP server answers to, each with and without a port."""
-        hosts = split_by_comma(self.allowed_hosts)
-        return hosts + [f"{host}:*" for host in hosts]
+        # Genie calls this server from the same machine, so that address is always allowed.
+        hosts = {*split_by_comma(self.allowed_hosts), "127.0.0.1"}
+        return [*hosts, *(f"{host}:*" for host in hosts)]
+
+    @property
+    def own_mcp_url(self) -> str:
+        """Our MCP server, reached without going out to the internet."""
+        return f"http://127.0.0.1:{self.port}/mcp"
 
 
 @lru_cache

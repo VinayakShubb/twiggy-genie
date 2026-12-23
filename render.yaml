@@ -24,5 +24,9 @@ services:
         sync: false
       - key: ALLOWED_HOSTS
         sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GOOGLE_API_KEY
+        sync: false
       - key: ALLOWED_ORIGINS
         value: http://localhost:3000

@@ -6,7 +6,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import auth, cart, catalog, eval, health, orders, profile
+from app.agent.graph import build_graph, open_chat_memory
+from app.api import auth, cart, catalog, chat, eval, health, orders, profile
 from app.config import get_settings
 from app.db import engine
 from app.errors import register_error_handlers
@@ -17,9 +18,10 @@ mcp_app = create_mcp_app()
 
 @asynccontextmanager
 async def run_background_services(app: FastAPI) -> AsyncIterator[None]:
-    """Keep the MCP server running while the app is up, then close the database connections."""
+    """Keep the MCP server and Genie running while the app is up, then close the database connections."""
     # A mounted app's own startup code never runs, so the MCP server is started here.
-    async with mcp.session_manager.run():
+    async with mcp.session_manager.run(), open_chat_memory() as chat_memory:
+        app.state.genie = build_graph(chat_memory)
         yield
     await engine.dispose()
 
@@ -33,7 +35,7 @@ app.add_middleware(
 )
 register_error_handlers(app)
 
-for api_module in (health, auth, profile, eval, catalog, cart, orders):
+for api_module in (health, auth, profile, eval, catalog, cart, orders, chat):
     app.include_router(api_module.router)
 
 # This goes last. It catches every path the routes above don't, and answers at exactly /mcp.
