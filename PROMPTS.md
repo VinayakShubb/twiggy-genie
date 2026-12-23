@@ -1,6 +1,6 @@
 # Image prompts for Gemini
 
-The icons, 40 dishes and five Genie bodies are done and in the app. **8 prompts are left:** the logo, one Genie body, one sheet of dishes and 5 sheets of restaurants.
+**Every image is made and in the app.** These are the prompts for the last round, kept in case a picture needs to be redone.
 
 ## How to do it
 
@@ -38,17 +38,13 @@ Make only logo number 1 again, as one single picture. Keep the same shapes and c
 
 ## 2. Genie's Late night body
 
-The app uses a recoloured copy of the orange body until this one is made.
-
 ```text
 One round, wide, sleepy-looking blob, a little flatter than a ball, like a soft pillow. Colour: soft periwinkle blue, #9DBBFF. Material: soft matte modelling clay with faint finger marks, rounded and slightly squashed, gentle studio light from the upper left. A short brown twig with one green leaf on top. No face, no eyes, no mouth, no arms, no legs. Centred, seen straight from the front, filling 60% of the picture. Background: plain pure white, no shadow, no floor line.
 
 Image shape: 1:1 square, highest resolution.
 ```
 
-## 3. The last six dishes
-
-These six still use drawings in the app.
+## 3. Six dishes
 
 **`dishes-5.png`** Lemon Rice, Rogan Josh, Crab Masala, Dabeli, Millet Khichdi, Peanut Chikki
 

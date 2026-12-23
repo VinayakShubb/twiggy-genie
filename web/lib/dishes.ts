@@ -37,11 +37,11 @@ export const DISHES: Record<string, DishDetails> = {
     ingredients: "chickpeas, refined flour, onion, tomato, dried amla, anardana",
   },
   "Crab Masala": {
-    picture: "/food/crab.svg",
+    picture: "/dishes/crab-masala.webp",
     ingredients: "crab, onion, tomato, coconut, black pepper, garlic, curry leaves",
   },
   Dabeli: {
-    picture: "/food/vadapav.svg",
+    picture: "/dishes/dabeli.webp",
     ingredients: "pav, potato, dabeli masala, masala peanuts, pomegranate, tamarind, sev",
   },
   "Dal Makhani": {
@@ -93,7 +93,7 @@ export const DISHES: Record<string, DishDetails> = {
     ingredients: "chicken, peanuts, dry red chilli, spring onion, garlic, soy sauce",
   },
   "Lemon Rice": {
-    picture: "/food/lemonrice.svg",
+    picture: "/dishes/lemon-rice.webp",
     ingredients: "rice, lemon, peanuts, mustard seeds, curry leaves, turmeric, green chilli",
   },
   "Masala Dosa": {
@@ -105,7 +105,7 @@ export const DISHES: Record<string, DishDetails> = {
     ingredients: "urad dal, black pepper, curry leaves, green chilli, coconut chutney",
   },
   "Millet Khichdi": {
-    picture: "/food/khichdi.svg",
+    picture: "/dishes/millet-khichdi.webp",
     ingredients: "foxtail millet, moong dal, peas, turmeric, cumin, curry leaves",
   },
   "Mutton Biryani": {
@@ -137,7 +137,7 @@ export const DISHES: Record<string, DishDetails> = {
     ingredients: "potato, tomato, peas, cauliflower, butter, pav, onion",
   },
   "Peanut Chikki": {
-    picture: "/food/chikki.svg",
+    picture: "/dishes/peanut-chikki.webp",
     ingredients: "peanuts, jaggery, cardamom",
   },
   "Prawn Curry": {
@@ -157,7 +157,7 @@ export const DISHES: Record<string, DishDetails> = {
     ingredients: "roasted semolina, cashews, mustard seeds, curry leaves, green chilli, lemon",
   },
   "Rogan Josh": {
-    picture: "/food/meatcurry.svg",
+    picture: "/dishes/rogan-josh.webp",
     ingredients: "mutton, Kashmiri chilli, fennel, dry ginger, cardamom, cloves",
   },
   "Schezwan Fried Rice": {

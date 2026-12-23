@@ -11,7 +11,7 @@ const hanken = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--fo
 export const metadata: Metadata = {
   title: "Twiggy",
   description: "Tell Genie what you feel like eating. It finds dishes that fit your budget, diet and allergies.",
-  icons: { icon: "/icon.svg" },
+  icons: { icon: "/logo.png" },
 };
 
 /** The outer page. Every screen can read who is logged in. */

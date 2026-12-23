@@ -82,14 +82,19 @@ export function Genie({ mood, feeling, pokes = 0, className }: Props) {
       "transform",
       `translate(${CENTER} ${GROUND - hop}) rotate(${look.x * 4 + Math.sin(time * 1.3) * 2}) scale(${1 + stretch} ${1 - stretch}) translate(${-CENTER} ${-GROUND})`,
     );
-    part("shadow").setAttribute("rx", String(66 - hop));
+    // The higher the hop, the smaller and fainter the shadow.
+    part("shadow").setAttribute("rx", String(112 - hop * 2));
+    part("shadow").setAttribute("opacity", String(1 - hop / 28));
 
     // The face slides further than the body turns, which makes the body look round.
     part("face").setAttribute("transform", `translate(${CENTER + look.x * 18} ${now.place.y + look.y * 11}) scale(${now.place.scale})`);
     const isBlinking = time % BLINK_EVERY_SECONDS > BLINK_EVERY_SECONDS - BLINK_SECONDS;
     const eye = buildEye(isBlinking ? 1 : face.eyeHeight, face.eyeArch);
     // An open eye is a thick dot, and a closed one a thinner line.
-    part("eyes").setAttribute("stroke-width", String(13 - 5 * Math.abs(face.eyeArch)));
+    const thickness = 13 - 5 * Math.abs(face.eyeArch);
+    part("eyes").setAttribute("stroke-width", String(thickness));
+    part("eyeShadow").setAttribute("stroke-width", String(thickness + 1));
+    part("softEyeShadow").setAttribute("stroke-width", String(thickness + 6));
     part("leftEye").setAttribute("d", eye);
     part("rightEye").setAttribute("d", eye);
     part("leftEye").setAttribute("transform", `translate(-27 0) rotate(${-face.eyeTilt})`);
@@ -102,32 +107,71 @@ export function Genie({ mood, feeling, pokes = 0, className }: Props) {
   });
 
   return (
-    <svg ref={drawing} viewBox="0 0 300 270" role="img" aria-label={`Genie looks ${feeling}`} className={className}>
+    <svg ref={drawing} viewBox="0 0 300 270" role="img" aria-label={`Genie looks ${feeling}`} className={className} style={{ color: mood.tint, overflow: "visible", transition: "color 600ms" }}>
       <defs>
         <radialGradient id={`${id}shadow`}>
-          <stop offset="0" stopColor="#000" stopOpacity="0.5" />
+          <stop offset="0" stopColor="#000" stopOpacity="0.95" />
+          <stop offset="0.55" stopColor="#000" stopOpacity="0.6" />
           <stop offset="1" stopColor="#000" stopOpacity="0" />
         </radialGradient>
+        <radialGradient id={`${id}floor`}>
+          <stop offset="0" stopColor="currentColor" stopOpacity="0.5" />
+          <stop offset="0.6" stopColor="currentColor" stopOpacity="0.16" />
+          <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id={`${id}cheek`}>
+          <stop offset="0.2" stopColor="#ff3d70" />
+          <stop offset="1" stopColor="#ff3d70" stopOpacity="0" />
+        </radialGradient>
+        {/* Lighter at the top, so the eyes look like shiny beads. */}
+        <linearGradient id={`${id}bead`} gradientUnits="userSpaceOnUse" x1="0" y1="-20" x2="0" y2="16">
+          <stop offset="0" stopColor="#5a4a6b" />
+          <stop offset="0.5" stopColor="#1f1228" />
+          <stop offset="1" stopColor="#0c0610" />
+        </linearGradient>
+        <linearGradient id={`${id}insideMouth`} gradientUnits="userSpaceOnUse" x1="0" y1="32" x2="0" y2="58">
+          <stop offset="0" stopColor="#3a0618" />
+          <stop offset="1" stopColor="#d2466b" />
+        </linearGradient>
       </defs>
-      <ellipse data-part="shadow" cx={CENTER} cy={GROUND} rx="66" ry="12" fill={`url(#${id}shadow)`} />
+      {/* The page is almost black, so a pool of light on the floor is what makes the shadow visible. */}
+      <ellipse cx={CENTER} cy={GROUND + 4} rx="165" ry="24" fill={`url(#${id}floor)`} />
+      <ellipse data-part="shadow" cx={CENTER + 6} cy={GROUND + 1} ry="13" fill={`url(#${id}shadow)`} />
       <g data-part="whole">
         {MOODS.map(({ name, body }) => (
           <image key={name} data-part={name} href={body} width="300" height="270" />
         ))}
         <g data-part="face">
-          <g data-part="cheeks" fill="#ff4f7b">
-            <ellipse cx="-46" cy="17" rx="11" ry="7" />
-            <ellipse cx="46" cy="17" rx="11" ry="7" />
+          <g data-part="cheeks" fill={`url(#${id}cheek)`}>
+            <ellipse cx="-46" cy="17" rx="17" ry="12" />
+            <ellipse cx="46" cy="17" rx="17" ry="12" />
           </g>
-          <g data-part="eyes" stroke="#1d1026" strokeLinecap="round" fill="none">
-            <path data-part="leftEye" />
-            <path data-part="rightEye" />
+          {/* The light comes from the upper left, so the eyes throw a shadow to the lower right. */}
+          <g stroke="#1a0a14" strokeLinecap="round" fill="none">
+            <g data-part="softEyeShadow" transform="translate(2.5 4)" opacity="0.14">
+              <use href={`#${id}leftEye`} />
+              <use href={`#${id}rightEye`} />
+            </g>
+            <g data-part="eyeShadow" transform="translate(1.5 2.5)" opacity="0.3">
+              <use href={`#${id}leftEye`} />
+              <use href={`#${id}rightEye`} />
+            </g>
+          </g>
+          <g data-part="eyes" stroke={`url(#${id}bead)`} strokeLinecap="round" fill="none">
+            <path id={`${id}leftEye`} data-part="leftEye" />
+            <path id={`${id}rightEye`} data-part="rightEye" />
           </g>
           <g data-part="sparks" fill="#fff">
-            <circle cx="-25" r="2.6" />
-            <circle cx="29" r="2.6" />
+            <circle cx="-29" r="2.8" />
+            <circle cx="25" r="2.8" />
           </g>
-          <path data-part="mouth" fill="#6b1230" stroke="#1d1026" strokeWidth="5" strokeLinejoin="round" />
+          {/* The mouth is pressed into the clay: its lower edge catches the light. */}
+          <g transform="translate(0.8 2.2)" opacity="0.4" fill="none" stroke="#fff" strokeWidth="5" strokeLinejoin="round">
+            <use href={`#${id}mouth`} />
+          </g>
+          <g fill={`url(#${id}insideMouth)`} stroke="#1d1026" strokeWidth="4.5" strokeLinejoin="round">
+            <path id={`${id}mouth`} data-part="mouth" />
+          </g>
         </g>
       </g>
     </svg>
