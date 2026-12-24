@@ -66,6 +66,12 @@ def build_late_note(city: str) -> str:
     return f"It's past the usual hours of every {city} kitchen that fits, but these are still taking orders on Twiggy."
 
 
+def build_already_in_cart_note(items: list[dict[str, Any]]) -> str:
+    """Point out dishes from earlier, so the total is no surprise."""
+    names = ", ".join(f"{item['quantity']} x {item['name']}" for item in items)
+    return f"Your cart already had {names}, so the total includes that too. Tell me if you want it removed."
+
+
 def build_missing_note(dish_name: str, city: str) -> str:
     """Be honest that nobody in the city sells a dish."""
     return f"There's no {dish_name} on Twiggy in {city} yet."

@@ -232,9 +232,14 @@ async def add_dish(
         extra_diet=state.get("stated_diet"),
     )
     if result["ok"]:
-        is_only_dish = len(result["cart"]["items"]) == 1
+        others = [item for item in result["cart"]["items"] if item["dish_id"] != dish["id"]]
+        is_only_dish = not others
+        notes = [words or templates.build_pick_note(dish)]
+        if others and state["intent"]["action"] != "add":
+            # The user may have forgotten these, and would pay for them too.
+            notes.append(templates.build_already_in_cart_note(others))
         return {
-            "notes": [words or templates.build_pick_note(dish)],
+            "notes": notes,
             "suggested_dish_id": dish["id"] if is_only_dish else None,
             "next_step": "preview",
         }

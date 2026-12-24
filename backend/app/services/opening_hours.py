@@ -35,4 +35,5 @@ def find_hours_warning(restaurant: Restaurant, now: datetime) -> str | None:
     if is_within_hours(restaurant, now):
         return None
     hours = f"{restaurant.open_time:%H:%M} to {restaurant.close_time:%H:%M}"
-    return f"{restaurant.name} usually serves from {hours}, but it is still taking orders now."
+    # Both facts come from the data: its open_hours and its is_open mark.
+    return f"{restaurant.name} lists its hours as {hours}, but it is marked open, so it is still taking orders now."

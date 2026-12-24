@@ -322,6 +322,20 @@ async def test_asking_for_open_places_late_at_night(
     assert "past the usual hours" not in at_lunch["text"]
 
 
+async def test_dishes_from_an_earlier_chat_are_pointed_out(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient, model_answers: dict
+) -> None:
+    # A real chat went wrong here: an old dish was in the total and Genie didn't mention it.
+    token = await create_token()
+    await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=build_auth_header(token))
+    model_answers["understand"].append(
+        fill_form(action="find_food", search_text="medu vada", restaurant_name="Chaat Hub 1")
+    )
+    turn = await say(token, "medu vada from Chaat Hub 1")
+    assert "Your cart already had 1 x Mysore Masala Dosa" in turn["text"]
+    assert len(turn["preview"]["items"]) == 2
+
+
 async def test_the_next_suggestions_are_new(create_token: CreateToken, say: Say) -> None:
     # Without a model the best-rated dishes are offered, so only the code can prevent a repeat.
     token = await create_token("nonveg")
