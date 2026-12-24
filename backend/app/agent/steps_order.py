@@ -19,6 +19,7 @@ async def listen(state: ChatState) -> ChatState:
     stage = state.get("stage", "chatting")
     answer = read_yes_or_no(state["message"])
     updates: ChatState = {"notes": [], "search_result": None, "intent": None, "next_step": "understand"}
+    updates["only_open"] = False
     updates["paused_confirmation"] = state.get("confirmation") if stage == "waiting_for_order_yes" else None
     updates["paused_action"] = state.get("pending_action") if stage == "waiting_for_action_yes" else None
     if stage == "waiting_for_order_yes" and answer == "yes":

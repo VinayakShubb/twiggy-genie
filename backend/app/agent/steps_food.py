@@ -9,7 +9,7 @@ from app.agent import templates
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question, has_food_words, is_too_vague
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import UNDERSTAND_INSTRUCTIONS
-from app.agent.simple_parse import correct_intent, find_stated_allergens, parse_without_model, read_bare_number
+from app.agent.simple_parse import OPEN_NOW, correct_intent, find_stated_allergens, parse_without_model, read_bare_number
 from app.agent.state import ChatContext, ChatState, Intent
 from app.agent.steps_order import build_refusal
 from app.agent.wording import HELP_TEXT, keep_checked_sentences
@@ -73,6 +73,7 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
         "unanswered_intent": None,
         "stated_allergens": sorted(allergens),
         "stated_diet": max(diets, key=DIETS_BY_STRICTNESS.index, default=None),
+        "wants_open_now": state.get("wants_open_now", False) or bool(OPEN_NOW.search(state["message"].lower())),
         "next_step": "decide",
     }
 
@@ -84,13 +85,16 @@ async def decide(state: ChatState) -> ChatState:
     if intent.action == "clear_cart" and paused and paused["kind"] == "switch_restaurant":
         # Genie had just asked to empty the cart for a new dish, so this is a yes. Asking again would lose the dish.
         return {"pending_action": paused, "next_step": "run_action", "asked_question": False}
+    if intent.action == "checkout" and state.get("paused_confirmation"):
+        return {"notes": ["I just need a clear yes for this one."], "next_step": "preview", "asked_question": False}
     if next_step := NEXT_STEP_FOR_ACTION.get(intent.action):
         return {"next_step": next_step, "asked_question": False}
     if intent.action == "reorder_usual":
         note = "I can't repeat old orders yet. Tell me the dish and I'll find it."
         return {"notes": [note], "next_step": "reply", "asked_question": False}
     if intent.action in {"smalltalk", "other"}:
-        return {"notes": [keep_checked_sentences(intent.reply, [], allow_questions=True) or HELP_TEXT], "next_step": "reply", "asked_question": False}
+        note = keep_checked_sentences(intent.reply, [], allow_questions=True) or HELP_TEXT
+        return {"notes": [note], "next_step": "reply", "asked_question": False}
 
     shown_dishes = state.get("last_shown_dishes", [])
     for words in (intent.refers_to_item, intent.search_text):
@@ -129,6 +133,7 @@ async def search(
         spice_max=spice_max,
         exclude_allergens=state.get("stated_allergens"),
         extra_diet=state.get("stated_diet"),
+        open_now=state.get("only_open") or None,
     )
 
 
@@ -139,6 +144,17 @@ def list_dishes(result: dict[str, Any]) -> list[dict[str, Any]]:
     return dishes[:MAX_OPTIONS_FOR_MODEL]
 
 
+async def search_open_first(
+    state: ChatState, runtime: Runtime[ChatContext], query: str, restaurant_name: str | None
+) -> tuple[dict[str, Any], bool]:
+    """If the user wants a place that is open now, try only those first. The bool says whether that worked."""
+    if state.get("wants_open_now"):
+        result = await search({**state, "only_open": True}, runtime, query, restaurant_name)
+        if result["ok"] and result["restaurants"]:
+            return result, True
+    return await search({**state, "only_open": False}, runtime, query, restaurant_name), False
+
+
 async def find(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     """Run the first search, then let the model pick, or show a list if nothing should be picked."""
     intent = Intent.model_validate(state["intent"])
@@ -147,11 +163,11 @@ async def find(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
         # "Add a coke" means from the restaurant already in the cart.
         restaurant_name = (await runtime.context.call_tool("view_cart"))["cart"]["restaurant_name"]
 
-    result = await search(state, runtime, intent.search_text or "", restaurant_name)
+    result, only_open = await search_open_first(state, runtime, intent.search_text or "", restaurant_name)
     if not result["ok"]:
         return build_refusal([], result["error"], runtime)
     if result["restaurants"]:
-        return {"search_result": result, "next_step": "choose"}
+        return {"search_result": result, "only_open": only_open, "next_step": "choose"}
 
     if intent.action == "add" and restaurant_name:
         note = f"I couldn't find that at {restaurant_name} for you, so your cart is unchanged."

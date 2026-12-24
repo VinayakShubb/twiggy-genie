@@ -146,7 +146,9 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     named = find_named_dishes(state, result["alternatives"]) if kind == "closest" else []
     is_exact = bool(result["restaurants"] or named)
     dishes = list_dishes(result) or named or result["alternatives"]
-    wants_options = not is_exact or state["intent"]["just_browsing"]
+    # The user asked for open places. If there are none, they should know that before anything is picked.
+    is_late = state.get("wants_open_now", False) and await is_past_all_hours(state, runtime)
+    wants_options = not is_exact or state["intent"]["just_browsing"] or is_late
     old_names = find_old_names(state) if wants_options else set()
     # If everything was suggested before, the old dishes are better than none.
     dishes = drop_old_dishes(dishes, old_names) or dishes
@@ -164,16 +166,35 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
             reason = templates.build_missing_note(choice.missing_dish, profile["city"])
         elif not choice and kind == "closest":
             reason = templates.build_missing_note("exact match", profile["city"])
+        if is_late:
+            reason = f"{templates.build_late_note(profile['city'])} {reason}".strip()
         words = (choice and choice.words) or "These are good picks for you:"
         suggestions = choice.dishes if choice else dishes[:MAX_SUGGESTIONS]
         offer = show_options(state, [f"{reason} {words}".strip()], suggestions, runtime)
         new_names = [get_base_name(dish) for dish in suggestions]
-        return {**offer, "suggested_names": [*state.get("suggested_names", []), *new_names]}
+        return {
+            **offer,
+            "suggested_names": [*state.get("suggested_names", []), *new_names],
+            # Saying it once is enough.
+            "wants_open_now": state.get("wants_open_now", False) and not is_late,
+        }
     # Without a model the first dish wins. The list is already sorted by rating and delivery time.
     dish = choice.dishes[0] if choice else dishes[0]
     others = [other for other in dishes if other["id"] != dish["id"]]
     added = await add_dish(state, runtime, dish, choice.words if choice else None)
     return {**added, "discussed_dishes": [dish, *others]}
+
+
+async def is_past_all_hours(state: ChatState, runtime: Runtime[ChatContext]) -> bool:
+    """Whether no restaurant that fits is inside its usual hours."""
+    if state.get("only_open"):
+        return False
+    if state["search_result"]["restaurants"]:
+        # The search for open restaurants came first and found none of these.
+        return True
+    # The dish itself doesn't exist here, so check whether anything else is open.
+    open_places = await search({**state, "only_open": True}, runtime, "")
+    return open_places["ok"] and not open_places["restaurants"]
 
 
 async def add_shown_dish(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:

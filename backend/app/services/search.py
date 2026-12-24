@@ -168,7 +168,8 @@ def rank_restaurants(matches: list[DishMatch], now: datetime) -> list[Restaurant
     for match in matches:
         matches_by_restaurant.setdefault(match.restaurant.id, []).append(match)
     results = [build_restaurant_result(group, now) for group in matches_by_restaurant.values()]
-    return sorted(results, key=get_ranking_score, reverse=True)
+    # Inside its usual hours comes first, then the score.
+    return sorted(results, key=lambda result: (result.open_now, get_ranking_score(result)), reverse=True)
 
 
 def build_note(sorted_matches: SortedMatches) -> str:

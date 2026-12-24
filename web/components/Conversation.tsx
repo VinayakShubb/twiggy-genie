@@ -11,7 +11,12 @@ export function Conversation() {
 
   // Keep the newest message in view. The message box floats over the page, so only the very bottom shows it all.
   useEffect(() => {
-    if (messages.length > 1) window.scrollTo({ top: document.documentElement.scrollHeight });
+    if (messages.length < 2) return;
+    const scrollToEnd = () => window.scrollTo({ top: document.documentElement.scrollHeight });
+    scrollToEnd();
+    // Phones move the page once more while their keyboard closes, so check again when that is over.
+    const timer = setTimeout(scrollToEnd, 350);
+    return () => clearTimeout(timer);
   }, [messages, progress]);
 
   return (

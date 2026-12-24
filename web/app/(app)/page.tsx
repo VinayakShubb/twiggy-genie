@@ -17,7 +17,7 @@ import { getPlace, goToPlace } from "@/lib/slides";
 
 /**
  * The home screen is Genie. It opens on the moods. Tapping the message box slides them away and leaves a short hello
- * in the middle. The first message sends Genie down to the message box, where it stays during the chat.
+ * in the middle. The first message sends Genie to the end of the chat, where it stays.
  * The message box is the same one all along, so it keeps its focus.
  */
 export default function HomePage() {
@@ -94,14 +94,13 @@ export default function HomePage() {
                 )}
               </div>
               {hasMessages ? <Conversation /> : <ChatGreeting mood={mood} feeling={feeling} />}
+              {/* Genie stands after the last message and scrolls with it, so it never covers a button. */}
+              {hasMessages && <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />}
             </>
           ) : (
             <MoodStage slides={slides} moodIndex={moodIndex} onMoodChange={setMoodIndex} onShow={showMood} />
           )}
           <div className={`flex flex-col gap-2 ${isChatOpen ? "chat-dock sticky bottom-19 z-10 mx-auto w-full max-w-3xl pb-2 md:bottom-0 md:pb-3" : "page max-w-3xl"}`}>
-            {isChatOpen && hasMessages && (
-              <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />
-            )}
             {!isChatOpen && (
               // The key replays the entrance when the ideas change.
               <div key={mood.name} className="flex animate-[rise_.45s_both] flex-wrap justify-center gap-2 pb-1">

@@ -298,6 +298,30 @@ async def test_empty_it_yourself_agrees_to_the_new_cart(
     assert await count_orders(client, token) == 0
 
 
+async def test_asking_for_open_places_late_at_night(
+    create_token: CreateToken, say: Say, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(clock, "get_now", lambda: datetime.fromisoformat("2026-12-25T01:08:00+05:30"))
+    # Every Bengaluru restaurant stops at 23:00, so Genie must say so before the user chooses.
+    token = await create_token("nonveg")
+    await say(token, "suggest something that is available at this night time")
+    in_bengaluru = await say(token, "anything")
+    assert "past the usual hours" in in_bengaluru["text"] and in_bengaluru["options"]["dishes"]
+    # A dish that nobody sells must not hide that note.
+    no_pizza = await say(await create_token("nonveg"), "show me pizza that is open now")
+    assert "past the usual hours" in no_pizza["text"]
+    # Mumbai has places that serve until 2 at night, so Genie picks one of those.
+    token = await create_token("nonveg", [], "Mumbai")
+    await say(token, "suggest something that is available at this night time")
+    in_mumbai = await say(token, "anything")
+    assert "past the usual hours" not in in_mumbai["text"]
+    assert in_mumbai["preview"]["warnings"] == []
+    # At lunch the same request must not mention late hours.
+    monkeypatch.setattr(clock, "get_now", lambda: LUNCH_TIME)
+    at_lunch = await say(await create_token("nonveg"), "show me pizza that is open now")
+    assert "past the usual hours" not in at_lunch["text"]
+
+
 async def test_the_next_suggestions_are_new(create_token: CreateToken, say: Say) -> None:
     # Without a model the best-rated dishes are offered, so only the code can prevent a repeat.
     token = await create_token("nonveg")

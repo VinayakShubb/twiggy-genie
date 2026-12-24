@@ -27,6 +27,10 @@ DIET_WORDS = {"veg": "veg", "vegetarian": "veg", "shakahari": "veg", "jain": "ja
 BROWSING = re.compile(r"\b(show|list|browse|what|which|menu|options)\b")
 
 STARTS_BROWSING = re.compile(r"^\s*(?:please\s+)?(?:show|list|browse|what|which|suggest|recommend)\b")
+OPEN_NOW = re.compile(
+    r"\b(?:open|available|serving)\b.{0,25}\b(?:now|night|midnight|time|late|hour|moment)\b"
+    r"|\bstill open\b|\bopen restaurants?\b"
+)
 SURPRISE = re.compile(r"\b(?:surprise me(?: with)?|you (?:choose|decide|pick)|anything (?:is fine|works|will do))\b")
 
 SIMPLE_COMMANDS: list[tuple[Action, re.Pattern[str]]] = [

@@ -61,6 +61,11 @@ def build_blocked_note(search_text: str | None, filtered_note: str) -> str:
     return f"I've left out {search_text or 'that one'}, because {why}."
 
 
+def build_late_note(city: str) -> str:
+    """Be honest when the user wants a place that is open, and none is inside its usual hours."""
+    return f"It's past the usual hours of every {city} kitchen that fits, but these are still taking orders on Twiggy."
+
+
 def build_missing_note(dish_name: str, city: str) -> str:
     """Be honest that nobody in the city sells a dish."""
     return f"There's no {dish_name} on Twiggy in {city} yet."

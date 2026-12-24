@@ -66,6 +66,10 @@ class ChatState(TypedDict, total=False):
     stage: Stage
     confirmation: dict[str, Any] | None
     # The preview that was waiting when this message came. A question about the food doesn't cancel it.
+    # The user asked for places that are open at this hour. Remembered for the whole chat.
+    wants_open_now: bool
+    # Whether this turn's searches are limited to restaurants inside their usual hours.
+    only_open: bool
     paused_confirmation: dict[str, Any] | None
     pending_action: dict[str, Any] | None
     # The action that was waiting when this message came, so "empty it yourself" can still agree to it.

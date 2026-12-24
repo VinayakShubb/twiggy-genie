@@ -19,7 +19,7 @@ type Props = {
 };
 
 /**
- * The small Genie above the message box. While it works it stands in the middle and goes through its moods, with a
+ * The small Genie after the last message. While it works it stands in the middle and goes through its moods, with a
  * line about food to read. Nobody knows how long an answer takes, so the bar slows down and never reaches the end.
  */
 export function GenieStatus({ mood, feeling, pokes, progress }: Props) {

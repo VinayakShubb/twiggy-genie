@@ -6,10 +6,12 @@ from typing import Literal
 YES_PHRASES = {
     "yes", "y", "yeah", "yep", "yup", "ok", "okay", "sure", "confirm", "confirmed", "yes please", "yes confirm",
     "yes place it", "yes place the order", "yes go ahead", "place it", "place order", "place the order", "go ahead",
-    "do it", "sounds good", "haan", "haa", "han", "ha", "ji", "haan ji", "ji haan", "theek hai", "thik hai",
+    "do it", "sounds good", "order it", "please place it", "ok place it", "yes order it", "please order it", "go for it", "haan", "haa", "han", "ha", "ji", "haan ji", "ji haan", "theek hai", "thik hai",
     "sahi hai", "kar do", "haan kar do", "order kar do", "haan order kar do", "yes kar do", "हाँ", "हां", "जी", "ठीक है",
     "कर दो", "हाँ कर दो", "हां कर दो",
 }  # fmt: skip
+# "Place it if it's taking orders" is a full yes, because placing always checks that first.
+ALREADY_CHECKED = re.compile(r" if (?:its|it is|they are|theyre|the restaurant is) (?:still )?(?:taking|accepting) orders(?: now)?$")
 NO_PHRASES = {
     "no", "n", "nope", "nah", "no thanks", "no thank you", "stop", "cancel", "dont", "do not", "not now", "nahi",
     "nahin", "nai", "mat karo", "nahi mat karo", "ruko", "rehne do", "नहीं", "मत करो", "रुको",
@@ -26,6 +28,7 @@ def read_yes_or_no(message: str) -> Literal["yes", "no"] | None:
     words = [word for word in re.split(r"[\s.,!?;:।👍🙏-]+", text) if word]
     # "Yes yes!" means the same as "yes".
     phrase = " ".join(word for index, word in enumerate(words) if index == 0 or word != words[index - 1])
+    phrase = ALREADY_CHECKED.sub("", phrase)
     if phrase in YES_PHRASES:
         return "yes"
     if phrase in NO_PHRASES:
