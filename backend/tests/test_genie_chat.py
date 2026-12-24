@@ -298,6 +298,15 @@ async def test_empty_it_yourself_agrees_to_the_new_cart(
     assert await count_orders(client, token) == 0
 
 
+async def test_the_next_suggestions_are_new(create_token: CreateToken, say: Say) -> None:
+    # Without a model the best-rated dishes are offered, so only the code can prevent a repeat.
+    token = await create_token("nonveg")
+    first = await say(token, "show me desserts")
+    second = await say(token, "show me desserts")
+    names = [{dish["name"].partition(" (")[0] for dish in turn["options"]["dishes"]} for turn in (first, second)]
+    assert names[0] and names[1] and not names[0] & names[1]
+
+
 async def test_cancel_and_track(create_token: CreateToken, say: Say) -> None:
     token = await create_token()
     await say(token, "masala dosa")

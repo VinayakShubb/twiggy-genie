@@ -65,3 +65,4 @@
 | 2026-12-24 | Questions about allergens are answered from the dataset. | A wrong guess could hurt someone. | Let the model answer. |
 | 2026-12-25 | Questions about the order itself, such as "will I get it?", are answered by code and never by the model. | In a real chat the model said the food was being prepared before anything was ordered. | Only add more words to the list of blocked words. |
 | 2026-12-25 | If Genie asks to empty the cart for a new dish and the user says "empty it", that counts as the yes. | In a real chat Genie asked a second time and then forgot the dish. Emptying was exactly what the user asked for, and the order itself still needs its own yes. | Accept only the word yes. |
+| 2026-12-25 | Code leaves out dishes that Genie already suggested in the chat, unless the user names one. | An instruction to the model was not enough. It kept offering Butter Chicken. | A stronger instruction. |

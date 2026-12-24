@@ -77,6 +77,7 @@ async def let_model_choose(
     dishes: list[dict[str, Any]],
     pick_tool: dict[str, Any],
     profile: dict[str, Any],
+    old_names: set[str],
 ) -> Choice | None:
     """The tool loop: the model picks from real dishes or searches again. None means no usable answer."""
     known_dishes = {dish["id"]: dish for dish in dishes}
@@ -85,7 +86,8 @@ async def let_model_choose(
         f"The user is in {profile['city']} and eats {profile['diet']} food.\n{title}: {shorten_dishes_for_model(dishes)}"
     )
     task = ADD_TASK if pick_tool is ADD_TOOL else SUGGEST_TASK
-    instructions = SystemMessage(CHOOSE_INSTRUCTIONS.format(task=task, dish_names=DISH_NAMES))
+    dish_names = ", ".join(name for name in DISH_NAMES.split(", ") if name not in old_names)
+    instructions = SystemMessage(CHOOSE_INSTRUCTIONS.format(task=task, dish_names=dish_names))
 
     for calls_left in reversed(range(MAX_CHOOSE_CALLS)):
         # The last call can't search, so it must pick.
@@ -106,10 +108,26 @@ async def let_model_choose(
         for name in list(call["args"].get("names") or [])[:MAX_SEARCHES_PER_CALL]:
             found = await search(state, runtime, str(name)[:100])
             # Two of each are enough to choose from, and short results save tokens.
-            new_dishes = list_dishes(found)[:2] if found["ok"] else []
+            new_dishes = drop_old_dishes(list_dishes(found), old_names)[:2] if found["ok"] else []
             known_dishes |= {dish["id"]: dish for dish in new_dishes}
             findings += f"\nMore dishes: {shorten_dishes_for_model(new_dishes)}"
     return None
+
+
+def get_base_name(dish: dict[str, Any]) -> str:
+    """The dish without its version, so "Butter Chicken (Special)" is "Butter Chicken"."""
+    return dish["name"].partition(" (")[0]
+
+
+def find_old_names(state: ChatState) -> set[str]:
+    """Dishes Genie already suggested in this chat. One that the user names now is welcome again."""
+    said = get_words(state["message"])
+    return {name for name in state.get("suggested_names", []) if not get_words(name) <= said}
+
+
+def drop_old_dishes(dishes: list[dict[str, Any]], old_names: set[str]) -> list[dict[str, Any]]:
+    """Leave out dishes that were suggested before."""
+    return [dish for dish in dishes if get_base_name(dish) not in old_names]
 
 
 def find_named_dishes(state: ChatState, dishes: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -118,7 +136,7 @@ def find_named_dishes(state: ChatState, dishes: list[dict[str, Any]]) -> list[di
         # The search may have missed them because of these limits, so the user should choose.
         return []
     said = get_words(state["message"])
-    return [dish for dish in dishes if get_words(dish["name"].partition(" (")[0]) <= said]
+    return [dish for dish in dishes if get_words(get_base_name(dish)) <= said]
 
 
 async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
@@ -129,8 +147,12 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     is_exact = bool(result["restaurants"] or named)
     dishes = list_dishes(result) or named or result["alternatives"]
     wants_options = not is_exact or state["intent"]["just_browsing"]
+    old_names = find_old_names(state) if wants_options else set()
+    # If everything was suggested before, the old dishes are better than none.
+    dishes = drop_old_dishes(dishes, old_names) or dishes
     profile = (await runtime.context.call_tool("get_profile"))["profile"]
-    choice = await let_model_choose(state, runtime, dishes, SUGGEST_TOOL if wants_options else ADD_TOOL, profile)
+    pick_tool = SUGGEST_TOOL if wants_options else ADD_TOOL
+    choice = await let_model_choose(state, runtime, dishes, pick_tool, profile, old_names)
 
     if wants_options:
         # The reason a dish is missing is a fact, so code says it. The model says why its picks are good.
@@ -144,7 +166,9 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
             reason = templates.build_missing_note("exact match", profile["city"])
         words = (choice and choice.words) or "These are good picks for you:"
         suggestions = choice.dishes if choice else dishes[:MAX_SUGGESTIONS]
-        return show_options(state, [f"{reason} {words}".strip()], suggestions, runtime)
+        offer = show_options(state, [f"{reason} {words}".strip()], suggestions, runtime)
+        new_names = [get_base_name(dish) for dish in suggestions]
+        return {**offer, "suggested_names": [*state.get("suggested_names", []), *new_names]}
     # Without a model the first dish wins. The list is already sorted by rating and delivery time.
     dish = choice.dishes[0] if choice else dishes[0]
     others = [other for other in dishes if other["id"] != dish["id"]]
