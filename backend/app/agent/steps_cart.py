@@ -91,8 +91,12 @@ def is_safe(dish: dict[str, Any], state: ChatState) -> bool:
 def rank_replacements(
     menu: list[dict[str, Any]], old_dish: dict[str, Any], intent: Intent, state: ChatState
 ) -> list[dict[str, Any]]:
-    """Safe dishes with the wanted change. The same kind of dish at a similar price comes first."""
+    """Safe dishes with the wanted change, the same kind of dish first.
+
+    A one-level change in spice is hard to taste, so the biggest change wins, then a similar price.
+    """
     old_type = get_dish_type(old_dish["name"])
+    spice_direction = {"less_spicy": 1, "spicier": -1}.get(intent.change_wanted or "", 0)
     options = [
         dish
         for dish in menu
@@ -102,6 +106,7 @@ def rank_replacements(
         options,
         key=lambda dish: (
             get_dish_type(dish["name"]) != old_type,
+            spice_direction * dish["spice_level"],
             abs(dish["price"] - old_dish["price"]),
             -dish["rating"],
         ),
@@ -143,6 +148,12 @@ async def swap(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
         f"I swapped {old_dish['name']} (spice {old_dish['spice_level']}, ₹{old_dish['price']}) "
         f"for {new_dish['name']} (spice {new_dish['spice_level']}, ₹{new_dish['price']})."
     )
+    if new_dish["name"].partition(" (")[0] == old_dish["name"].partition(" (")[0]:
+        # "I swapped X for X" sounds like a mistake.
+        note = (
+            f"Same dish, different version: {new_dish['name']} has spice level {new_dish['spice_level']} "
+            f"instead of {old_dish['spice_level']}, at ₹{new_dish['price']}."
+        )
     is_suggestion = state.get("suggested_dish_id") == old_dish["id"]
     return {
         "notes": [note],
