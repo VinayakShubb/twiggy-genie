@@ -10,10 +10,10 @@ import type { Diet, Profile } from "@/lib/types";
 const CITIES = ["Bengaluru", "Chennai", "Delhi", "Hyderabad", "Mumbai", "Pune"];
 
 const DIETS: { value: Diet; text: string }[] = [
-  { value: "veg", text: "Veg" },
-  { value: "eggetarian", text: "Eggetarian" },
+  { value: "nonveg", text: "Everything (veg + non-veg)" },
+  { value: "veg", text: "Only veg" },
+  { value: "eggetarian", text: "Veg + egg" },
   { value: "jain", text: "Jain" },
-  { value: "nonveg", text: "Non-veg" },
 ];
 
 const ALLERGENS = [

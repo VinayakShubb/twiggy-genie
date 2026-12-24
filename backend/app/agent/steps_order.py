@@ -19,6 +19,7 @@ async def listen(state: ChatState) -> ChatState:
     stage = state.get("stage", "chatting")
     answer = read_yes_or_no(state["message"])
     updates: ChatState = {"notes": [], "search_result": None, "intent": None, "next_step": "understand"}
+    updates["paused_confirmation"] = state.get("confirmation") if stage == "waiting_for_order_yes" else None
     if stage == "waiting_for_order_yes" and answer == "yes":
         return {**updates, "next_step": "place"}
     if stage == "waiting_for_action_yes" and answer == "yes":
@@ -46,7 +47,7 @@ async def nothing_to_confirm(state: ChatState, runtime: Runtime[ChatContext]) ->
 
 async def decline(state: ChatState) -> ChatState:
     """The user said no. Keep the cart, because they may only want a small change."""
-    return {"notes": ["Okay, nothing was placed. What would you like instead?"], "next_step": "reply"}
+    return {"notes": ["No problem, I haven't placed anything. Should it be lighter, spicier or cheaper, or something else entirely?"], "next_step": "reply"}
 
 
 async def preview(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
@@ -91,7 +92,14 @@ def build_refusal(notes: list[str], error: dict[str, Any], runtime: Runtime[Chat
         runtime.context.emit("options", {"dishes": alternatives})
         notes.append(f"These are safe for you:\n{templates.build_options(alternatives)}\nWhich one would you like?")
     stage = "waiting_for_choice" if alternatives else "chatting"
-    return {"notes": notes, "last_shown_dishes": alternatives, "stage": stage, "next_step": "reply"}
+    return {
+        "notes": notes,
+        "last_shown_dishes": alternatives,
+        "discussed_dishes": alternatives,
+        "offered_for": None,
+        "stage": stage,
+        "next_step": "reply",
+    }
 
 
 async def place(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:

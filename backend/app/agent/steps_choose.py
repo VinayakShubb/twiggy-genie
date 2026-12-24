@@ -1,0 +1,205 @@
+"""Graph steps for picking a dish: the model picks or suggests, and code checks and adds."""
+
+from dataclasses import dataclass
+from typing import Any
+
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langgraph.runtime import Runtime
+
+from app.agent import templates
+from app.agent.decide import find_matching_dishes
+from app.agent.mcp_client import shorten_dishes_for_model
+from app.agent.models import AllModelsFailedError, ask_models
+from app.agent.prompts import ADD_TASK, CHOOSE_INSTRUCTIONS, DISH_NAMES, SUGGEST_TASK, describe_conversation
+from app.agent.state import ChatContext, ChatState
+from app.agent.steps_food import list_dishes, search, show_options
+from app.agent.steps_order import build_refusal
+from app.agent.wording import keep_checked_sentences
+from app.services.search_text import get_words
+
+# One more search and one pick. More calls rarely help and use up the free daily limit.
+MAX_CHOOSE_CALLS = 2
+MAX_SEARCHES_PER_CALL = 3
+MAX_SUGGESTIONS = 3
+
+SAY = {"type": "string", "description": "What you tell the user, one or two short sentences"}
+
+
+def build_tool(name: str, description: str, **fields: dict[str, Any]) -> dict[str, Any]:
+    """Describe one tool to the model. Every field is required."""
+    parameters = {"type": "object", "properties": fields, "required": list(fields)}
+    return {"type": "function", "function": {"name": name, "description": description, "parameters": parameters}}
+
+
+ADD_TOOL = build_tool("add_to_cart", "Propose this dish.", dish_id={"type": "string"}, say=SAY)
+SUGGEST_TOOL = build_tool(
+    "suggest_dishes",
+    "Show 2 or 3 dishes to choose from.",
+    missing_dish={"type": "string", "description": "The dish they named that isn't in the results. Empty for a mood"},
+    dish_ids={"type": "array", "items": {"type": "string"}},
+    say=SAY,
+)
+SEARCH_TOOL = build_tool("search_dishes", "Look up up to 3 dish names.", names={"type": "array", "items": {"type": "string"}})
+
+
+@dataclass
+class Choice:
+    """What the model picked, and its checked words. The words are None if no sentence passed the checks."""
+
+    dishes: list[dict[str, Any]]
+    words: str | None
+    missing_dish: str
+
+
+def read_first_tool_call(message: AIMessage) -> dict[str, Any]:
+    """The tool the model wants. No tool call raises an error, and the next model is asked."""
+    return dict(message.tool_calls[0])
+
+
+def read_choice(call: dict[str, Any], known_dishes: dict[str, dict[str, Any]], message: str) -> Choice | None:
+    """Turn a tool call into dishes. An id we never showed is invented, so it is ignored."""
+    ids = call["args"].get("dish_ids") or [call["args"].get("dish_id")]
+    dishes = [known_dishes[dish_id] for dish_id in dict.fromkeys(map(str, ids)) if dish_id in known_dishes]
+    if not dishes:
+        return None
+    dishes = dishes[:MAX_SUGGESTIONS]
+    allowed_names = [message, *(dish["name"] for dish in dishes)]
+    missing_dish = str(call["args"].get("missing_dish") or "").strip()
+    if not get_words(missing_dish) <= get_words(message):
+        # The user never said this, so the model made it up.
+        missing_dish = ""
+    return Choice(dishes, keep_checked_sentences(call["args"].get("say"), allowed_names), missing_dish)
+
+
+async def let_model_choose(
+    state: ChatState,
+    runtime: Runtime[ChatContext],
+    dishes: list[dict[str, Any]],
+    pick_tool: dict[str, Any],
+    profile: dict[str, Any],
+) -> Choice | None:
+    """The tool loop: the model picks from real dishes or searches again. None means no usable answer."""
+    known_dishes = {dish["id"]: dish for dish in dishes}
+    title = "Dishes that match" if state["search_result"]["restaurants"] else "No exact match. The closest dishes"
+    findings = (
+        f"The user is in {profile['city']} and eats {profile['diet']} food.\n{title}: {shorten_dishes_for_model(dishes)}"
+    )
+    task = ADD_TASK if pick_tool is ADD_TOOL else SUGGEST_TASK
+    instructions = SystemMessage(CHOOSE_INSTRUCTIONS.format(task=task, dish_names=DISH_NAMES))
+
+    for calls_left in reversed(range(MAX_CHOOSE_CALLS)):
+        # The last call can't search, so it must pick.
+        tools = [pick_tool, SEARCH_TOOL] if calls_left else [pick_tool]
+        request = HumanMessage(f"{describe_conversation(state)}\n{findings}")
+        try:
+            call = await ask_models(
+                "choose", [instructions, request], tools, read_first_tool_call, runtime.context.emit, must_use="any"
+            )
+        except AllModelsFailedError:
+            return None
+        if call["name"] != "search_dishes":
+            choice = read_choice(call, known_dishes, state["message"])
+            if choice:
+                return choice
+            findings += "\nThat dish_id was not in the results. Use one that is."
+            continue
+        for name in list(call["args"].get("names") or [])[:MAX_SEARCHES_PER_CALL]:
+            found = await search(state, runtime, str(name)[:100])
+            # Two of each are enough to choose from, and short results save tokens.
+            new_dishes = list_dishes(found)[:2] if found["ok"] else []
+            known_dishes |= {dish["id"]: dish for dish in new_dishes}
+            findings += f"\nMore dishes: {shorten_dishes_for_model(new_dishes)}"
+    return None
+
+
+def find_named_dishes(state: ChatState, dishes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The dishes the user named in full, even if extra words such as "actually" made the search miss them."""
+    if state["intent"]["spice"] or state["intent"]["max_eta_minutes"]:
+        # The search may have missed them because of these limits, so the user should choose.
+        return []
+    said = get_words(state["message"])
+    return [dish for dish in dishes if get_words(dish["name"].partition(" (")[0]) <= said]
+
+
+async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
+    """Propose one dish if it is what the user asked for. Otherwise suggest a few and let them choose."""
+    result = state["search_result"]
+    kind = result["alternatives_kind"]
+    named = find_named_dishes(state, result["alternatives"]) if kind == "closest" else []
+    is_exact = bool(result["restaurants"] or named)
+    dishes = list_dishes(result) or named or result["alternatives"]
+    wants_options = not is_exact or state["intent"]["just_browsing"]
+    profile = (await runtime.context.call_tool("get_profile"))["profile"]
+    choice = await let_model_choose(state, runtime, dishes, SUGGEST_TOOL if wants_options else ADD_TOOL, profile)
+
+    if wants_options:
+        # The reason a dish is missing is a fact, so code says it. The model says why its picks are good.
+        wanted = state["intent"]["search_text"]
+        reason = ""
+        if kind == "blocked":
+            reason = templates.build_blocked_note(wanted, result["filtered_note"])
+        elif choice and choice.missing_dish:
+            reason = templates.build_missing_note(choice.missing_dish, profile["city"])
+        elif not choice and kind == "closest":
+            reason = templates.build_missing_note("exact match", profile["city"])
+        words = (choice and choice.words) or "These are good picks for you:"
+        suggestions = choice.dishes if choice else dishes[:MAX_SUGGESTIONS]
+        return show_options(state, [f"{reason} {words}".strip()], suggestions, runtime)
+    # Without a model the first dish wins. The list is already sorted by rating and delivery time.
+    dish = choice.dishes[0] if choice else dishes[0]
+    others = [other for other in dishes if other["id"] != dish["id"]]
+    added = await add_dish(state, runtime, dish, choice.words if choice else None)
+    return {**added, "discussed_dishes": [dish, *others]}
+
+
+async def add_shown_dish(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
+    """The user picked a dish from the last list. The number of portions they asked for earlier still counts."""
+    dish = find_matching_dishes(state["intent"]["refers_to_item"], state["last_shown_dishes"])[0]
+    asked_for = state.get("offered_for") or {}
+    intent = {**state["intent"]}
+    for limit in ("quantity", "max_total"):
+        intent[limit] = intent[limit] or asked_for.get(limit)
+    added = await add_dish({**state, "intent": intent}, runtime, dish, "Great choice!")
+    return {**added, "intent": intent, "discussed_dishes": [dish]}
+
+
+async def drop_old_suggestion(state: ChatState, runtime: Runtime[ChatContext]) -> None:
+    """Empty the cart if it holds only Genie's last suggestion, so a new request replaces it."""
+    suggested_dish_id = state.get("suggested_dish_id")
+    if not suggested_dish_id or state["intent"]["action"] == "add":
+        return
+    cart = (await runtime.context.call_tool("view_cart"))["cart"]
+    if [item["dish_id"] for item in cart["items"]] == [suggested_dish_id]:
+        await runtime.context.call_tool("clear_cart")
+
+
+async def add_dish(
+    state: ChatState, runtime: Runtime[ChatContext], dish: dict[str, Any], words: str | None
+) -> ChatState:
+    """Add the dish through the server's safety checks, then go to the preview."""
+    await drop_old_suggestion(state, runtime)
+    quantity = state["intent"]["quantity"] or 1
+    result = await runtime.context.call_tool(
+        "add_to_cart",
+        dish_id=dish["id"],
+        quantity=quantity,
+        exclude_allergens=state.get("stated_allergens"),
+        extra_diet=state.get("stated_diet"),
+    )
+    if result["ok"]:
+        is_only_dish = len(result["cart"]["items"]) == 1
+        return {
+            "notes": [words or templates.build_pick_note(dish)],
+            "suggested_dish_id": dish["id"] if is_only_dish else None,
+            "next_step": "preview",
+        }
+    if result["error"]["code"] == "CART_HAS_OTHER_RESTAURANT":
+        question = f"{result['error']['message']} Shall I start a new cart with {dish['name']}?"
+        action = {"kind": "switch_restaurant", "dish_id": dish["id"], "quantity": quantity}
+        return {
+            "notes": [question],
+            "stage": "waiting_for_action_yes",
+            "pending_action": action,
+            "next_step": "reply",
+        }
+    return build_refusal([], result["error"], runtime)

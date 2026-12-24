@@ -20,6 +20,7 @@ Action = Literal[
     "track",
     "cancel_order",
     "reorder_usual",
+    "question",
     "smalltalk",
     "other",
 ]
@@ -28,8 +29,8 @@ Action = Literal[
 class Intent(BaseModel):
     """What the user wants, as a form. The model fills it and code acts on it."""
 
-    action: Action = Field(description="add = one more dish for the cart. swap = replace a dish in the cart.")
-    just_browsing: bool = Field(default=False, description="True only for 'show me', 'what do you have' and similar")
+    action: Action = Field(description="add = one more dish for the cart. swap = replace a dish in the cart. question = asks about a dish already shown")
+    just_browsing: bool = Field(default=False, description="True only for 'show me', 'suggest', 'what do you have' and similar")
     search_text: str | None = Field(default=None, max_length=200, description="Food words, including light, veg or dessert")
     restaurant_name: str | None = Field(default=None, max_length=80)
     max_total: int | None = Field(default=None, gt=0, description="Budget in rupees")
@@ -37,13 +38,14 @@ class Intent(BaseModel):
     spice: Literal["mild", "medium", "spicy"] | None = None
     quantity: int | None = Field(default=None, ge=0, le=1000)
     is_large_group: bool = Field(default=False, description="Food for an office or party with no number given")
+    surprise_me: bool = Field(default=False, description="The user lets you decide: 'surprise me', 'anything is fine'")
     refers_to_item: str | None = Field(
         default=None, max_length=80, description="A dish already shown or in the cart: 'the paneer', 'the second one'"
     )
     change_wanted: Literal["less_spicy", "spicier", "cheaper"] | None = Field(default=None, description="For swap")
     stated_diet: Literal["eggetarian", "veg", "jain"] | None = None
     stated_allergens: list[Allergen] = []
-    reply: str | None = Field(default=None, max_length=300, description="For smalltalk and other: one short sentence")
+    reply: str | None = Field(default=None, max_length=300, description="Your words for smalltalk, other, or a vague request")
 
 
 Stage = Literal["chatting", "waiting_for_order_yes", "waiting_for_action_yes", "waiting_for_choice"]
@@ -63,10 +65,16 @@ class ChatState(TypedDict, total=False):
     history: list[dict[str, str]]
     stage: Stage
     confirmation: dict[str, Any] | None
+    # The preview that was waiting when this message came. A question about the food doesn't cancel it.
+    paused_confirmation: dict[str, Any] | None
     pending_action: dict[str, Any] | None
     stated_allergens: list[str]
     stated_diet: str | None
     last_shown_dishes: list[dict[str, Any]]
+    # What the user asked for when that list was shown, so "ten portions" still counts after they pick.
+    offered_for: dict[str, Any] | None
+    # The dishes a question such as "is it spicy?" can be about.
+    discussed_dishes: list[dict[str, Any]]
     # A dish Genie picked that the user has not agreed to yet. A new request replaces it.
     suggested_dish_id: str | None
     asked_question: bool

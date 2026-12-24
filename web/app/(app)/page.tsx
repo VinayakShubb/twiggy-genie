@@ -15,8 +15,6 @@ import { useMood } from "@/lib/mood";
 import { getReadingBackground, getSteps } from "@/lib/moods";
 import { getPlace, goToPlace } from "@/lib/slides";
 
-const REPLIES = ["Make it two", "Something less spicy", "Where is my order?"];
-
 /**
  * The home screen is Genie. It opens on the moods. Tapping the message box slides them away and leaves a short hello
  * in the middle. The first message sends Genie down to the message box, where it stays during the chat.
@@ -63,13 +61,6 @@ export default function HomePage() {
     });
   }
 
-  const chips = isChatOpen ? REPLIES : mood.ideas;
-  const chipButtons = chips.map((text) => (
-    <button key={text} className="chip" onClick={() => sendMessage(text)}>
-      {text}
-    </button>
-  ));
-
   return (
     <>
       <FluidBackground
@@ -107,16 +98,18 @@ export default function HomePage() {
           ) : (
             <MoodStage slides={slides} moodIndex={moodIndex} onMoodChange={setMoodIndex} onShow={showMood} />
           )}
-          <div className={`flex flex-col gap-2 ${isChatOpen ? "sticky bottom-19 z-10 mx-auto w-full max-w-3xl pb-2 md:bottom-0 md:pb-3" : "page max-w-3xl"}`}>
+          <div className={`flex flex-col gap-2 ${isChatOpen ? "chat-dock sticky bottom-19 z-10 mx-auto w-full max-w-3xl pb-2 md:bottom-0 md:pb-3" : "page max-w-3xl"}`}>
             {isChatOpen && hasMessages && (
-              <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress}>
-                {chipButtons}
-              </GenieStatus>
+              <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />
             )}
             {!isChatOpen && (
               // The key replays the entrance when the ideas change.
               <div key={mood.name} className="flex animate-[rise_.45s_both] flex-wrap justify-center gap-2 pb-1">
-                {chipButtons}
+                {mood.ideas.map((text) => (
+                  <button key={text} className="chip" onClick={() => sendMessage(text)}>
+                    {text}
+                  </button>
+                ))}
               </div>
             )}
             <GenieBar

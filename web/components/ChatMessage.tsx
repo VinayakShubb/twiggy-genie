@@ -8,12 +8,17 @@ import { DeliveryFacts } from "./DeliveryFacts";
 import { DishCard } from "./DishCard";
 import { OrderLines } from "./OrderLines";
 
+/** Quick answers that make sense under an order card and under a placed order. */
+const PREVIEW_REPLIES = ["Make it two", "Something less spicy", "Is it filling?"];
+const ORDER_REPLIES = ["Where is my order?"];
+
 type Props = { message: ChatMessage; isLatest: boolean };
 
 /** One message with its cards. Only the latest one keeps its buttons, because older offers may have changed. */
 export function ChatMessageView({ message, isLatest }: Props) {
   const { send, progress } = useChat();
   const canAnswer = isLatest && progress === null;
+  const replies = message.preview ? PREVIEW_REPLIES : message.order ? ORDER_REPLIES : [];
   // Genie's words are plain text on the page. Only the user's are in a bubble.
   const look = message.from === "user" ? "max-w-[82%] self-end rounded-3xl bg-brand px-4 py-2.5 text-white" : "self-start leading-relaxed";
 
@@ -40,6 +45,15 @@ export function ChatMessageView({ message, isLatest }: Props) {
           <button className="chip" onClick={() => send("no", "No")}>
             No
           </button>
+        </div>
+      )}
+      {canAnswer && replies.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {replies.map((text) => (
+            <button key={text} className="chip" onClick={() => send(text)}>
+              {text}
+            </button>
+          ))}
         </div>
       )}
     </div>

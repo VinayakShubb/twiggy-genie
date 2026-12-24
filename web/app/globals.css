@@ -151,3 +151,15 @@
     transition: none !important;
   }
 }
+
+/* Messages that scroll behind the chat's message box fade into a blur, so the words never overlap. */
+.chat-dock::before {
+  content: "";
+  position: absolute;
+  inset: -12px -20px -84px;
+  z-index: -1;
+  pointer-events: none;
+  background: rgb(21 21 23 / 0.45);
+  backdrop-filter: blur(18px);
+  mask-image: linear-gradient(to bottom, transparent, black 44px);
+}

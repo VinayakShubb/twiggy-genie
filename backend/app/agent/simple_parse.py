@@ -26,7 +26,8 @@ OWN_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're|main|hum)\b.{0,20}?\b(veg|
 DIET_WORDS = {"veg": "veg", "vegetarian": "veg", "shakahari": "veg", "jain": "jain", "eggetarian": "eggetarian"}
 BROWSING = re.compile(r"\b(show|list|browse|what|which|menu|options)\b")
 
-STARTS_BROWSING = re.compile(r"^\s*(?:please\s+)?(?:show|list|browse|what|which)\b")
+STARTS_BROWSING = re.compile(r"^\s*(?:please\s+)?(?:show|list|browse|what|which|suggest|recommend)\b")
+SURPRISE = re.compile(r"\b(?:surprise me(?: with)?|you (?:choose|decide|pick)|anything (?:is fine|works|will do))\b")
 
 SIMPLE_COMMANDS: list[tuple[Action, re.Pattern[str]]] = [
     ("cancel_order", re.compile(r"\bcancel\b.*\border\b")),
@@ -34,6 +35,7 @@ SIMPLE_COMMANDS: list[tuple[Action, re.Pattern[str]]] = [
     ("clear_cart", re.compile(r"\b(clear|empty)\b.*\bcart\b|\bstart over\b")),
     ("checkout", re.compile(r"\b(checkout|check out|place (my|the) order|order now)\b")),
     ("reorder_usual", re.compile(r"\bmy usual\b|\bthe usual\b")),
+    ("question", re.compile(r"^\s*(?:is (?:it|this|that)|does (?:it|this|that)|why|how (?:much|spicy|big))\b")),
     ("smalltalk", re.compile(r"^\s*(hi|hello|hey|namaste|thanks|thank you)\b[\s!.]*$")),
 ]
 
@@ -63,6 +65,9 @@ def correct_intent(intent: Intent, message: str) -> Intent:
     rules = parse_without_model(message)
     diet = find_stated_diet(message)
     search_text = intent.search_text
+    surprise_me = intent.surprise_me or bool(SURPRISE.search(message.lower()))
+    if surprise_me and search_text:
+        search_text = SURPRISE.sub(" ", search_text.lower()).strip()
     if intent.stated_diet in {"veg", "jain"} and diet is None and re.search(r"\b(veg|jain)", message.lower()):
         # The diet word describes the dish, so search for it instead of remembering it for the whole chat.
         if not re.search(r"\b(veg|jain)", (search_text or "").lower()):
@@ -75,6 +80,7 @@ def correct_intent(intent: Intent, message: str) -> Intent:
             "quantity": rules.quantity if intent.quantity is None else intent.quantity,
             "stated_diet": diet,
             "search_text": search_text,
+            "surprise_me": surprise_me,
         }
     )
 

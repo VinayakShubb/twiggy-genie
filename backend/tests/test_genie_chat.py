@@ -10,7 +10,7 @@ import httpx
 import pytest
 from langchain_core.messages import AIMessage
 
-from app.agent import steps_food
+from app.agent import steps_choose, steps_food, steps_talk
 from app.agent.models import AllModelsFailedError
 from app.config import get_settings
 from app.services import clock
@@ -25,14 +25,15 @@ Say = Callable[..., Awaitable[dict[str, Any]]]
 @pytest.fixture(autouse=True)
 def model_answers(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[dict[str, Any]]]:
     """A fake model. Tests queue its answers. With an empty queue it acts as if every model is down."""
-    answers: dict[str, list[dict[str, Any]]] = {"understand": [], "choose": []}
+    answers: dict[str, list[dict[str, Any]]] = {"understand": [], "choose": [], "talk": []}
 
     async def fake_ask_models(step: str, messages: Any, tools: Any, read_answer: Any, emit: Any, must_use: Any = None) -> Any:
         if not answers[step]:
             raise AllModelsFailedError(step)
         return read_answer(AIMessage("", tool_calls=[{"id": "1", **answers[step].pop(0)}]))
 
-    monkeypatch.setattr(steps_food, "ask_models", fake_ask_models)
+    for steps in (steps_food, steps_choose, steps_talk):
+        monkeypatch.setattr(steps, "ask_models", fake_ask_models)
     monkeypatch.setattr(clock, "get_now", lambda: LUNCH_TIME)
     monkeypatch.setattr(get_settings(), "enforce_open_hours", False)
     monkeypatch.setattr(get_settings(), "sim_speed", 1.0)
@@ -111,11 +112,14 @@ async def test_a_yes_to_something_else_never_orders(
 
 
 async def test_large_order_needs_two_yeses(client: httpx.AsyncClient, create_token: CreateToken, say: Say) -> None:
-    # Intent 5. No restaurant in Pune sells biryani, so the closest dish is offered.
+    # Intent 5. No restaurant in Pune sells biryani, so the user chooses. The ten portions still count.
     token = await create_token("veg", [], "Pune")
-    turn = await say(token, "order 10 paneer biryanis for the office")
+    offer = await say(token, "order 10 paneer biryanis for the office")
+    assert "no exact match" in offer["text"] and "Paneer" in offer["text"]
+    assert "add_to_cart" not in [name for name, _ in offer["tools"]]
+    turn = await say(token, "1")
+    assert turn["preview"]["items"][0]["quantity"] == 10
     assert turn["preview"]["total"] > 2000
-    assert "closest" in turn["text"] and "Paneer" in turn["text"]
     first = await say(token, "yes")
     assert "Say yes again" in first["text"]
     assert await count_orders(client, token) == 0
@@ -172,7 +176,7 @@ async def test_model_can_search_again_for_a_mood(create_token: CreateToken, say:
     token = await create_token()
     model_answers["understand"].append(fill_form(action="find_food", search_text="comfort food"))
     model_answers["choose"] += [
-        {"name": "search_dishes", "args": {"words": "khichdi"}},
+        {"name": "search_dishes", "args": {"names": ["khichdi"]}},
         {"name": "add_to_cart", "args": {"dish_id": "made-up"}},
     ]
     turn = await say(token, "comfort food for a rainy day")
@@ -180,6 +184,54 @@ async def test_model_can_search_again_for_a_mood(create_token: CreateToken, say:
     assert searches == ["comfort food", "khichdi"]
     # The made-up id was refused and the model then went silent, so nothing was added.
     assert "preview" not in turn and turn["options"]["dishes"]
+
+
+async def test_genie_explains_its_pick_but_never_states_facts(
+    create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    token = await create_token()
+    model_answers["understand"].append(fill_form(action="find_food", search_text="mysore masala dosa"))
+    words = "Crisp, buttery and nicely fiery. Only 99 rupees! It is peanut-free. Add a Rasmalai too."
+    model_answers["choose"].append({"name": "add_to_cart", "args": {"dish_id": "D0001", "say": words}})
+    turn = await say(token, "mysore masala dosa")
+    assert turn["text"].startswith("Crisp, buttery and nicely fiery.")
+    assert not any(claim in turn["text"] for claim in ("99", "peanut-free", "Rasmalai"))
+    assert f"₹{turn['preview']['total']}" in turn["text"]
+
+
+async def test_missing_dish_gets_choices_and_an_empty_cart(
+    create_token: CreateToken, say: Say, model_answers: dict, client: httpx.AsyncClient
+) -> None:
+    # Nobody in Bengaluru sells biryani or pizza.
+    token = await create_token("nonveg")
+    model_answers["understand"].append(fill_form(action="find_food", search_text="chicken biryani", quantity=2))
+    first = await say(token, "chicken biryani for two")
+    assert 2 <= len(first["options"]["dishes"]) <= 3
+    assert "preview" not in first
+    cart = (await client.get("/api/cart", headers=build_auth_header(token))).json()
+    assert cart["items"] == []
+
+
+async def test_questions_use_exact_facts_and_change_nothing(
+    create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    token = await create_token()
+    model_answers["understand"].append(fill_form(action="find_food", search_text="rava upma"))
+    await say(token, "rava upma")
+    model_answers["understand"].append(fill_form(action="question"))
+    model_answers["talk"].append({"name": "answer", "args": {"say": "Soft and savoury. It contains no gluten."}})
+    turn = await say(token, "does it have gluten?")
+    assert "Soft and savoury." in turn["text"] and "no gluten" not in turn["text"]
+    assert "lists gluten" in turn["text"]
+    assert turn["tools"] == []
+    # A question changes nothing in the cart, so the same preview still waits for a yes.
+    assert turn["text"].endswith("Shall I place it?")
+    assert (await say(token, "yes"))["order"]["status"] == "PLACED"
+
+
+async def test_surprise_me_needs_no_question(create_token: CreateToken, say: Say) -> None:
+    token = await create_token()
+    assert (await say(token, "surprise me with dinner"))["preview"]["items"]
 
 
 async def test_new_request_replaces_the_suggestion(create_token: CreateToken, say: Say) -> None:

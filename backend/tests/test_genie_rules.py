@@ -9,7 +9,7 @@ from app.agent import models
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question
 from app.agent.simple_parse import correct_intent, find_stated_allergens, parse_without_model, read_bare_number
 from app.agent.state import Intent
-from app.agent.steps_food import get_safe_reply
+from app.agent.wording import keep_checked_sentences
 from app.agent.yesno import read_yes_or_no
 from app.models import Profile
 from app.services.guardrails import make_stricter_profile
@@ -86,7 +86,15 @@ def test_a_message_can_only_make_the_profile_stricter() -> None:
 
 @pytest.mark.parametrize("text", ["It costs 50", "₹20 only", "Your order is placed!", "All others are closed", None])
 def test_model_text_about_orders_or_money_is_not_shown(text: str | None) -> None:
-    assert get_safe_reply(text).startswith("I can find food")
+    assert keep_checked_sentences(text, []) is None
+
+
+def test_only_checked_sentences_are_kept() -> None:
+    text = "Rich and creamy. Try the Rasmalai too! Shall I add it? Want more heat?"
+    assert keep_checked_sentences(text, ["Butter Chicken"]) == "Rich and creamy."
+    assert keep_checked_sentences(text, ["Rasmalai (Large)"], allow_questions=True) == (
+        "Rich and creamy. Try the Rasmalai too! Want more heat?"
+    )
 
 
 @pytest.mark.parametrize(

@@ -51,6 +51,11 @@ function removeListedDishes(text: string): string {
     .join("\n");
 }
 
+/** The order card already shows the dishes, total and time, so only Genie's own words and the question are kept. */
+function removeOrderDetails(text: string, preview: Preview): string {
+  return text.replace(preview.confirm_prompt, "Shall I place it?");
+}
+
 /** Keeps the conversation while the user moves between screens. A page reload starts a new one. */
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { showCart, reload } = useCart();
@@ -73,8 +78,10 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (name === "preview") cards.preview = details as Preview;
       if (name === "order") cards.order = details as Order;
       if (name === "message") {
-        const { text } = details as { text: string };
-        addMessage({ from: "genie", text: cards.dishes ? removeListedDishes(text) : text, ...cards });
+        let { text } = details as { text: string };
+        if (cards.dishes) text = removeListedDishes(text);
+        if (cards.preview) text = removeOrderDetails(text, cards.preview);
+        addMessage({ from: "genie", text, ...cards });
       }
       if (name === "error") addMessage({ from: "genie", text: (details as { message: string }).message, isProblem: true });
     },

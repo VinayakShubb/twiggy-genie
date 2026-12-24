@@ -27,6 +27,7 @@ def is_too_vague(intent: Intent) -> bool:
         intent.max_total,
         intent.max_eta_minutes,
         intent.spice,
+        intent.surprise_me,
         intent.stated_diet,
         intent.stated_allergens,
     ]

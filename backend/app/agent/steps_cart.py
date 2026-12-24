@@ -57,7 +57,7 @@ async def change_cart(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSt
         note = f"I removed {line['name']}."
     else:
         result = await call_tool("update_cart_item", dish_id=line["dish_id"], quantity=intent.quantity)
-        note = f"I changed {line['name']} to {intent.quantity}."
+        note = f"Done, that's {intent.quantity} x {line['name']} now."
     if not result["ok"]:
         return {"notes": [result["error"]["message"]], "next_step": "reply"}
     if not result["cart"]["items"]:

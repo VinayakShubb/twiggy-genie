@@ -10,7 +10,7 @@ from langgraph.graph.state import CompiledStateGraph
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
-from app.agent import steps_cart, steps_food, steps_order
+from app.agent import steps_cart, steps_choose, steps_food, steps_order, steps_talk
 from app.agent.state import ChatContext, ChatState
 from app.config import get_settings
 
@@ -19,8 +19,9 @@ STEPS = {
     "understand": steps_food.understand,
     "decide": steps_food.decide,
     "find": steps_food.find,
-    "choose": steps_food.choose,
-    "add_shown_dish": steps_food.add_shown_dish,
+    "choose": steps_choose.choose,
+    "add_shown_dish": steps_choose.add_shown_dish,
+    "answer_question": steps_talk.answer_question,
     "change_cart": steps_cart.change_cart,
     "swap": steps_cart.swap,
     "preview": steps_order.preview,
@@ -44,11 +45,13 @@ ARROWS = {
         "preview",
         "track",
         "ask_before_action",
+        "answer_question",
         "reply",
     ],
     "find": ["choose", "reply"],
     "choose": ["preview", "reply"],
     "add_shown_dish": ["preview", "reply"],
+    "answer_question": ["reply"],
     "change_cart": ["preview", "reply"],
     "swap": ["preview", "reply"],
     "preview": ["reply"],

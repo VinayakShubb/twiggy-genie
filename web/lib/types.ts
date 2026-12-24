@@ -99,6 +99,8 @@ export type Preview = {
   deliver_to: string;
   warnings: string[];
   requires_second_confirmation: boolean;
+  /** The whole order in one sentence, for assistants that can't show a card. */
+  confirm_prompt: string;
 };
 
 export type OrderStatus = "PLACED" | "ACCEPTED" | "PREPARING" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";

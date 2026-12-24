@@ -11,5 +11,7 @@ export function changeWithMotion(change: () => void) {
     return;
   }
   // The browser photographs the screen before and after this function, so React has to finish inside it.
-  document.startViewTransition(() => flushSync(change));
+  const animation = document.startViewTransition(() => flushSync(change));
+  // A second change skips the first animation. The screen is still right, so there is nothing to report.
+  animation.ready.catch(() => {});
 }

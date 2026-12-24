@@ -16,15 +16,13 @@ type Props = {
   pokes: number;
   /** What Genie is doing right now, or null when it is waiting for the user. */
   progress: string | null;
-  /** Shown next to Genie while it waits. */
-  children: React.ReactNode;
 };
 
 /**
  * The small Genie above the message box. While it works it stands in the middle and goes through its moods, with a
  * line about food to read. Nobody knows how long an answer takes, so the bar slows down and never reaches the end.
  */
-export function GenieStatus({ mood, feeling, pokes, progress, children }: Props) {
+export function GenieStatus({ mood, feeling, pokes, progress }: Props) {
   const isWorking = progress !== null;
   const changes = useCounter(isWorking);
   // The first face is "thinking". A quick answer shows nothing else.
@@ -56,13 +54,8 @@ export function GenieStatus({ mood, feeling, pokes, progress, children }: Props)
   }
 
   return (
-    <div className="flex h-14 items-end px-1 sm:h-22">
-      <div className="pointer-events-none h-full shrink-0 [view-transition-name:genie]">
-        <Genie mood={mood} feeling={feeling} pokes={pokes} className="h-full" />
-      </div>
-      <div className="-mr-5 flex min-w-0 flex-1 animate-[rise_.35s_both] gap-2 overflow-x-auto p-1 pr-5 pb-2 [scrollbar-width:none] sm:mr-0 sm:pr-1 sm:pb-3">
-        {children}
-      </div>
+    <div className="pointer-events-none h-12 self-start px-1 [view-transition-name:genie] sm:h-16">
+      <Genie mood={mood} feeling={feeling} pokes={pokes} className="h-full" />
     </div>
   );
 }

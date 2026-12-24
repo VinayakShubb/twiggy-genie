@@ -25,11 +25,11 @@ Genie is a LangGraph flowchart that orders through our own `/mcp`, like any outs
 
 1. **Understand.** A model turns the message into a small form (dish, budget, spice, allergies). English, Hindi and Hinglish work.
 2. **Decide.** Code asks at most one question, and only when there is no safe default. Otherwise it acts.
-3. **Choose.** Code searches with every limit applied. The model picks a dish or searches again, at most once.
+3. **Choose.** Code searches with every limit applied. The model picks a dish, or searches again at most once, and says why it fits. If nobody in the city sells the dish, Genie says so and offers two or three others, and the user chooses.
 4. **Preview.** Code shows the total and delivery time.
 5. **Yes.** Only a message that is entirely a yes places the order. No model is involved in that step.
 
-The model never gets the tools that preview, place, cancel or empty anything, and it never writes a price or a delivery time. If a model is busy, the next one answers. If all of them are, simple rules take over and ordering still works.
+The model never gets the tools that preview, place, cancel or empty anything, and code drops any of its sentences that mention a price, a time, an allergy or an order status. If a model is busy, the next one answers. If all of them are, simple rules take over and ordering still works.
 
 `POST /api/chat` takes `{"thread_id": "any-id", "message": "..."}` and streams these events: `model`, `tool_call`, `tool_result`, `cart`, `options`, `preview`, `order`, `message`, `error`, `done`.
 

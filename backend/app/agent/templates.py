@@ -1,5 +1,6 @@
 """Sentences about money and orders. They are filled in by code, so a model can't change a number."""
 
+import re
 from typing import Any
 
 from app.schemas import OrderLine
@@ -45,6 +46,24 @@ def describe_dish(dish: dict[str, Any]) -> str:
     """One line about a dish in search results."""
     arrival = f", about {dish['eta_minutes']} min" if dish["eta_minutes"] else ""
     return f"{dish['name']} from {dish['restaurant_name']}, ₹{dish['price']}, rated {dish['rating']}{arrival}"
+
+
+def describe_allergens(dish: dict[str, Any]) -> str:
+    """The allergens the restaurant lists for a dish. Never let a model answer this."""
+    listed = ", ".join(allergen.replace("_", " ") for allergen in dish["allergens"]) or "no allergens"
+    return f"The restaurant lists {listed} in {dish['name']}."
+
+
+def build_blocked_note(search_text: str | None, filtered_note: str) -> str:
+    """Why the dish the user asked for is not offered. The reasons come from the search, never from a model."""
+    reasons = re.findall(r"\d+ (contain [a-z ]+|don't fit [a-z ]+)", filtered_note)
+    why = f"the ones near you {' or '.join(reasons)}" if reasons else "it isn't suitable for you"
+    return f"I've left out {search_text or 'that one'}, because {why}."
+
+
+def build_missing_note(dish_name: str, city: str) -> str:
+    """Be honest that nobody in the city sells a dish."""
+    return f"There's no {dish_name} on Twiggy in {city} yet."
 
 
 def build_options(dishes: list[dict[str, Any]]) -> str:
