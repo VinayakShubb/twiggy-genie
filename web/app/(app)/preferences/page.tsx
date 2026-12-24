@@ -1,11 +1,9 @@
 "use client";
 
-import { FluidBackground } from "@/components/FluidBackground";
 import { PreferencesForm } from "@/components/PreferencesForm";
-import { getFirstMood, MOODS } from "@/lib/moods";
 import { useSession } from "@/lib/session";
 
-/** The glass panels need something behind them, so this screen has the moving background too. */
+/** Diet, allergies, address and budget, and the way out. */
 export default function PreferencesPage() {
   const { session, logOut } = useSession();
   if (session.status !== "logged-in") return null;
@@ -13,7 +11,6 @@ export default function PreferencesPage() {
   const { user, profile } = session.me;
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-7">
-      <FluidBackground colors={MOODS[getFirstMood()].background} />
       <div>
         <h1 className="title">{profile ? "Food preferences" : `Welcome, ${user.name}`}</h1>
         {!profile && <p className="text-lg text-muted">Tell us what you eat, so we only suggest food that suits you.</p>}

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { CartSidebar } from "@/components/CartPanel";
 import { ChatGreeting } from "@/components/ChatGreeting";
 import { Conversation, getFeeling } from "@/components/Conversation";
-import { FluidBackground } from "@/components/FluidBackground";
+import { FluidBackground, READING_GLOW } from "@/components/FluidBackground";
 import { GenieBar } from "@/components/GenieBar";
 import { GenieStatus } from "@/components/GenieStatus";
 import { Icon } from "@/components/Icons";
@@ -15,8 +15,6 @@ import { getFirstMood, getSteps, MOODS } from "@/lib/moods";
 import { getPlace, goToPlace } from "@/lib/slides";
 
 const REPLIES = ["Make it two", "Something less spicy", "Where is my order?"];
-/** The background is dimmer behind the chat, where people read. */
-const CHAT_GLOW = 0.42;
 
 /**
  * The home screen is Genie. It opens on the moods. Tapping the message box slides them away and leaves a short hello
@@ -74,7 +72,7 @@ export default function HomePage() {
 
   return (
     <>
-      <FluidBackground colors={mood.background} strength={isChatOpen ? CHAT_GLOW : 1} />
+      <FluidBackground colors={mood.background} strength={isChatOpen ? READING_GLOW : 1} />
       <div
         className={
           isChatOpen

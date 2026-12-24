@@ -46,6 +46,9 @@ void main() {
   gl_FragColor = vec4(color, 1.0);
 }`;
 
+/** How strong the glow is where people read text right on top of it. */
+export const READING_GLOW = 0.42;
+
 type Painter = { gl: WebGLRenderingContext; program: WebGLProgram };
 
 type Props = { colors: Mood["background"]; /** From 0 to 1. Lower it where people read. */ strength?: number };

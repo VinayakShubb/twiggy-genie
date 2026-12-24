@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Unbounded } from "next/font/google";
+import { PageBackground } from "@/components/PageBackground";
 import { SessionProvider } from "@/lib/session";
 import "./globals.css";
 
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${unbounded.variable} ${hanken.variable}`}>
       <body>
+        <PageBackground />
         <SessionProvider>{children}</SessionProvider>
       </body>
     </html>
