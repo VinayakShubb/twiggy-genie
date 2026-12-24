@@ -5,7 +5,16 @@ import { useState } from "react";
 import { getFirstMood, MOODS } from "@/lib/moods";
 import { FluidBackground, READING_GLOW } from "./FluidBackground";
 
+/** Preferences are on glass panels, so the glow can be stronger there without getting in the way of the text. */
 const PANEL_GLOW = 0.6;
+/** Restaurants and menus are full of photos, names and prices, so the glow is only a hint there. */
+const HINT_GLOW = 0.17;
+
+function getGlow(pathname: string): number {
+  if (pathname === "/preferences") return PANEL_GLOW;
+  if (pathname.startsWith("/restaurants")) return HINT_GLOW;
+  return READING_GLOW;
+}
 
 /**
  * The moving background of every screen except home, which has its own because the colours follow the mood there.
@@ -15,6 +24,5 @@ export function PageBackground() {
   const pathname = usePathname();
   const [mood] = useState(() => MOODS[getFirstMood()]);
   if (pathname === "/") return null;
-  // Preferences are on glass panels, so the glow can be stronger there without getting in the way of the text.
-  return <FluidBackground colors={mood.background} strength={pathname === "/preferences" ? PANEL_GLOW : READING_GLOW} />;
+  return <FluidBackground colors={mood.background} strength={getGlow(pathname)} />;
 }
