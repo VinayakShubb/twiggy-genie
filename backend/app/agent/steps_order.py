@@ -74,6 +74,7 @@ async def preview(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
         "total": shown["total"],
         "needs_second_yes": shown["requires_second_confirmation"],
         "has_first_yes": False,
+        "warnings": shown["warnings"],
     }
     return {
         "notes": notes,

@@ -229,6 +229,21 @@ async def test_questions_use_exact_facts_and_change_nothing(
     assert (await say(token, "yes"))["order"]["status"] == "PLACED"
 
 
+async def test_genie_never_says_an_order_exists_before_the_yes(
+    create_token: CreateToken, say: Say, model_answers: dict, client: httpx.AsyncClient
+) -> None:
+    # A real chat went wrong here: the model said the food was being prepared.
+    token = await create_token()
+    await say(token, "masala dosa")
+    model_answers["understand"].append(fill_form(action="question"))
+    turn = await say(token, "so wont i get the order?")
+    assert "I haven't placed it" in turn["text"] and turn["text"].endswith("Shall I place it?")
+    assert await count_orders(client, token) == 0
+    await say(token, "yes")
+    model_answers["understand"].append(fill_form(action="question"))
+    assert (await say(token, "will i get it soon?"))["order"]["status"] == "PLACED"
+
+
 async def test_surprise_me_needs_no_question(create_token: CreateToken, say: Say) -> None:
     token = await create_token()
     assert (await say(token, "surprise me with dinner"))["preview"]["items"]

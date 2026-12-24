@@ -84,7 +84,7 @@ def test_a_message_can_only_make_the_profile_stricter() -> None:
     assert (relaxed.diet, relaxed.allergens) == ("veg", ["peanut"])
 
 
-@pytest.mark.parametrize("text", ["It costs 50", "₹20 only", "Your order is placed!", "All others are closed", None])
+@pytest.mark.parametrize("text", ["It costs 50", "₹20 only", "Your order is placed!", "All others are closed", "Your butter chicken is being prepared.", "It will be on its way soon.", "It arrives soon", None])
 def test_model_text_about_orders_or_money_is_not_shown(text: str | None) -> None:
     assert keep_checked_sentences(text, []) is None
 

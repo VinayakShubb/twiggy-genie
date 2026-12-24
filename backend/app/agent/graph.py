@@ -51,7 +51,7 @@ ARROWS = {
     "find": ["choose", "reply"],
     "choose": ["preview", "reply"],
     "add_shown_dish": ["preview", "reply"],
-    "answer_question": ["reply"],
+    "answer_question": ["track", "reply"],
     "change_cart": ["preview", "reply"],
     "swap": ["preview", "reply"],
     "preview": ["reply"],

@@ -17,6 +17,11 @@ from app.agent.wording import keep_checked_sentences
 from app.services.search_text import ALLERGEN_WORDS, get_words
 
 ASKS_FOR_NUMBERS = re.compile(r"\b(price|cost|costs|how much|kitna|rating|rated|how long|how fast)\b")
+# "Won't I get my order?" is about what has really happened, so the model never answers it.
+ASKS_ABOUT_ORDER = re.compile(
+    r"\b(my order|the order|get it|(?:will|won't|wont|do|don't|dont) i get|deliver\w*|arriv\w*|coming|reach\w*"
+    r"|open|closed|hours|timings?)\b"
+)
 
 ANSWER_TOOL = {
     "type": "function",
@@ -48,6 +53,12 @@ def build_facts(message: str, dishes: list[dict[str, Any]]) -> list[str]:
 
 async def answer_question(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     """Let the model answer in its own words, and add exact facts from the data when the question needs them."""
+    paused = state.get("paused_confirmation")
+    if ASKS_ABOUT_ORDER.search(state["message"].lower().replace("’", "'")):
+        if paused is None:
+            return {"next_step": "track"}
+        return ask_for_yes_again(["Not yet, because I haven't placed it. The restaurant gets it once you say yes."], paused)
+
     dishes = state.get("discussed_dishes", [])
     asked_about = find_dishes_in_question(state)
     facts = build_facts(state["message"], asked_about)
@@ -69,15 +80,20 @@ async def answer_question(state: ChatState, runtime: Runtime[ChatContext]) -> Ch
         words = None
         # Without a model the plain facts are still a useful answer.
         facts = facts or [f"{templates.describe_dish(dish)}." for dish in asked_about]
-    paused = state.get("paused_confirmation")
     # While an order waits, the only question may be "Shall I place it?", so a yes can't mean anything else.
     allowed_names = [state["message"], *(dish["name"] for dish in dishes)]
     answer = keep_checked_sentences(words, allowed_names, allow_questions=paused is None)
     notes = [note for note in [answer, *facts] if note] or ["I'm not sure about that one."]
     if paused is None:
         return {"notes": notes, "next_step": "reply"}
+    return ask_for_yes_again(notes, paused)
+
+
+def ask_for_yes_again(notes: list[str], paused: dict[str, Any]) -> ChatState:
+    """The cart has not changed, so the same preview can still be placed with a yes."""
+    question = f"The total is ₹{paused['total']}. Shall I place it?"
     return {
-        "notes": [*notes, f"Your order is still ready at ₹{paused['total']}. Shall I place it?"],
+        "notes": [*notes, *paused["warnings"], question],
         "stage": "waiting_for_order_yes",
         "confirmation": {**paused, "has_first_yes": False},
         "next_step": "reply",

@@ -12,7 +12,8 @@ HELP_TEXT = "I can find food, fill your cart, and track or cancel an order. What
 
 ONLY_CODE_MAY_SAY = re.compile(
     r"[\d₹%]|\b(rupees?|rs|hundred|thousand|minutes?|mins?|discounts?|coupons?"
-    r"|allerg\w*|\w+[- ]free|safe\w*|contains?|placed|ordered|cancelled|delivered|closed|shall i|should i)\b",
+    r"|allerg\w*|\w+[- ]free|safe\w*|contains?|placed|ordered|cancelled|confirmed|your order|being \w+|prepar(?:ed|ing)|on (?:its|the|your) way|deliver\w*|arriv\w*"
+    r"|closed|(?:is|are) open|shall i|should i)\b",
     re.IGNORECASE,
 )
 ALL_DISH_NAMES = [name.lower() for name in DISH_NAMES.split(", ")]

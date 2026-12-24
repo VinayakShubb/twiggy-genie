@@ -209,7 +209,7 @@ async def test_night_order_is_allowed_with_a_warning(
     token = await create_token()
     await add(client, token, "D0001")
     shown = (await preview(client, token)).json()
-    assert "outside its normal hours" in shown["confirm_prompt"]
+    assert "still taking orders now" in shown["confirm_prompt"]
     assert (await place(client, token, shown["confirmation_id"])).status_code == 201
 
 

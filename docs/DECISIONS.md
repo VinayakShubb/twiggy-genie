@@ -63,3 +63,4 @@
 | 2026-12-24 | The pick and its reason come from the same model call. | The free limits are small, so better replies should not cost another request. | A separate call that writes the reply. |
 | 2026-12-24 | A question such as "is it spicy?" keeps the waiting order, and Genie then asks for the yes again. Only "Shall I place it?" may be asked at that point. | Nothing in the cart changed, so a second preview was pointless. A yes still can't mean anything else. | Start a new preview after every question. |
 | 2026-12-24 | Questions about allergens are answered from the dataset. | A wrong guess could hurt someone. | Let the model answer. |
+| 2026-12-25 | Questions about the order itself, such as "will I get it?", are answered by code and never by the model. | In a real chat the model said the food was being prepared before anything was ordered. | Only add more words to the list of blocked words. |
