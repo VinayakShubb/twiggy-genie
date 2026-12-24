@@ -11,7 +11,8 @@ import { Icon } from "@/components/Icons";
 import { MoodButtons, MoodStage } from "@/components/MoodStage";
 import { changeWithMotion } from "@/lib/changeWithMotion";
 import { useChat } from "@/lib/chat";
-import { getFirstMood, getSteps, MOODS } from "@/lib/moods";
+import { useMood } from "@/lib/mood";
+import { getReadingBackground, getSteps } from "@/lib/moods";
 import { getPlace, goToPlace } from "@/lib/slides";
 
 const REPLIES = ["Make it two", "Something less spicy", "Where is my order?"];
@@ -23,11 +24,10 @@ const REPLIES = ["Make it two", "Something less spicy", "Where is my order?"];
  */
 export default function HomePage() {
   const { messages, progress, send, startOver } = useChat();
-  const [moodIndex, setMoodIndex] = useState(getFirstMood);
+  const { mood, moodIndex, setMoodIndex } = useMood();
   const [isChatOpen, setIsChatOpen] = useState(messages.length > 0);
   const [isTyping, setIsTyping] = useState(false);
   const slides = useRef<HTMLDivElement>(null);
-  const mood = MOODS[moodIndex];
   const hasMessages = messages.length > 0;
   const feeling = getFeeling(messages[messages.length - 1], isTyping);
 
@@ -72,7 +72,10 @@ export default function HomePage() {
 
   return (
     <>
-      <FluidBackground colors={mood.background} strength={isChatOpen ? READING_GLOW : 1} />
+      <FluidBackground
+        colors={isChatOpen ? getReadingBackground(mood) : mood.background}
+        strength={isChatOpen ? READING_GLOW : 1}
+      />
       <div
         className={
           isChatOpen

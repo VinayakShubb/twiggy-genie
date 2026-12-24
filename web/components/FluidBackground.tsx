@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Mood } from "@/lib/moods";
+import type { Background } from "@/lib/moods";
 import { moveTowards, useAnimation } from "@/lib/useAnimation";
 
 /** The picture is soft, so it is drawn at a quarter of the size and stretched. That keeps phones cool. */
@@ -51,7 +51,7 @@ export const READING_GLOW = 0.42;
 
 type Painter = { gl: WebGLRenderingContext; program: WebGLProgram };
 
-type Props = { colors: Mood["background"]; /** From 0 to 1. Lower it where people read. */ strength?: number };
+type Props = { colors: Background; /** From 0 to 1. Lower it where people read. */ strength?: number };
 
 /** Glowing shapes that flow in from the edges of the screen. Without WebGL the page keeps its plain violet glow. */
 export function FluidBackground({ colors, strength = 1 }: Props) {

@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { getFirstMood, MOODS } from "@/lib/moods";
+import { useMood } from "@/lib/mood";
+import { getReadingBackground } from "@/lib/moods";
 import { FluidBackground, READING_GLOW } from "./FluidBackground";
 
 /** Preferences are on glass panels, so the glow can be stronger there without getting in the way of the text. */
@@ -17,12 +17,13 @@ function getGlow(pathname: string): number {
 }
 
 /**
- * The moving background of every screen except home, which has its own because the colours follow the mood there.
+ * The moving background of every screen except home, which has its own with more colours. This one glows in
+ * the colour of the Genie the user picked.
  * It stays in place while the user goes from page to page, so the movement never starts over.
  */
 export function PageBackground() {
   const pathname = usePathname();
-  const [mood] = useState(() => MOODS[getFirstMood()]);
+  const { mood } = useMood();
   if (pathname === "/") return null;
-  return <FluidBackground colors={mood.background} strength={getGlow(pathname)} />;
+  return <FluidBackground colors={getReadingBackground(mood)} strength={getGlow(pathname)} />;
 }
