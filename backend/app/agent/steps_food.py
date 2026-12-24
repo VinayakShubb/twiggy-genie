@@ -80,6 +80,10 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
 async def decide(state: ChatState) -> ChatState:
     """Ask one question or act. The rules are in decide.py."""
     intent = Intent.model_validate(state["intent"])
+    paused = state.get("paused_action")
+    if intent.action == "clear_cart" and paused and paused["kind"] == "switch_restaurant":
+        # Genie had just asked to empty the cart for a new dish, so this is a yes. Asking again would lose the dish.
+        return {"pending_action": paused, "next_step": "run_action", "asked_question": False}
     if next_step := NEXT_STEP_FOR_ACTION.get(intent.action):
         return {"next_step": next_step, "asked_question": False}
     if intent.action == "reorder_usual":

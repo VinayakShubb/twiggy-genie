@@ -20,6 +20,7 @@ async def listen(state: ChatState) -> ChatState:
     answer = read_yes_or_no(state["message"])
     updates: ChatState = {"notes": [], "search_result": None, "intent": None, "next_step": "understand"}
     updates["paused_confirmation"] = state.get("confirmation") if stage == "waiting_for_order_yes" else None
+    updates["paused_action"] = state.get("pending_action") if stage == "waiting_for_action_yes" else None
     if stage == "waiting_for_order_yes" and answer == "yes":
         return {**updates, "next_step": "place"}
     if stage == "waiting_for_action_yes" and answer == "yes":
@@ -191,7 +192,8 @@ async def run_action(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
     )
     if not result["ok"]:
         return {**finished, **build_refusal([], result["error"], runtime)}
-    return {**finished, "suggested_dish_id": action["dish_id"], "next_step": "preview"}
+    note = "Done, I've started a fresh cart for you."
+    return {**finished, "notes": [note], "suggested_dish_id": action["dish_id"], "next_step": "preview"}
 
 
 async def reply(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:

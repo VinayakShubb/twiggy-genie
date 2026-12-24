@@ -68,6 +68,8 @@ class ChatState(TypedDict, total=False):
     # The preview that was waiting when this message came. A question about the food doesn't cancel it.
     paused_confirmation: dict[str, Any] | None
     pending_action: dict[str, Any] | None
+    # The action that was waiting when this message came, so "empty it yourself" can still agree to it.
+    paused_action: dict[str, Any] | None
     stated_allergens: list[str]
     stated_diet: str | None
     last_shown_dishes: list[dict[str, Any]]

@@ -45,6 +45,7 @@ ARROWS = {
         "preview",
         "track",
         "ask_before_action",
+        "run_action",
         "answer_question",
         "reply",
     ],

@@ -57,7 +57,8 @@ async def answer_question(state: ChatState, runtime: Runtime[ChatContext]) -> Ch
     if ASKS_ABOUT_ORDER.search(state["message"].lower().replace("’", "'")):
         if paused is None:
             return {"next_step": "track"}
-        return ask_for_yes_again(["Not yet, because I haven't placed it. The restaurant gets it once you say yes."], paused)
+        note = "Not yet, because I haven't placed it. The restaurant gets it once you say yes."
+        return ask_for_yes_again([note, *paused["warnings"]], paused)
 
     dishes = state.get("discussed_dishes", [])
     asked_about = find_dishes_in_question(state)
@@ -93,7 +94,7 @@ def ask_for_yes_again(notes: list[str], paused: dict[str, Any]) -> ChatState:
     """The cart has not changed, so the same preview can still be placed with a yes."""
     question = f"The total is ₹{paused['total']}. Shall I place it?"
     return {
-        "notes": [*notes, *paused["warnings"], question],
+        "notes": [*notes, question],
         "stage": "waiting_for_order_yes",
         "confirmation": {**paused, "has_first_yes": False},
         "next_step": "reply",

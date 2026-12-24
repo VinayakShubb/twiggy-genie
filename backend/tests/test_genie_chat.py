@@ -285,6 +285,19 @@ async def test_other_restaurant_needs_a_yes_to_empty_the_cart(
     assert "Rasmalai" in agreed["preview"]["items"][0]["name"]
 
 
+async def test_empty_it_yourself_agrees_to_the_new_cart(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient, model_answers: dict
+) -> None:
+    # A real chat went wrong here: Genie asked again and forgot the dish.
+    token = await create_token()
+    await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=build_auth_header(token))
+    await say(token, "rasmalai")
+    model_answers["understand"].append(fill_form(action="clear_cart"))
+    turn = await say(token, "emty the cart yourself")
+    assert [item["name"].startswith("Rasmalai") for item in turn["preview"]["items"]] == [True]
+    assert await count_orders(client, token) == 0
+
+
 async def test_cancel_and_track(create_token: CreateToken, say: Say) -> None:
     token = await create_token()
     await say(token, "masala dosa")
