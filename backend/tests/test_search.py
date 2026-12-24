@@ -59,6 +59,13 @@ async def test_t5_missing_restaurant_is_not_swapped(client: httpx.AsyncClient, c
 
 
 @pytest.mark.anyio
+async def test_restaurant_number_can_be_left_out(client: httpx.AsyncClient, create_token: CreateToken) -> None:
+    result = await search(client, await create_token("nonveg"), query="medu vada from Chaat Hub")
+    assert {restaurant["name"] for restaurant in result["restaurants"]} == {"Chaat Hub 1"}
+    assert all(dish["name"].startswith("Medu Vada") for dish in result["restaurants"][0]["matching_dishes"])
+
+
+@pytest.mark.anyio
 async def test_t6_chinese_with_soy_allergy_offers_other_food(
     client: httpx.AsyncClient, create_token: CreateToken
 ) -> None:

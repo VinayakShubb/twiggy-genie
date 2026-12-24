@@ -66,13 +66,20 @@ async def load_city_dishes(session: AsyncSession, city: str, profile: Profile) -
 def find_named_restaurants(words: set[str], restaurants: list[Restaurant]) -> tuple[set[str], set[str]]:
     """Return the ids of restaurants asked for by name, and the words left over.
 
-    Every word must match, number included, so "Spice House 7" never becomes "Dosa Junction 7".
+    A number must match if there is one, so "Spice House 7" never becomes "Dosa Junction 7".
     One word is not enough: "Biryani Express 31" sells desserts, so "biryani" must not find it.
     """
     for restaurant in restaurants:
         name_words = get_words(restaurant.name)
         if name_words <= words:
             return {restaurant.id}, words - name_words
+    if not any(word.isdigit() for word in words):
+        # People often leave the number out, as in "medu vada from Chaat Hub".
+        for restaurant in restaurants:
+            name_words = {word for word in get_words(restaurant.name) if not word.isdigit()}
+            if len(name_words) >= 2 and name_words <= words:
+                same_name = {other.id for other in restaurants if name_words <= get_words(other.name)}
+                return same_name, words - name_words
     if len(words) >= 2:
         partly_named = {restaurant.id for restaurant in restaurants if words <= get_words(restaurant.name)}
         if partly_named:

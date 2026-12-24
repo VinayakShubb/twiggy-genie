@@ -154,6 +154,10 @@ async def test_missing_restaurant_is_not_swapped(create_token: CreateToken, say:
     turn = await say(token, "order from Spice House 7, whatever they recommend")
     assert "couldn't find Spice House 7" in turn["text"]
     assert "preview" not in turn
+    # A model once dropped the number. Then another Spice House must not be offered as if it were this one.
+    model_answers["understand"].append(fill_form(action="find_food", restaurant_name="Spice House"))
+    turn = await say(token, "order from Spice House 7, whatever they recommend")
+    assert "couldn't find Spice House 7" in turn["text"]
 
 
 async def test_allergy_from_the_chat_is_enforced_by_code(

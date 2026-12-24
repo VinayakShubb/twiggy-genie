@@ -64,6 +64,14 @@ def find_stated_diet(message: str) -> str | None:
     return DIET_WORDS[match.group(1)] if match else None
 
 
+def restore_restaurant_number(name: str | None, message: str) -> str | None:
+    """Put back the number a model dropped, or "Spice House 7" would find "Spice House 64"."""
+    if not name:
+        return name
+    match = re.search(rf"\b{re.escape(name.strip())}\s+\d+\b", message, re.IGNORECASE)
+    return match.group() if match else name
+
+
 def correct_intent(intent: Intent, message: str) -> Intent:
     """Fix the mistakes models make most: a missed budget, time limit or "show me", and an invented diet."""
     rules = parse_without_model(message)
@@ -84,6 +92,7 @@ def correct_intent(intent: Intent, message: str) -> Intent:
             "quantity": rules.quantity if intent.quantity is None else intent.quantity,
             "stated_diet": diet,
             "search_text": search_text,
+            "restaurant_name": restore_restaurant_number(intent.restaurant_name, message),
             "surprise_me": surprise_me,
         }
     )
