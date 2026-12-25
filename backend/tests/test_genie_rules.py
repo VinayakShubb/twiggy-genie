@@ -125,6 +125,9 @@ def test_model_mistakes_are_corrected() -> None:
     assert correct_intent(one_dish, "veg biryani").search_text == "biryani veg"
     assert correct_intent(one_dish, "I'm vegetarian, get me biryani").stated_diet == "veg"
     assert correct_intent(missed, "show me desserts").just_browsing is True
+    hindi_budget = Intent(action="find_food", search_text="sweet", max_total=200)
+    assert correct_intent(hindi_budget, "Mujhe kuch meetha khana hai, 200 rupay ke andar.").quantity is None
+    assert correct_intent(hindi_budget, "2 rasmalai, 200 rupay ke andar").quantity == 2
     assert parse_without_model("what do you have").quantity is None
 
 

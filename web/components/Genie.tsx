@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef } from "react";
 import { FACES, type Face, type Feeling } from "@/lib/genieFace";
 import { MOODS, type Mood } from "@/lib/moods";
+import { getLoudness } from "@/lib/sound";
 import { moveTowards, useAnimation } from "@/lib/useAnimation";
 
 const CENTER = 150;
@@ -12,13 +13,13 @@ const BLINK_EVERY_SECONDS = 3.7;
 const BLINK_SECONDS = 0.13;
 const FACE_PARTS = Object.keys(FACES.calm) as (keyof Face)[];
 
-type Props = { mood: Mood; feeling: Feeling; /** Change this number to make Genie wobble. */ pokes?: number; className?: string };
+type Props = { mood: Mood; feeling: Feeling; /** Change this number to make Genie wobble. */ pokes?: number; /** The mouth moves with the sound. */ isTalking?: boolean; className?: string };
 
 /**
  * Genie. The body is a picture that depends on the mood, and the face is drawn by code so that it is always moving.
  * React draws it once. After that each frame changes the drawing directly, because 60 React updates a second would be slow.
  */
-export function Genie({ mood, feeling, pokes = 0, className }: Props) {
+export function Genie({ mood, feeling, pokes = 0, isTalking = false, className }: Props) {
   const id = useId();
   const drawing = useRef<SVGSVGElement>(null);
   const pointer = useRef({ x: 0, y: 0 });
@@ -59,6 +60,7 @@ export function Genie({ mood, feeling, pokes = 0, className }: Props) {
     const now = shown.current;
     const target = FACES[feeling];
     for (const part of FACE_PARTS) now.face[part] = moveTowards(now.face[part], target[part], 9, step);
+    if (isTalking) now.face.mouthOpen = moveTowards(now.face.mouthOpen, getLoudness(), 22, step);
     now.bodies = now.bodies.map((shown, index) => moveTowards(shown, Number(MOODS[index].name === mood.name), 45, step));
     now.place.y = moveTowards(now.place.y, mood.face.y, 10, step);
     now.place.scale = moveTowards(now.place.scale, mood.face.scale, 10, step);

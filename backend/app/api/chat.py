@@ -36,9 +36,9 @@ async def chat(
 ) -> StreamingResponse:
     """Send a message to Genie.
 
-    Events: model, tool_call, tool_result, cart, options, preview, order, message, error, done.
+    Events: model, tool_call, tool_result, cart, options, preview, order, message, speech, error, done.
     """
-    events = start_turn(request.app.state.genie, user.id, credentials.credentials, body.thread_id, body.message)
+    events = start_turn(request.app.state.genie, user.id, credentials.credentials, body.thread_id, body.message, body.voice)
     # X-Accel-Buffering stops proxies from holding events back until the end.
     # "no-transform" stops the website from compressing the answer, which would hold events back until the end.
     headers = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}

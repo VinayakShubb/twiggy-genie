@@ -45,6 +45,22 @@ def fill_form(**fields: Any) -> dict[str, Any]:
     return {"name": "Intent", "args": fields}
 
 
+def read_turn(stream: str) -> dict[str, Any]:
+    """Collect the events of one answer by name."""
+    turn: dict[str, Any] = {"tools": [], "text": ""}
+    for block in stream.strip().split("\n\n"):
+        name, details = block.split("\n", 1)
+        name, details = name.removeprefix("event: "), json.loads(details.removeprefix("data: "))
+        if name == "tool_call":
+            turn["tools"].append((details["name"], details["arguments"]))
+        elif name == "message":
+            turn["text"] += details["text"]
+        else:
+            turn[name] = details
+    assert "error" not in turn, turn
+    return turn
+
+
 @pytest.fixture
 def say(client: httpx.AsyncClient) -> Say:
     """Send a message and collect the events by name."""
@@ -53,18 +69,7 @@ def say(client: httpx.AsyncClient) -> Say:
         body = {"thread_id": thread_id, "message": message}
         response = await client.post("/api/chat", json=body, headers=build_auth_header(token))
         assert response.status_code == 200, response.text
-        turn: dict[str, Any] = {"tools": [], "text": ""}
-        for block in response.text.strip().split("\n\n"):
-            name, details = block.split("\n", 1)
-            name, details = name.removeprefix("event: "), json.loads(details.removeprefix("data: "))
-            if name == "tool_call":
-                turn["tools"].append((details["name"], details["arguments"]))
-            elif name == "message":
-                turn["text"] += details["text"]
-            else:
-                turn[name] = details
-        assert "error" not in turn, turn
-        return turn
+        return read_turn(response.text)
 
     return send
 

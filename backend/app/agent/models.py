@@ -70,9 +70,13 @@ async def ask_models[Answer](
     read_answer: Callable[[AIMessage], Answer],
     emit: EmitEvent,
     must_use: str | None = None,
+    first: str = "",
 ) -> Answer:
-    """Ask each model in turn until one gives an answer that read_answer accepts."""
-    for name, model in get_models().items():
+    """Ask each model in turn until one gives an answer that read_answer accepts.
+
+    Models whose name starts with `first` go to the front, for a step they are better at.
+    """
+    for name, model in sorted(get_models().items(), key=lambda item: not item[0].startswith(first)):
         if resting_until.get(name, 0) > time.monotonic():
             continue
         started = time.monotonic()

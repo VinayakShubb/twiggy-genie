@@ -10,11 +10,13 @@ import { GenieBar } from "@/components/GenieBar";
 import { GenieStatus } from "@/components/GenieStatus";
 import { Icon } from "@/components/Icons";
 import { MoodButtons, MoodStage } from "@/components/MoodStage";
+import { VoicePanel } from "@/components/VoicePanel";
 import { changeWithMotion } from "@/lib/changeWithMotion";
 import { useChat } from "@/lib/chat";
 import { useMood } from "@/lib/mood";
 import { getReadingBackground, getSteps } from "@/lib/moods";
 import { getPlace, goToPlace } from "@/lib/slides";
+import { useVoiceAgent } from "@/lib/voiceAgent";
 
 /**
  * The home screen is Genie. It opens on the moods. Tapping the message box slides them away and leaves a short hello
@@ -22,10 +24,12 @@ import { getPlace, goToPlace } from "@/lib/slides";
  * The message box is the same one all along, so it keeps its focus.
  */
 export default function HomePage() {
-  const { messages, progress, send, sendSpoken, startOver } = useChat();
+  const { messages, progress, send, startOver } = useChat();
   const { mood, moodIndex, setMoodIndex } = useMood();
   const [isChatOpen, setIsChatOpen] = useState(messages.length > 0);
   const [isTyping, setIsTyping] = useState(false);
+  const voice = useVoiceAgent();
+  const isTalking = voice.phase !== "off";
   const slides = useRef<HTMLDivElement>(null);
   const hasMessages = messages.length > 0;
   const feeling = getFeeling(messages[messages.length - 1], isTyping);
@@ -43,23 +47,28 @@ export default function HomePage() {
     });
   }
 
+  function startTalking() {
+    voice.open();
+    openChat();
+  }
+
   function closeChat() {
+    voice.close();
     changeWithMotion(() => {
       setIsChatOpen(false);
       window.scrollTo(0, 0);
     });
   }
 
-  function sendMessage(text: string, isSpoken = false) {
-    const sendIt = isSpoken ? sendSpoken : send;
+  function sendMessage(text: string) {
     if (hasMessages && isChatOpen) {
-      sendIt(text);
+      send(text);
       return;
     }
     // The first message moves Genie from the middle to the bottom.
     changeWithMotion(() => {
       setIsChatOpen(true);
-      sendIt(text);
+      send(text);
     });
   }
 
@@ -96,19 +105,19 @@ export default function HomePage() {
                 )}
               </div>
               {hasMessages ? (
-                <ChatScroll newest={`${messages.length} ${progress}`}>
+                <ChatScroll newest={`${messages.length} ${progress} ${isTalking}`}>
                   <Conversation />
                   {/* Genie stands after the last message and scrolls with it, so it never covers a button. */}
-                  <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />
+                  {!isTalking && <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />}
                 </ChatScroll>
               ) : (
-                <ChatGreeting mood={mood} feeling={feeling} />
+                !isTalking && <ChatGreeting mood={mood} feeling={feeling} />
               )}
             </>
           ) : (
             <MoodStage slides={slides} moodIndex={moodIndex} onMoodChange={setMoodIndex} onShow={showMood} />
           )}
-          <div className={`flex flex-col gap-2 ${isChatOpen ? "mx-auto w-full max-w-3xl" : "page max-w-3xl"}`}>
+          <div className={`flex flex-col gap-2 ${isChatOpen ? "mx-auto w-full max-w-3xl" : "page max-w-3xl"} ${isTalking && !hasMessages ? "flex-1" : ""}`}>
             {!isChatOpen && (
               // The key replays the entrance when the ideas change.
               <div key={mood.name} className="flex animate-[rise_.45s_both] flex-wrap justify-center gap-2 pb-1">
@@ -119,12 +128,24 @@ export default function HomePage() {
                 ))}
               </div>
             )}
-            <GenieBar
-              placeholder={hasMessages ? "Reply to Genie" : "Tell Genie what you want"}
-              onSend={sendMessage}
-              onOpen={openChat}
-              onTyping={setIsTyping}
-            />
+            {isTalking ? (
+              <VoicePanel voice={voice} mood={mood} feeling={feeling} progress={progress} isAlone={!hasMessages} />
+            ) : (
+              <>
+                {voice.problem && (
+                  <p role="alert" className="px-4 text-center text-sm">
+                    {voice.problem}
+                  </p>
+                )}
+                <GenieBar
+                  placeholder={hasMessages ? "Reply to Genie" : "Tell Genie what you want"}
+                  onSend={sendMessage}
+                  onTalk={startTalking}
+                  onOpen={openChat}
+                  onTyping={setIsTyping}
+                />
+              </>
+            )}
           </div>
           {!isChatOpen && <MoodButtons slides={slides} moodIndex={moodIndex} onShow={showMood} />}
         </section>

@@ -180,3 +180,8 @@
 .receipt-line {
   border-top: 2px dashed rgb(38 38 43 / 0.28);
 }
+
+/* A spoken conversation needs the room on a phone, and its own End button leads back to the tabs. */
+.app-shell:has(.voice-panel) .phone-tabs {
+  display: none;
+}

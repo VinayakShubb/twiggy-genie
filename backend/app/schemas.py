@@ -394,11 +394,19 @@ class ProfileToolResult(ToolResult):
     profile: ProfileResponse | None = None
 
 
+class VoiceTurn(BaseModel):
+    """Sent with every message while the voice agent is open. Genie then also answers aloud."""
+
+    last_language: Literal["en", "hi"] = "en"
+    heard_reply: bool = Field(default=True, description="False if the user cut off Genie's last answer")
+
+
 class ChatRequest(BaseModel):
     """A message for Genie. The page makes up a thread id for each new chat."""
 
     thread_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     message: str = Field(min_length=1, max_length=500)
+    voice: VoiceTurn | None = None
 
 
 class VoiceResponse(BaseModel):

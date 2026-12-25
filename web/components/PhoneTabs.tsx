@@ -26,7 +26,7 @@ export function PhoneTabs() {
   const isBrowsing = pathname.startsWith("/restaurants");
 
   return (
-    <div className="pointer-events-none sticky bottom-0 z-20 px-3 pb-2.5 md:hidden">
+    <div className="phone-tabs pointer-events-none sticky bottom-0 z-20 px-3 pb-2.5 md:hidden">
       {isBrowsing && itemCount > 0 && (
         <Link
           href="/cart"

@@ -67,6 +67,8 @@ class ChatState(TypedDict, total=False):
 
     # The current turn. Reset by the listen step.
     message: str
+    # False if the user interrupted Genie's spoken answer. They may then not have heard the total.
+    heard_reply: bool
     next_step: str
     intent: dict[str, Any] | None
     search_result: dict[str, Any] | None

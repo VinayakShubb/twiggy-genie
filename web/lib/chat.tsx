@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import { getErrorMessage, sendRequest } from "./api";
 import { useCart } from "./cart";
 import { readEvents, type StreamEvent } from "./sse";
-import { speak, stopSpeaking } from "./voice";
+import type { Speech } from "./sound";
 import type { Cart, DishSummary, Order, Preview } from "./types";
 
 /** One bubble in the chat, with the cards that belong to it. */
@@ -21,14 +21,20 @@ export type ChatMessage = {
 
 type Cards = Pick<ChatMessage, "dishes" | "preview" | "order">;
 
+/** What the server needs to know to answer aloud, see VoiceTurn in schemas.py. */
+type VoiceTurn = { last_language: Speech["language"]; heard_reply: boolean };
+type TakeOver = (text: string, shownAs?: string) => void;
+
 type Chat = {
   messages: ChatMessage[];
   /** What Genie is doing right now, or null when it is waiting for the user. */
   progress: string | null;
   /** Send a message. `shownAs` is what the bubble says when a button sends something shorter. */
   send: (text: string, shownAs?: string) => Promise<void>;
-  /** Send what the user said, and read the answer aloud. */
-  sendSpoken: (text: string) => Promise<void>;
+  /** Send a message from the voice agent. The spoken answer comes before the promise ends. */
+  sendSpoken: (text: string, shownAs: string | undefined, voice: VoiceTurn, onSpeech: (speech: Speech) => void) => Promise<void>;
+  /** While the voice agent is open, it gets every tapped button, so that those answers are spoken too. */
+  setTakeOver: (takeOver: TakeOver | null) => void;
   /** Forget this conversation. */
   startOver: () => void;
 };
@@ -67,7 +73,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [threadId, setThreadId] = useState(() => crypto.randomUUID());
   // A ref changes at once, so a double tap can't send twice.
   const isSending = useRef(false);
-  const isSpoken = useRef(false);
+  const takeOver = useRef<TakeOver | null>(null);
 
   const addMessage = useCallback((message: Omit<ChatMessage, "id">) => {
     setMessages((earlier) => [...earlier, { ...message, id: earlier.length }]);
@@ -83,8 +89,6 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (name === "order") cards.order = details as Order;
       if (name === "message") {
         let { text } = details as { text: string };
-        // The full sentence is read out, with the total, because a listener may not look at the card.
-        if (isSpoken.current) speak(text);
         if (cards.dishes) text = removeListedDishes(text);
         if (cards.preview) text = removeOrderDetails(text, cards.preview);
         addMessage({ from: "genie", text, ...cards });
@@ -94,17 +98,19 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [addMessage, showCart],
   );
 
-  const send = useCallback(
-    async (text: string, shownAs = text) => {
+  const sendNow = useCallback(
+    async (text: string, shownAs = text, voice?: VoiceTurn, onSpeech?: (speech: Speech) => void) => {
       if (isSending.current) return;
       isSending.current = true;
-      stopSpeaking();
       addMessage({ from: "user", text: shownAs });
       setProgress("Thinking");
       try {
-        const response = await sendRequest("/api/chat", "POST", { thread_id: threadId, message: text });
+        const response = await sendRequest("/api/chat", "POST", { thread_id: threadId, message: text, voice });
         const cards: Cards = {};
-        for await (const event of readEvents(response)) handleEvent(event, cards);
+        for await (const event of readEvents(response)) {
+          handleEvent(event, cards);
+          if (event.name === "speech") onSpeech?.(event.details as Speech);
+        }
         // Placing an order empties the cart on the server.
         if (cards.order) await reload();
       } catch (error) {
@@ -117,26 +123,28 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [addMessage, handleEvent, reload, threadId],
   );
 
-  const sendSpoken = useCallback(
-    async (text: string) => {
-      isSpoken.current = true;
-      await send(text);
-      isSpoken.current = false;
+  const send = useCallback(
+    async (text: string, shownAs?: string) => {
+      if (takeOver.current) takeOver.current(text, shownAs);
+      else await sendNow(text, shownAs);
     },
-    [send],
+    [sendNow],
   );
+
+  const setTakeOver = useCallback((next: TakeOver | null) => {
+    takeOver.current = next;
+  }, []);
 
   const startOver = useCallback(() => {
     // An answer that is still arriving belongs to the old conversation.
     if (isSending.current) return;
-    stopSpeaking();
     setMessages([]);
     setThreadId(crypto.randomUUID());
   }, []);
 
   const value = useMemo(
-    () => ({ messages, progress, send, sendSpoken, startOver }),
-    [messages, progress, send, sendSpoken, startOver],
+    () => ({ messages, progress, send, sendSpoken: sendNow, setTakeOver, startOver }),
+    [messages, progress, send, sendNow, setTakeOver, startOver],
   );
   return <ChatContext value={value}>{children}</ChatContext>;
 }

@@ -9,8 +9,11 @@ from uuid import UUID
 from langgraph.graph.state import CompiledStateGraph
 
 from app.agent.mcp_client import build_tool_caller
+from app.agent.spoken import build_spoken_reply, find_language
 from app.agent.state import ChatContext
 from app.errors import TwiggyError
+from app.schemas import VoiceTurn
+from app.services.speech import make_speech
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +27,9 @@ running_turns: set[asyncio.Task[None]] = set()
 FAILURE_TEXT = "Sorry, something went wrong on my side. Please check your cart and orders, then try again."
 
 
-def start_turn(graph: CompiledStateGraph, user_id: UUID, token: str, thread_id: str, message: str) -> AsyncIterator[Event]:
+def start_turn(
+    graph: CompiledStateGraph, user_id: UUID, token: str, thread_id: str, message: str, voice: VoiceTurn | None = None
+) -> AsyncIterator[Event]:
     """Begin a turn and return its events. The turn finishes even if the user closes the page."""
     # The user id is part of the key, so nobody can open another person's chat by guessing its id.
     chat_key = f"{user_id}:{thread_id}"
@@ -33,17 +38,38 @@ def start_turn(graph: CompiledStateGraph, user_id: UUID, token: str, thread_id: 
     busy_chats.add(chat_key)
 
     events: asyncio.Queue[Event | None] = asyncio.Queue()
+    # This turn's events by name. The spoken answer needs the cards.
+    sent: dict[str, dict[str, Any]] = {}
+    speaking: list[asyncio.Task[None]] = []
 
     def emit(name: str, details: dict[str, Any]) -> None:
-        """Send one event to the page."""
+        """Send one event to the page. The voice starts with the answer, and doesn't wait for the chat to be saved."""
         events.put_nowait((name, details))
+        sent[name] = details
+        if name == "message" and voice:
+            speaking.append(asyncio.create_task(speak(voice)))
+
+    async def speak(voice: VoiceTurn) -> None:
+        """Send the spoken answer. Without sound, the page reads the words itself."""
+        text = sent["message"]["text"]
+        language = find_language(message, voice.last_language)
+        words, spoken_language, sound = text, "en", {}
+        try:
+            words, spoken_language = await build_spoken_reply(sent, text, language, emit)
+            sound = await make_speech(words, spoken_language) or {}
+        except Exception:
+            # The order may already be placed, so a voice problem must not look like a failed turn.
+            logger.exception("The spoken answer failed.")
+        emit("speech", {"text": words, "spoken_language": spoken_language, "language": language, **sound})
 
     async def run() -> None:
         """Walk through the graph once."""
         try:
             context = ChatContext(call_tool=build_tool_caller(token, emit), emit=emit)
             settings = {"configurable": {"thread_id": chat_key}}
-            await graph.ainvoke({"message": message}, settings, context=context, durability="exit")
+            question = {"message": message, "heard_reply": voice is None or voice.heard_reply}
+            await graph.ainvoke(question, settings, context=context, durability="exit")
+            await asyncio.gather(*speaking)
         except Exception:
             # The page is already receiving events, so the error is logged here and explained in the chat.
             logger.exception("A chat turn failed.")

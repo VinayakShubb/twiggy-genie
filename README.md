@@ -16,7 +16,7 @@ In progress. Working so far:
 - MCP server at `/mcp` with 12 tools
 - Genie, the chat agent, at `POST /api/chat`
 - The web app: a home screen where Genie takes the order, plus login, food preferences, restaurants, menus, cart, order tracking and past orders
-- Voice: tap the microphone, speak, and Genie reads its answer aloud
+- Voice: tap the microphone once and talk with Genie in English, Hindi or Hinglish. It answers aloud, shows the cards, and listens again
 
 Still to come: evals.
 
@@ -32,7 +32,7 @@ Genie is a LangGraph flowchart that orders through our own `/mcp`, like any outs
 
 The model never gets the tools that preview, place, cancel or empty anything, and code drops any of its sentences that mention a price, a time, an allergy or an order status. If a model is busy, the next one answers. If all of them are, simple rules take over and ordering still works.
 
-**Voice.** `POST /api/voice` takes a recording and returns the words, using Whisper on Groq. The words then go through the same chat, so voice follows every rule above. Recordings are sent to Groq and Twiggy doesn't save them. The browser reads the answer aloud.
+**Voice.** One tap starts a conversation: Genie listens, answers aloud, and listens again. `POST /api/voice` turns each recording into words with Whisper on Groq. The words go through the same `/api/chat`, so voice follows every rule above. Totals and order news are spoken from sentences written in code, in English and Hindi. A yes counts only if the whole answer was heard, or if the button with the total was tapped. The voice is Google Cloud Text-to-Speech, then Gemini, then the browser. Recordings go to Groq and spoken answers to Google. Twiggy doesn't save either.
 
 **Keys.** `GROQ_API_KEY_1` to `_3` and `GOOGLE_API_KEY_1` to `_2` are tried in order, for each model from best to weakest. One key is enough, and the names also work without a number.
 

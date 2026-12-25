@@ -4,6 +4,7 @@ The text then goes through the same chat as typed words, so voice can't skip any
 """
 
 import logging
+from itertools import product
 
 from groq import AsyncGroq, GroqError
 
@@ -15,6 +16,8 @@ logger = logging.getLogger(__name__)
 # About one minute of speech. Vercel and Render accept this size easily.
 MAX_AUDIO_BYTES = 1_000_000
 VOICE_TIMEOUT_SECONDS = 20
+# A little less exact with Hindi, but it has its own daily limit.
+BACKUP_MODEL = "whisper-large-v3-turbo"
 # Whisper invents these for silence. Groq's own silence score is always 0, so it can't be used.
 INVENTED_FOR_SILENCE = {"thank you", "thanks for watching", "you", "bye"}
 FILE_ENDINGS = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg", "audio/wav": "wav", "audio/mpeg": "mp3"}
@@ -23,7 +26,7 @@ SPELLING_HINT = "Food order in India: masala dosa, pav bhaji, medu vada, rasmala
 
 
 async def transcribe(audio: bytes, content_type: str) -> str:
-    """Return what was said, in English letters. Each Groq key is tried until one works."""
+    """Return what was said, in English letters. Each Groq key is tried, first with the better model."""
     ending = FILE_ENDINGS.get(content_type.partition(";")[0].strip().lower())
     if ending is None:
         raise TwiggyError("AUDIO_NOT_SUPPORTED", "This browser's recording format isn't supported. Please type instead.")
@@ -31,11 +34,12 @@ async def transcribe(audio: bytes, content_type: str) -> str:
         raise TwiggyError("AUDIO_SIZE", "That recording was empty or too long. Please try a shorter one.")
 
     settings = get_settings()
-    for number, key in enumerate(settings.groq_api_keys, start=1):
+    models = dict.fromkeys([settings.groq_model_voice, BACKUP_MODEL])
+    for model, (number, key) in product(models, enumerate(settings.groq_api_keys, start=1)):
         try:
             async with AsyncGroq(api_key=key, max_retries=0, timeout=VOICE_TIMEOUT_SECONDS) as groq:
                 result = await groq.audio.transcriptions.create(
-                    model=settings.groq_model_voice,
+                    model=model,
                     file=(f"speech.{ending}", audio),
                     # Hindi and Hinglish then also come back in English letters, which the rest of Genie expects.
                     language="en",
@@ -43,7 +47,7 @@ async def transcribe(audio: bytes, content_type: str) -> str:
                     temperature=0,
                 )
         except GroqError as error:
-            logger.warning("Voice failed with Groq key %s: %s", number, type(error).__name__)
+            logger.warning("Hearing failed with %s and Groq key %s: %s", model, number, type(error).__name__)
             continue
         return check_words(result.text.replace("’", "'"))
     raise TwiggyError("VOICE_BUSY", "Voice is busy right now. Please type your message.", 503)

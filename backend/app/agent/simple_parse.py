@@ -136,18 +136,19 @@ def correct_intent(intent: Intent, message: str) -> Intent:
         search_text = search_text or changes[0].dish
     # The steps for one removal or one new number read these fields.
     only = changes[0] if len(changes) == 1 and changes[0].do in {"remove", "set"} else None
+    max_total = intent.max_total or rules.max_total
+    amounts = (intent.quantity, only.quantity if only else None, rules.quantity)
+    # In "200 rupay ke andar" the number is the budget. Read as 200 portions, every dish would be too expensive.
+    quantity = next((amount for amount in amounts if amount is not None and amount != max_total), None)
     return intent.model_copy(
         update={
             "action": "add" if is_adding else intent.action,
             "changes": changes,
             "refers_to_item": intent.refers_to_item or (only.dish if only else None),
             "just_browsing": intent.just_browsing or wants_ideas,
-            "max_total": intent.max_total or rules.max_total,
+            "max_total": max_total,
             "max_eta_minutes": intent.max_eta_minutes or rules.max_eta_minutes,
-            "quantity": next(
-                (amount for amount in (intent.quantity, only.quantity if only else None) if amount is not None),
-                rules.quantity,
-            ),
+            "quantity": quantity,
             "stated_diet": diet,
             "search_text": search_text,
             "restaurant_name": restore_restaurant_number(intent.restaurant_name, message),
