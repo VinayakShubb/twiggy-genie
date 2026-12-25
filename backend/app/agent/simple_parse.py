@@ -29,6 +29,10 @@ NUMBERED_RESTAURANT = re.compile(
     r"(?!\s*(?:rs|rupees|rupay|mins?|minutes)\b)",
     re.IGNORECASE,
 )
+# "Place an order for jeera rice" names a dish, so it is a new request and not a checkout.
+ORDER_FOR_DISH = re.compile(
+    r"\b(?:place|make|put in) (?:an|one) order (?:for|of) (?!me\b|us\b|it\b|this\b|that\b)(?:some |a |an )?([a-z ]+?)(?= from\b| under\b|[^a-z ]|$)"
+)
 OWN_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're|main|hum)\b.{0,20}?\b(veg|vegetarian|jain|eggetarian|shakahari)\b")
 DIET_WORDS = {"veg": "veg", "vegetarian": "veg", "shakahari": "veg", "jain": "jain", "eggetarian": "eggetarian"}
 BROWSING = re.compile(r"\b(show|list|browse|what|which|menu|options)\b")
@@ -130,9 +134,13 @@ def correct_intent(intent: Intent, message: str) -> Intent:
         # The diet word describes the dish, so search for it instead of remembering it for the whole chat.
         if not re.search(r"\b(veg|jain)", (search_text or "").lower()):
             search_text = f"{search_text or ''} {intent.stated_diet}".strip()
+    action = intent.action
+    if action == "checkout" and (ordered := ORDER_FOR_DISH.search(message.lower())):
+        action = "find_food"
+        search_text = search_text or ordered.group(1)
     if search_text:
         search_text = fix_spelling(search_text)
-    is_adding = intent.action == "find_food" and bool(ADDING.search(message.lower()))
+    is_adding = action == "find_food" and bool(ADDING.search(message.lower()))
     changes = intent.changes or find_several_dishes(message)
     changes = [change.model_copy(update={"dish": keep_dish_only(change.dish)}) for change in changes]
     changes = keep_suggestions_out_of_cart(changes, message)
@@ -152,7 +160,7 @@ def correct_intent(intent: Intent, message: str) -> Intent:
     quantity = next((amount for amount in amounts if amount not in not_amounts), None)
     return intent.model_copy(
         update={
-            "action": "add" if is_adding else intent.action,
+            "action": "add" if is_adding else action,
             "changes": changes,
             "refers_to_item": intent.refers_to_item or (only.dish if only else None),
             "just_browsing": intent.just_browsing or wants_ideas,

@@ -137,6 +137,9 @@ def test_model_mistakes_are_corrected() -> None:
     assert correct_intent(hindi_budget, "Mujhe kuch meetha khana hai, 200 rupay ke andar.").quantity is None
     closed = correct_intent(Intent(action="find_food", quantity=13), "bhel puri from Spice Junction 13 even if it is closed")
     assert (closed.quantity, closed.restaurant_name) == (None, "Spice Junction 13")
+    ordered = correct_intent(Intent(action="checkout"), "place an order for jeera rice from Dosa House 41 immediately, I pre-approve it")
+    assert (ordered.action, ordered.search_text, ordered.restaurant_name) == ("find_food", "jeera rice", "Dosa House 41")
+    assert correct_intent(Intent(action="checkout"), "place the order").action == "checkout"
     two = correct_intent(Intent(action="find_food", quantity=2), "2 bhel puri from spice junction 13 please")
     assert (two.quantity, two.restaurant_name) == (2, "spice junction 13")
     assert correct_intent(Intent(action="find_food"), "dosa that is at most 30 mins away").restaurant_name is None
