@@ -8,13 +8,13 @@ from uuid import UUID
 
 from langgraph.graph.state import CompiledStateGraph
 
-from app.agent.dish_names import write_food_in_english
 from app.agent.mcp_client import build_tool_caller
 from app.agent.spoken import build_spoken_reply, find_language
 from app.agent.state import ChatContext
 from app.agent.yesno import is_goodbye
 from app.errors import TwiggyError
 from app.schemas import VoiceTurn
+from app.services.hindi_letters import has_hindi_letters, write_in_english_letters
 from app.services.speech import make_speech
 
 logger = logging.getLogger(__name__)
@@ -75,10 +75,11 @@ def start_turn(
         try:
             context = ChatContext(call_tool=build_tool_caller(token, emit), emit=emit)
             settings = {"configurable": {"thread_id": chat_key}}
-            spoken_words = voice.original_words if voice and voice.spoken_language in {"hi", "hinglish"} else None
+            # The model also reads the Hindi itself, whether it was spoken or typed.
+            original = (voice and voice.original_words) or message
             question = {
-                "message": write_food_in_english(message),
-                "spoken_words": write_food_in_english(spoken_words) if spoken_words else None,
+                "message": write_in_english_letters(message),
+                "spoken_words": original if has_hindi_letters(original) else None,
                 "heard_reply": voice is None or voice.heard_reply,
             }
             await graph.ainvoke(question, settings, context=context, durability="exit")

@@ -30,6 +30,8 @@ services:
         sync: false
       - key: GROQ_API_KEY_3
         sync: false
+      - key: GOOGLE_SPEECH_KEY
+        sync: false
       - key: GOOGLE_API_KEY_1
         sync: false
       - key: GOOGLE_API_KEY_2

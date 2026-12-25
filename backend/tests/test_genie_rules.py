@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage
 
 from app.agent import models
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question
-from app.agent.dish_names import DISH_NAMES, find_wanted_dish_names, fix_spelling, write_food_in_english
+from app.agent.dish_names import DISH_NAMES, find_wanted_dish_names, fix_spelling
 from app.agent import templates
 from app.agent.simple_parse import (
     correct_intent,
@@ -23,6 +23,7 @@ from app.agent.special_requests import list_limits
 from app.agent.state import CartChange, Intent
 from app.agent.wording import keep_checked_sentences
 from app.agent.yesno import choose_words_to_read, is_goodbye, is_order_command, read_yes_or_no
+from app.services.hindi_letters import write_in_english_letters
 from app.services.search_text import split_query, understand_words
 from app.models import Profile
 from app.services.guardrails import make_stricter_profile
@@ -340,7 +341,7 @@ OFFERED = [
     ],
 )
 def test_a_named_dish_from_the_list_is_taken(message: str, expected: tuple[str, int | None] | None) -> None:
-    pick = find_named_pick(write_food_in_english(message), OFFERED)
+    pick = find_named_pick(write_in_english_letters(message), OFFERED)
     assert (pick and (pick.refers_to_item, pick.quantity)) == expected
 
 
@@ -373,7 +374,7 @@ def test_a_clear_command_among_other_words(message: str, expected: bool) -> None
 
 @pytest.mark.parametrize("message", ["I said pav bhaji, not mysore masala dosa", "मैंने पाव भाजी बोला मैसूर मसाला डोसा नहीं", "swap the masala dosa for pav bhaji"])
 def test_a_correction_brings_the_dish_that_was_meant(message: str) -> None:
-    fixed = correct_intent(Intent(action="swap", refers_to_item="masala dosa"), write_food_in_english(message))
+    fixed = correct_intent(Intent(action="swap", refers_to_item="masala dosa"), write_in_english_letters(message))
     assert fixed.search_text == "pav bhaji"
 
 
@@ -383,3 +384,32 @@ def test_a_correction_brings_the_dish_that_was_meant(message: str) -> None:
 )
 def test_do_means_two_only_before_a_dish(message: str, expected: int | None) -> None:
     assert parse_without_model(message).quantity == expected
+
+
+@pytest.mark.parametrize(
+    ("hindi", "english"),
+    [
+        ("मुझे कुछ तीखा खाना है ₹200 के अंदर", "mujhe kuch spicy khana hai ₹200 ke andar"),
+        ("मेरा ऑर्डर कब तक पहुंचेगा", "mera order kab tak pahunchega"),
+        ("दो मसाला डोसा मंगवा दो", "2 masala dosa mangwa do"),
+        ("भाई मुझे एक स्पाइसी बिरयानी ऑर्डर करनी है अंडर 300", "bhai mujhe ek spicy biryani order karni hai under 300"),
+        ("आलू पराठा दो प्लेट", "aloo paratha 2 plate"),
+        ("एक गुलाब जामुन दो", "ek gulab jamun do"),
+        ("नहीं इसे हटा दो", "nahi ise hata do"),
+        ("कितना टाइम लगेगा", "kitna time lagega"),
+    ],
+)
+def test_hindi_is_written_in_english_letters(hindi: str, english: str) -> None:
+    assert write_in_english_letters(hindi) == english
+
+
+@pytest.mark.parametrize(
+    ("hindi", "expected"),
+    [
+        ("हां जी कर दो ऑर्डर", "yes"), ("हां जी प्लीज कर दो", "yes"), ("ठीक है मंगवा दो", "yes"), ("हां ऑर्डर कर दो", "yes"),
+        ("नहीं रहने दो", "no"), ("अभी मत करो", "no"), ("हां लेकिन दो कर दो", None), ("हां दो ऑर्डर", None), ("हां दो कर दो", None),
+        ("ऑर्डर मत करो पहले टोटल बताओ", None),
+    ],
+)  # fmt: skip
+def test_a_yes_means_the_same_in_both_kinds_of_letters(hindi: str, expected: str | None) -> None:
+    assert read_yes_or_no(hindi) == read_yes_or_no(write_in_english_letters(hindi)) == expected

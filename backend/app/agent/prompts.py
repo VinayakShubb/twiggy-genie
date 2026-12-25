@@ -79,9 +79,9 @@ def describe_time() -> str:
 
 
 def describe_spoken_words(state: ChatState) -> str:
-    """What a voice user said in Hindi letters. The version in English letters may be misheard."""
+    """The same message in Hindi letters. The version in English letters is less exact."""
     spoken = state.get("spoken_words")
-    return f"\n(Spoken. In their own language, which is more exact: {json.dumps(spoken, ensure_ascii=False)})" if spoken else ""
+    return f"\n(In Hindi, which is more exact: {json.dumps(spoken, ensure_ascii=False)})" if spoken else ""
 
 
 def describe_conversation(state: ChatState) -> str:

@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     groq_api_key_1: str = ""
     groq_api_key_2: str = ""
     groq_api_key_3: str = ""
+    # The whole key file of a Google service account that may only use Speech-to-Text.
+    google_speech_key: str = ""
     groq_model_voice: str = "whisper-large-v3"
     groq_model_primary: str = "openai/gpt-oss-120b"
     groq_model_secondary: str = "qwen/qwen3.8-27b"

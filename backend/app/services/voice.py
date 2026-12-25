@@ -1,4 +1,4 @@
-"""Turns a short recording into text with Groq's Whisper model.
+"""Turns a short recording into text. Google's Chirp comes first, and Whisper on Groq is the backup.
 
 The text then goes through the same chat as typed words, so voice can't skip any rule or any yes.
 """
@@ -14,6 +14,8 @@ from groq import AsyncGroq, GroqError, RateLimitError
 
 from app.config import get_settings
 from app.errors import TwiggyError
+from app.services.google_hearing import GoogleHearingError, ask_chirp
+from app.services.hindi_letters import has_hindi_letters, write_in_english_letters
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +39,8 @@ SpokenLanguage = Literal["en", "hi", "hinglish"]
 SOUNDS_LIKE_HINDI = {"urdu", "punjabi", "marathi", "nepali"}
 # "Haan" or "pav bhaji" is too short to tell a language from.
 SHORT_SPEECH_WORDS = 2
+# Letters after the Latin ones, such as Urdu, Tamil or Bengali.
+OTHER_LETTERS = re.compile(r"[\u0590-\u1cff]")
 
 
 @dataclass
@@ -51,13 +55,35 @@ class Heard:
 
 
 async def transcribe(audio: bytes, content_type: str) -> Heard:
-    """Return what was said and in which language. Each Groq key is tried, first with the better model."""
+    """Return what was said and in which language."""
     ending = FILE_ENDINGS.get(content_type.partition(";")[0].strip().lower())
     if ending is None:
         raise TwiggyError("AUDIO_NOT_SUPPORTED", "This browser's recording format isn't supported. Please type instead.")
     if not audio or len(audio) > MAX_AUDIO_BYTES:
         raise TwiggyError("AUDIO_SIZE", "That recording was empty or too long. Please try a shorter one.")
 
+    if get_settings().google_speech_key:
+        try:
+            return await hear_with_google(audio)
+        except GoogleHearingError as error:
+            logger.warning("Hearing failed with Google, so Groq is next: %s", error)
+    return await hear_with_groq(audio, ending)
+
+
+async def hear_with_google(audio: bytes) -> Heard:
+    """Chirp writes Hindi in Hindi letters. The rest of Genie gets it in English letters, and the original too."""
+    words, language = await ask_chirp(audio, ["auto"])
+    if OTHER_LETTERS.search(words) and not has_hindi_letters(words):
+        # Hindi taken for a language with other letters, such as Urdu.
+        words, language = await ask_chirp(audio, ["hi-IN"])
+    text = check_words(write_in_english_letters(words).replace("₹", "Rs "))
+    if has_hindi_letters(words):
+        return Heard(text, name_language("hindi", words), words)
+    return Heard(text, "hinglish" if language.lower().startswith("hi") else name_language("english", words))
+
+
+async def hear_with_groq(audio: bytes, ending: str) -> Heard:
+    """Try each Groq key, first with the better model."""
     settings = get_settings()
     models = dict.fromkeys([settings.groq_model_voice, BACKUP_MODEL])
     for model, (number, key) in product(models, enumerate(settings.groq_api_keys, start=1)):

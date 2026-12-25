@@ -26,6 +26,7 @@ from app.agent.steps_order import build_refusal
 from app.agent.wording import HELP_TEXT, keep_checked_sentences
 from app.agent.yesno import is_order_command
 from app.services.guardrails import DIETS_BY_STRICTNESS
+from app.services.hindi_letters import write_in_english_letters
 from app.services.search_text import find_price_range
 
 MAX_OPTIONS_FOR_MODEL = 8
@@ -84,7 +85,7 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
 
     shown = state.get("last_shown_dishes") or state.get("offered_dishes", [])
     spoken = state.get("spoken_words") or ""
-    if named_pick := find_named_pick(state["message"], shown) or find_named_pick(spoken, shown):
+    if named_pick := find_named_pick(state["message"], shown) or find_named_pick(write_in_english_letters(spoken), shown):
         return {"intent": named_pick.model_dump(), "unanswered_intent": None, "last_shown_dishes": shown, "next_step": "decide"}
 
     if ASKS_ABOUT_CART.search(state["message"].lower()):

@@ -16,6 +16,12 @@ KEYS = {"groq_api_key": "", "groq_api_key_1": "g1", "groq_api_key_2": "g2", "gro
         "google_api_key": "", "google_api_key_1": "a1", "google_api_key_2": "a2"}  # fmt: skip
 
 
+@pytest.fixture(autouse=True)
+def no_google(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test may call Google. The tests about Google switch it on with a fake."""
+    monkeypatch.setattr(get_settings(), "google_speech_key", "")
+
+
 @pytest.fixture
 def three_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     """Pretend that all the numbered keys are filled in."""
@@ -118,3 +124,34 @@ async def test_hindi_is_never_shown_in_urdu_letters(retry_works: bool) -> None:
     groq = SimpleNamespace(audio=SimpleNamespace(transcriptions=SimpleNamespace(create=create)))
     heard = await voice.hear_language(groq, "whisper", ("speech.webm", b"sound"))
     assert heard == ("hi", "हाँ कर दो" if retry_works else None)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("words", "code", "text", "language", "original"),
+    [
+        ("हां जी कर दो ऑर्डर", "hi", "haan ji kar do order", "hi", "हां जी कर दो ऑर्डर"),
+        ("actually mujhe kuch light chahie", "hi-Latn", "actually mujhe kuch light chahie", "hinglish", None),
+        ("show me pav bhaji", "en", "show me pav bhaji", "en", None),
+    ],
+)
+async def test_google_hears_first(
+    monkeypatch: pytest.MonkeyPatch, words: str, code: str, text: str, language: str, original: str | None
+) -> None:
+    async def ask_chirp(audio: bytes, languages: list[str]) -> tuple[str, str]:
+        return words, code
+
+    monkeypatch.setattr(get_settings(), "google_speech_key", "key")
+    monkeypatch.setattr(voice, "ask_chirp", ask_chirp)
+    assert await voice.transcribe(b"sound", "audio/webm") == voice.Heard(text, language, original)
+
+
+@pytest.mark.anyio
+async def test_groq_takes_over_when_google_fails(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def hear_with_groq(audio: bytes, ending: str) -> voice.Heard:
+        return voice.Heard("two dosas")
+
+    # A broken key must not stop the voice either.
+    monkeypatch.setattr(get_settings(), "google_speech_key", "{broken")
+    monkeypatch.setattr(voice, "hear_with_groq", hear_with_groq)
+    assert (await voice.transcribe(b"sound", "audio/webm")).text == "two dosas"
