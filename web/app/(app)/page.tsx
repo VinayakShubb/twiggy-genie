@@ -21,7 +21,7 @@ import { getPlace, goToPlace } from "@/lib/slides";
  * The message box is the same one all along, so it keeps its focus.
  */
 export default function HomePage() {
-  const { messages, progress, send, startOver } = useChat();
+  const { messages, progress, send, sendSpoken, startOver } = useChat();
   const { mood, moodIndex, setMoodIndex } = useMood();
   const [isChatOpen, setIsChatOpen] = useState(messages.length > 0);
   const [isTyping, setIsTyping] = useState(false);
@@ -49,15 +49,16 @@ export default function HomePage() {
     });
   }
 
-  function sendMessage(text: string) {
+  function sendMessage(text: string, isSpoken = false) {
+    const sendIt = isSpoken ? sendSpoken : send;
     if (hasMessages && isChatOpen) {
-      send(text);
+      sendIt(text);
       return;
     }
     // The first message moves Genie from the middle to the bottom.
     changeWithMotion(() => {
       setIsChatOpen(true);
-      send(text);
+      sendIt(text);
     });
   }
 

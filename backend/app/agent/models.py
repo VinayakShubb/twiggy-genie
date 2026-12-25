@@ -32,24 +32,25 @@ class AllModelsFailedError(Exception):
 
 @lru_cache
 def get_models() -> dict[str, BaseChatModel]:
-    """Every model we have a key for, best first.
+    """Every model with every key, best first. The names look like "model#1", where 1 is the number of the key.
 
+    A better model with another key comes before a weaker model.
     max_retries is low because waiting for a busy model is slower than asking the next one.
     """
     settings = get_settings()
     if settings.llm_provider == "ollama":
         return {settings.ollama_model: ChatOllama(model=settings.ollama_model, base_url=settings.ollama_base_url, temperature=0)}
     models: dict[str, BaseChatModel] = {}
-    if settings.groq_api_key:
-        for name in (settings.groq_model_primary, settings.groq_model_secondary):
-            models[name] = ChatGroq(
-                model=name, api_key=settings.groq_api_key, temperature=0, max_retries=0, timeout=MODEL_TIMEOUT_SECONDS
+    for name in (settings.groq_model_primary, settings.groq_model_secondary):
+        for number, key in enumerate(settings.groq_api_keys, start=1):
+            models[f"{name}#{number}"] = ChatGroq(
+                model=name, api_key=key, temperature=0, max_retries=0, timeout=MODEL_TIMEOUT_SECONDS
             )
-    if settings.google_api_key:
-        for name in (settings.gemini_model_lite, settings.gemini_model_flash):
-            models[name] = ChatGoogleGenerativeAI(
+    for name in (settings.gemini_model_lite, settings.gemini_model_flash):
+        for number, key in enumerate(settings.google_api_keys, start=1):
+            models[f"{name}#{number}"] = ChatGoogleGenerativeAI(
                 model=name,
-                google_api_key=settings.google_api_key,
+                google_api_key=key,
                 temperature=0,
                 max_retries=1,
                 timeout=MODEL_TIMEOUT_SECONDS,
@@ -58,8 +59,8 @@ def get_models() -> dict[str, BaseChatModel]:
 
 
 def is_busy_error(error: Exception) -> bool:
-    """Whether the model is over its limit (429), overloaded (503) or too slow (504)."""
-    return bool(re.search(r"\b(429|503|504)\b", str(error))) or "timeout" in type(error).__name__.lower()
+    """Whether the model is over its limit (429), overloaded (503), too slow (504) or its key is refused (401, 403)."""
+    return bool(re.search(r"\b(401|403|429|503|504)\b", str(error))) or "timeout" in type(error).__name__.lower()
 
 
 async def ask_models[Answer](
@@ -88,7 +89,7 @@ async def ask_models[Answer](
             "model",
             {
                 "step": step,
-                "name": name,
+                "name": name.partition("#")[0],
                 "input_tokens": usage.get("input_tokens", 0),
                 "output_tokens": usage.get("output_tokens", 0),
                 "milliseconds": round((time.monotonic() - started) * 1000),

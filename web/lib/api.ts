@@ -30,13 +30,15 @@ export function forgetToken(): void {
 
 /** Send a request and return the raw response. The chat needs it raw, because its answer arrives in pieces. */
 export async function sendRequest(path: string, method = "GET", body?: unknown): Promise<Response> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  // A recording is sent as it is, and everything else as JSON.
+  const isRecording = body instanceof Blob;
+  const headers: Record<string, string> = { "Content-Type": isRecording ? body.type : "application/json" };
   const token = readToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response: Response;
   try {
-    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    response = await fetch(path, { method, headers, body: isRecording ? body : JSON.stringify(body) });
   } catch {
     throw new ApiError(0, "OFFLINE", "We can't reach Twiggy right now. Check your connection and try again.");
   }
@@ -48,6 +50,11 @@ export async function sendRequest(path: string, method = "GET", body?: unknown):
 export async function callApi<Answer>(path: string, method = "GET", body?: unknown): Promise<Answer> {
   const response = await sendRequest(path, method, body);
   return response.json();
+}
+
+/** Send a recording and return what was said. */
+export async function sendAudio(audio: Blob): Promise<string> {
+  return (await callApi<{ text: string }>("/api/voice", "POST", audio)).text;
 }
 
 /** Turn a failed response into an ApiError. A sleeping server answers with a web page instead of JSON. */

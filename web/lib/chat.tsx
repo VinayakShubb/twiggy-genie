@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useRef, useState } fro
 import { getErrorMessage, sendRequest } from "./api";
 import { useCart } from "./cart";
 import { readEvents, type StreamEvent } from "./sse";
+import { speak, stopSpeaking } from "./voice";
 import type { Cart, DishSummary, Order, Preview } from "./types";
 
 /** One bubble in the chat, with the cards that belong to it. */
@@ -26,6 +27,8 @@ type Chat = {
   progress: string | null;
   /** Send a message. `shownAs` is what the bubble says when a button sends something shorter. */
   send: (text: string, shownAs?: string) => Promise<void>;
+  /** Send what the user said, and read the answer aloud. */
+  sendSpoken: (text: string) => Promise<void>;
   /** Forget this conversation. */
   startOver: () => void;
 };
@@ -64,6 +67,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const [threadId, setThreadId] = useState(() => crypto.randomUUID());
   // A ref changes at once, so a double tap can't send twice.
   const isSending = useRef(false);
+  const isSpoken = useRef(false);
 
   const addMessage = useCallback((message: Omit<ChatMessage, "id">) => {
     setMessages((earlier) => [...earlier, { ...message, id: earlier.length }]);
@@ -79,6 +83,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       if (name === "order") cards.order = details as Order;
       if (name === "message") {
         let { text } = details as { text: string };
+        // The full sentence is read out, with the total, because a listener may not look at the card.
+        if (isSpoken.current) speak(text);
         if (cards.dishes) text = removeListedDishes(text);
         if (cards.preview) text = removeOrderDetails(text, cards.preview);
         addMessage({ from: "genie", text, ...cards });
@@ -92,6 +98,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     async (text: string, shownAs = text) => {
       if (isSending.current) return;
       isSending.current = true;
+      stopSpeaking();
       addMessage({ from: "user", text: shownAs });
       setProgress("Thinking");
       try {
@@ -110,16 +117,26 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
     [addMessage, handleEvent, reload, threadId],
   );
 
+  const sendSpoken = useCallback(
+    async (text: string) => {
+      isSpoken.current = true;
+      await send(text);
+      isSpoken.current = false;
+    },
+    [send],
+  );
+
   const startOver = useCallback(() => {
     // An answer that is still arriving belongs to the old conversation.
     if (isSending.current) return;
+    stopSpeaking();
     setMessages([]);
     setThreadId(crypto.randomUUID());
   }, []);
 
   const value = useMemo(
-    () => ({ messages, progress, send, startOver }),
-    [messages, progress, send, startOver],
+    () => ({ messages, progress, send, sendSpoken, startOver }),
+    [messages, progress, send, sendSpoken, startOver],
   );
   return <ChatContext value={value}>{children}</ChatContext>;
 }

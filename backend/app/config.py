@@ -23,6 +23,11 @@ def split_by_comma(text: str) -> list[str]:
     return [part.strip() for part in text.split(",") if part.strip()]
 
 
+def keep_filled(keys: list[str]) -> list[str]:
+    """Drop empty and repeated keys, and keep the order."""
+    return list(dict.fromkeys(key.strip() for key in keys if key.strip()))
+
+
 class Settings(BaseSettings):
     """One typed place for every setting, so a missing one fails at startup and not mid-order."""
 
@@ -54,10 +59,17 @@ class Settings(BaseSettings):
 
     # "chain" tries the online models in order. "ollama" uses a model on your own computer.
     llm_provider: Literal["chain", "ollama"] = "chain"
+    # The keys are tried in order. A setting without a number also works, and empty ones are skipped.
     groq_api_key: str = ""
+    groq_api_key_1: str = ""
+    groq_api_key_2: str = ""
+    groq_api_key_3: str = ""
+    groq_model_voice: str = "whisper-large-v3-turbo"
     groq_model_primary: str = "openai/gpt-oss-120b"
     groq_model_secondary: str = "qwen/qwen3.8-27b"
     google_api_key: str = ""
+    google_api_key_1: str = ""
+    google_api_key_2: str = ""
     gemini_model_lite: str = "gemini-3.5-flash-lite"
     gemini_model_flash: str = "gemini-3.8-flash"
     ollama_base_url: str = "http://localhost:11434"
@@ -74,6 +86,16 @@ class Settings(BaseSettings):
     def migration_database_url(self) -> str:
         """Direct link, used by migrations, which need a normal unpooled connection."""
         return use_psycopg_driver(self.database_url_direct)
+
+    @property
+    def groq_api_keys(self) -> list[str]:
+        """Every Groq key we have, first choice first. Chat and voice share them."""
+        return keep_filled([self.groq_api_key, self.groq_api_key_1, self.groq_api_key_2, self.groq_api_key_3])
+
+    @property
+    def google_api_keys(self) -> list[str]:
+        """Every Gemini key we have, first choice first."""
+        return keep_filled([self.google_api_key, self.google_api_key_1, self.google_api_key_2])
 
     @property
     def allowed_origin_list(self) -> list[str]:

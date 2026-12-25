@@ -1,0 +1,25 @@
+"""The voice route. It only turns speech into text, and never orders anything."""
+
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Request
+
+from app.auth import get_current_user
+from app.errors import TwiggyError
+from app.models import User
+from app.schemas import VoiceResponse
+from app.services.voice import MAX_AUDIO_BYTES, transcribe
+
+router = APIRouter(prefix="/api/voice", tags=["voice"])
+
+
+@router.post("")
+async def voice(request: Request, user: Annotated[User, Depends(get_current_user)]) -> VoiceResponse:
+    """Send a recording as the request body and get back what was said. The recording is not saved."""
+    audio = b""
+    async for piece in request.stream():
+        audio += piece
+        # Stop reading early, so a huge upload can't fill the memory.
+        if len(audio) > MAX_AUDIO_BYTES:
+            raise TwiggyError("AUDIO_SIZE", "That recording was too long. Please try a shorter one.", 413)
+    return VoiceResponse(text=await transcribe(audio, request.headers.get("content-type", "")))

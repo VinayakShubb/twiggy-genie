@@ -399,3 +399,9 @@ class ChatRequest(BaseModel):
 
     thread_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     message: str = Field(min_length=1, max_length=500)
+
+
+class VoiceResponse(BaseModel):
+    """What the user said."""
+
+    text: str

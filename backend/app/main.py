@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.agent.graph import build_graph, open_chat_memory
-from app.api import auth, cart, catalog, chat, eval, health, orders, profile
+from app.api import auth, cart, catalog, chat, eval, health, orders, profile, voice
 from app.config import get_settings
 from app.db import engine
 from app.errors import register_error_handlers
@@ -35,7 +35,7 @@ app.add_middleware(
 )
 register_error_handlers(app)
 
-for api_module in (health, auth, profile, eval, catalog, cart, orders, chat):
+for api_module in (health, auth, profile, eval, catalog, cart, orders, chat, voice):
     app.include_router(api_module.router)
 
 # This goes last. It catches every path the routes above don't, and answers at exactly /mcp.

@@ -1,0 +1,88 @@
+"""Checks the keys and the voice rules without calling any AI."""
+
+from types import SimpleNamespace
+
+import httpx
+import pytest
+from groq import GroqError
+
+from app.agent import models
+from app.config import get_settings
+from app.errors import TwiggyError
+from app.services import voice
+from tests.conftest import CreateToken
+
+KEYS = {"groq_api_key": "", "groq_api_key_1": "g1", "groq_api_key_2": "g2", "groq_api_key_3": "g3",
+        "google_api_key": "", "google_api_key_1": "a1", "google_api_key_2": "a2"}  # fmt: skip
+
+
+@pytest.fixture
+def three_keys(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Pretend that all the numbered keys are filled in."""
+    for name, value in KEYS.items():
+        monkeypatch.setattr(get_settings(), name, value)
+
+
+def test_every_key_is_a_fallback_and_better_models_come_first(three_keys: None) -> None:
+    models.get_models.cache_clear()
+    try:
+        names = list(models.get_models())
+    finally:
+        models.get_models.cache_clear()
+    settings = get_settings()
+    assert names == [
+        *(f"{settings.groq_model_primary}#{number}" for number in (1, 2, 3)),
+        *(f"{settings.groq_model_secondary}#{number}" for number in (1, 2, 3)),
+        *(f"{settings.gemini_model_lite}#{number}" for number in (1, 2)),
+        *(f"{settings.gemini_model_flash}#{number}" for number in (1, 2)),
+    ]
+
+
+def test_a_key_without_a_number_still_works(three_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "groq_api_key", "old")
+    monkeypatch.setattr(get_settings(), "groq_api_key_2", "")
+    assert get_settings().groq_api_keys == ["old", "g1", "g3"]
+
+
+@pytest.mark.anyio
+async def test_voice_moves_on_to_the_next_key(three_keys: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    tried = []
+
+    class FakeGroq:
+        def __init__(self, api_key: str, **_: object) -> None:
+            self.key = api_key
+            self.audio = SimpleNamespace(transcriptions=self)
+
+        async def __aenter__(self) -> "FakeGroq":
+            return self
+
+        async def __aexit__(self, *_: object) -> None:
+            return None
+
+        async def create(self, **_: object) -> SimpleNamespace:
+            tried.append(self.key)
+            if self.key != "g2":
+                raise GroqError("busy")
+            return SimpleNamespace(text=" two dosas")
+
+    monkeypatch.setattr(voice, "AsyncGroq", FakeGroq)
+    assert await voice.transcribe(b"sound", "audio/webm;codecs=opus") == "two dosas"
+    assert tried == ["g1", "g2"]
+
+
+@pytest.mark.parametrize("invented", ["Altyazı M.K.", " Thank you.", " .", ""])
+def test_words_invented_for_silence_are_refused(invented: str) -> None:
+    # The first three are what Whisper really wrote for a silent recording.
+    with pytest.raises(TwiggyError):
+        voice.check_words(invented)
+
+
+@pytest.mark.anyio
+async def test_voice_needs_a_login_and_a_short_recording(client: httpx.AsyncClient, create_token: CreateToken) -> None:
+    sound = {"Content-Type": "audio/webm"}
+    assert (await client.post("/api/voice", content=b"x", headers=sound)).status_code == 401
+    headers = {**sound, "Authorization": f"Bearer {await create_token()}"}
+    too_long = await client.post("/api/voice", content=b"x" * 1_000_001, headers=headers)
+    assert too_long.status_code == 413
+    wrong_type = await client.post("/api/voice", content=b"x", headers={**headers, "Content-Type": "text/plain"})
+    assert wrong_type.json()["error"]["code"] == "AUDIO_NOT_SUPPORTED"

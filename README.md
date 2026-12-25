@@ -16,6 +16,7 @@ In progress. Working so far:
 - MCP server at `/mcp` with 12 tools
 - Genie, the chat agent, at `POST /api/chat`
 - The web app: a home screen where Genie takes the order, plus login, food preferences, restaurants, menus, cart, order tracking and past orders
+- Voice: tap the microphone, speak, and Genie reads its answer aloud
 
 Still to come: evals.
 
@@ -30,6 +31,10 @@ Genie is a LangGraph flowchart that orders through our own `/mcp`, like any outs
 5. **Yes.** Only a message that is entirely a yes places the order. No model is involved in that step.
 
 The model never gets the tools that preview, place, cancel or empty anything, and code drops any of its sentences that mention a price, a time, an allergy or an order status. If a model is busy, the next one answers. If all of them are, simple rules take over and ordering still works.
+
+**Voice.** `POST /api/voice` takes a recording and returns the words, using Whisper on Groq. The words then go through the same chat, so voice follows every rule above. Recordings are sent to Groq and Twiggy doesn't save them. The browser reads the answer aloud.
+
+**Keys.** `GROQ_API_KEY_1` to `_3` and `GOOGLE_API_KEY_1` to `_2` are tried in order, for each model from best to weakest. One key is enough, and the names also work without a number.
 
 `POST /api/chat` takes `{"thread_id": "any-id", "message": "..."}` and streams these events: `model`, `tool_call`, `tool_result`, `cart`, `options`, `preview`, `order`, `message`, `error`, `done`.
 
