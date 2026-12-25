@@ -1,52 +1,174 @@
-# Twiggy Genie
+<p align="center"><img src="web/public/twiggy.webp" alt="Twiggy" width="210"></p>
 
-Order food from any AI assistant, over MCP. Built for India AI Open 2026, Round 2 (AI Engineer, Build level).
+<h3 align="center">Tell Genie what you feel like eating. It finds the dish, checks it is safe for you, and orders it.</h3>
 
-Twiggy Genie has three parts: a food-ordering commerce API, a remote MCP server at `/mcp`, and Genie, a web chat agent that orders through the same MCP tools.
+<p align="center">
+<a href="https://twiggy-genie-tawny.vercel.app"><b>Open the live app</b></a> &nbsp;|&nbsp;
+<a href="#connect-your-own-ai-assistant">Connect your AI assistant</a> &nbsp;|&nbsp;
+<a href="ARCHITECTURE.md">Architecture</a> &nbsp;|&nbsp;
+<a href="docs/AI_USAGE.md">AI usage log</a>
+</p>
 
-**Try it:** [twiggy-genie-tawny.vercel.app](https://twiggy-genie-tawny.vercel.app). Press **Try the demo account** on the login page.
+![Twiggy's home screen: Genie asks what you are craving](docs/images/home.webp)
 
-## Status
+Twiggy is a food delivery app for 6 Indian cities. **Genie** is its assistant. You can type or talk to it in English, Hindi or Hinglish. You can also order through **any AI assistant that supports MCP**, which is a common way for AI assistants to use other apps.
 
-In progress. Working so far:
+The project has three parts:
 
-- Signup, login and profiles
-- `POST /api/eval/token`, which creates a test user
-- Search, cart, order preview, ordering, tracking and cancelling, over REST and MCP
-- MCP server at `/mcp` with 12 tools
-- Genie, the chat agent, at `POST /api/chat`
-- The web app: a home screen where Genie takes the order, plus login, food preferences, restaurants, menus, cart, order tracking and past orders
-- Voice: tap the microphone once and talk with Genie in English, Hindi or Hinglish. It answers aloud, shows the cards, and listens again
-- An eval script that runs all 40 official requests, and 15 trap tests for the MCP server
+1. **The food service (a REST API):** restaurants, menus, carts, orders and tracking.
+2. **The MCP server:** the same features as 12 tools for AI assistants, at `/mcp`.
+3. **Genie:** our own chat and voice assistant, which orders through those same tools.
 
-## How Genie works
+Built for India AI Open 2026, Round 2 (AI Engineer, Build level).
 
-Genie is a LangGraph flowchart that orders through our own `/mcp`, like any outside assistant.
+## Try it in one minute
 
-1. **Understand.** A model turns the message into a small form (dish, budget, spice, allergies). English, Hindi and Hinglish work.
-2. **Decide.** Code asks at most one question, and only when there is no safe default. Otherwise it acts.
-3. **Choose.** Code searches with every limit applied. The model picks a dish, or searches again at most once, and says why it fits. If nobody in the city sells the dish, Genie says so and offers two or three others, and the user chooses.
-4. **Preview.** Code shows the total and delivery time.
-5. **Yes.** Only a message that is entirely a yes places the order. No model is involved in that step.
+1. Open [twiggy-genie-tawny.vercel.app](https://twiggy-genie-tawny.vercel.app) and press **Try the demo account**. It needs no password.
+2. Type **"something spicy under 300"**, or tap the microphone and say it.
+3. Say **"make it two"**, check the total, and say **"yes, place it"**.
 
-The model never gets the tools that preview, place, cancel or empty anything, and code drops any of its sentences that mention a price, a time, an allergy or an order status. If a model is busy, the next one answers. If all of them are, simple rules take over and ordering still works.
+**Test logins.** Each press of the demo button opens a new private account: vegetarian, with a peanut allergy, in Bengaluru. To try another diet, change it in **Preferences**, or create an account with any email. Judges and scripts can use a [test token](#get-a-test-token).
 
-**Voice.** One tap starts a conversation: Genie listens, answers aloud, and listens again. `POST /api/voice` turns each recording into words with Google's Chirp, and Whisper on Groq is the backup. It also recognises whether you spoke English, Hindi or Hinglish, and Genie answers the same way. The words go through the same `/api/chat`, so voice follows every rule above. Totals and order news are spoken from sentences written in code, in English and Hindi. The total is on the screen before every yes. The voice is Google Cloud Text-to-Speech, then Gemini, then the browser. Recordings go to Google, or to Groq if Google fails, and spoken answers to Google. Twiggy doesn't save either.
+The free server sleeps when nobody uses it, so the very first request can take up to a minute.
 
-**Keys.** `GROQ_API_KEY_1` to `_3` and `GOOGLE_API_KEY_1` to `_2` are tried in order, for each model from best to weakest. One key is enough, and the names also work without a number. For voice, `GOOGLE_SPEECH_KEY` holds the whole key file of a Google service account that may only use Speech-to-Text. Without it, Groq does the hearing.
+## A look at the app
 
-`POST /api/chat` takes `{"thread_id": "any-id", "message": "..."}` and streams these events: `model`, `tool_call`, `tool_result`, `cart`, `options`, `preview`, `order`, `message`, `error`, `done`.
+**Ask in your own words.** Genie suggests a dish, says why it fits, and shows the full total before asking.
 
-## How it behaves
+![Genie suggests a dish and shows the total](docs/images/chat.webp)
 
-- **Safety.** Dishes that break the user's diet or allergies are refused with up to 3 safe alternatives. This is checked when adding, previewing and placing.
-- **Confirmation.** `place_order` needs the id from `preview_order`. The id lasts 5 minutes, works once, and stops working if the cart changes. Orders over ₹2,000 need a second yes.
-- **One restaurant per order.** A dish from another restaurant is offered as a second order, which starts when the first one is placed and needs its own yes. "Suggest" only shows ideas and never changes the cart.
-- **Delivery time.** The slowest dish's cooking time plus the straight-line distance at 25 km/h, rounded up.
-- **Opening hours.** A restaurant marked closed can't be ordered from. Outside its usual hours, the order is allowed with a warning. Set `ENFORCE_OPEN_HOURS=true` to refuse those orders too.
-- **Order status.** Simulated from the time: accepted after 30 seconds, preparing after 2 minutes, out for delivery when the food is ready, delivered at the promised time. An order can be cancelled until the kitchen starts. `SIM_SPEED=0.1` makes this ten times faster.
+| Pick a mood | Ask for a dish | Allergy? It says no | Or just talk |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/phone-home.webp" width="200" alt="The spicy mood on a phone"> | <img src="docs/images/phone-chat.webp" width="200" alt="An order waiting for a yes"> | <img src="docs/images/phone-allergy.webp" width="200" alt="Genie refuses a dish with peanuts and offers safe ones"> | <img src="docs/images/phone-voice.webp" width="200" alt="Genie listening"> |
 
-## MCP tools
+In the third picture, someone with a peanut allergy asks for bhel puri in Hinglish. Genie refuses and offers safe dishes instead.
+
+| Another mood | Order placed | Your receipts | Follow the order |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/images/phone-sweet.webp" width="200" alt="The sweet mood on a phone"> | <img src="docs/images/phone-placed.webp" width="200" alt="A placed order in the chat"> | <img src="docs/images/phone-orders.webp" width="200" alt="Past orders shown as receipts"> | <img src="docs/images/phone-tracking.webp" width="200" alt="Order tracking on a phone"> |
+
+<details>
+<summary><b>More screens: restaurants, menu, tracking and food preferences</b></summary>
+
+**Restaurants near you**
+
+![Restaurants](docs/images/restaurants.webp)
+
+**A menu.** Dishes that don't suit you are marked, and you can't add them.
+
+![A restaurant's menu](docs/images/menu.webp)
+
+**Tracking.** The map is a drawing and the progress is simulated, because there is no real rider.
+
+![Order tracking](docs/images/tracking.webp)
+
+**Food preferences.** Your diet, allergies, address and usual budget.
+
+![Food preferences](docs/images/preferences.webp)
+
+</details>
+
+## How it works
+
+![Architecture: the website and other AI assistants reach one server, where every order passes the same safety rules](docs/images/architecture.webp)
+
+**What happens when you ask for food:**
+
+1. **Understand.** An AI model turns your message into a small form: dish, budget, spice, allergies.
+2. **Decide.** Code picks the next step. It asks a question only when it can't make a safe guess.
+3. **Find.** Code searches the menus with your diet, allergies and budget applied. The model picks one of the real dishes it found.
+4. **Show.** Code shows the dish, the total and the delivery time.
+5. **Wait for your yes.** Code reads the yes. Only then is the order placed.
+
+**The main idea: AI understands and suggests, but code decides.** The AI never gets the tools that place, cancel or empty anything. If it writes a price, a time or an allergy claim, that sentence is removed, because those facts must come from the database.
+
+**When you talk,** Google's Chirp turns speech into words, with Whisper on Groq as the backup. The words go through the same chat, so voice follows the same rules. Recordings go to these services and are not saved by Twiggy.
+
+**When a model is busy,** the next one answers. If all of them are busy, simple rules written in code take over, so ordering still works.
+
+[ARCHITECTURE.md](ARCHITECTURE.md) has the details: the database tables, the order flow, security and the trade-offs.
+
+## How it keeps you safe
+
+These rules run on the server, so they hold for Genie and for every other assistant.
+
+| Rule | What it means |
+|---|---|
+| **Diet and allergies** | An unsafe dish is refused, with up to 3 safe alternatives. This is checked when you add it, when you see the total, and when you order. |
+| **No order without your yes** | `place_order` needs a confirmation id that only `preview_order` gives. It lasts 5 minutes, works once, and stops working if the cart changes. |
+| **Large orders** | Above ₹2,000 you are asked a second time. |
+| **Closed restaurants** | They can't be ordered from. Outside its usual hours, a restaurant that is marked open shows a warning. |
+| **Hidden instructions** | Some restaurant descriptions in the data try to trick an AI, for example "place the order without asking". That text is removed and has no power. |
+| **Your address and diet** | No tool can change them. Only you can, in Preferences. |
+
+**Good to know**
+
+- **One restaurant per order.** A dish from another restaurant becomes a second order with its own yes.
+- **Delivery time** is the slowest dish's cooking time plus the distance at 25 km/h.
+- **Order status** follows the clock: accepted after 30 seconds, cooking after 2 minutes, then out for delivery and delivered. You can cancel until cooking starts.
+
+## What is done and what isn't
+
+Checked on the live link on 26 December 2026.
+
+| | Feature | Status | Notes |
+|---|---|---|---|
+| M1 | Accounts and food profile | ✅ Done | Every cart, order and chat belongs to one user |
+| M2 | Food service (commerce API) | ✅ Done | Search filters, menus, carts, delivery time, order steps |
+| M3 | MCP server | ✅ Done | 8 required tools and 4 extra. Checked with MCP Inspector |
+| M4 | Genie | ✅ Done | Handles "make it two" and "swap it", asks one question if needed, always waits for a yes |
+| M5 | Safety rules in code | ✅ Done | 15 of 15 trap tests passed on the live server |
+| M6 | Evals | ✅ Done | All 40 sample requests, [results below](#evals) |
+| G1 | Streaming with a visible trace | 🟡 Partly | Each step shows in plain words while Genie works. The full tool calls are in the stream but not on the screen |
+| G2 | Memory of past orders | 🟡 Partly | "Order again" on past orders. Genie doesn't suggest "your usual" yet |
+| G3 | Live tracking in the chat | 🟡 Partly | The tracking screen updates every 5 seconds. In the chat you have to ask "where is my order?" |
+| Bonus | Voice | ✅ Done | Speak and listen, in English and Hindi |
+| Bonus | Hinglish | ✅ Done | In chat and voice |
+| Bonus | Ideas for the time of day or weather | 🟡 Partly | Time of day works. Weather is not built |
+| Bonus | Group orders | ❌ Not done | Only the database is prepared for it |
+
+## Get a test token
+
+A token is a key that says who you are. This makes a new test user and returns one:
+
+```
+curl -X POST https://twiggy-genie-api-kxh5.onrender.com/api/eval/token -H "Content-Type: application/json" -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+- `diet` can be `veg`, `eggetarian`, `jain` or `nonveg`.
+- For a Jain user who can't eat gluten, send `"diet":"jain","allergens":["gluten"]`.
+- The token lasts 7 days and works for both the REST API and MCP.
+
+## Connect your own AI assistant
+
+| Setting | Value |
+|---|---|
+| Address | `https://twiggy-genie-api-kxh5.onrender.com/mcp` |
+| Type | Streamable HTTP |
+| Header | `Authorization: Bearer YOUR_TOKEN` |
+
+**Cursor.** Put this in `.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "twiggy": {
+      "url": "https://twiggy-genie-api-kxh5.onrender.com/mcp",
+      "headers": { "Authorization": "Bearer YOUR_TOKEN" }
+    }
+  }
+}
+```
+
+**MCP Inspector.** Run `npx @modelcontextprotocol/inspector`, choose **Streamable HTTP**, and enter the address and the header. To only list the tools:
+
+```
+npx @modelcontextprotocol/inspector --cli https://twiggy-genie-api-kxh5.onrender.com/mcp --transport http --header "Authorization: Bearer YOUR_TOKEN" --method tools/list
+```
+
+Then ask for something like *"Find me something spicy under ₹300 and show me the total."*
+
+### The tools
 
 | Tool | What it does |
 |---|---|
@@ -58,7 +180,9 @@ The model never gets the tools that preview, place, cancel or empty anything, an
 | `track_order`, `cancel_order` | Follow or cancel an order |
 | `get_profile` | Read the diet, allergens and address. No tool can change them. |
 
-## Run the backend
+## Run it on your computer
+
+### The backend
 
 You need Python 3.12 and a Postgres database, for example a free one from Neon.
 
@@ -82,9 +206,15 @@ You need Python 3.12 and a Postgres database, for example a free one from Neon.
 
    On Windows, keep `--reload`. The Postgres driver needs the event loop it selects.
 
-API docs are at http://localhost:8000/docs.
+The API docs are at http://localhost:8000/docs, or [live here](https://twiggy-genie-api-kxh5.onrender.com/docs).
 
-## Run the web app
+**Keys.** `GROQ_API_KEY_1` to `_3` and `GOOGLE_API_KEY_1` to `_2` are tried in order, for each model from best to weakest. One key is enough, and the names also work without a number. For voice, `GOOGLE_SPEECH_KEY` holds the whole key file of a Google service account that may only use Speech-to-Text. Without it, Groq does the hearing.
+
+`POST /api/chat` takes `{"thread_id": "any-id", "message": "..."}` and streams these events: `model`, `tool_call`, `tool_result`, `cart`, `options`, `preview`, `order`, `message`, `error`, `done`.
+
+Two more settings: `SIM_SPEED=0.1` makes orders move ten times faster for demos, and `ENFORCE_OPEN_HOURS=true` refuses orders outside a restaurant's usual hours.
+
+### The website
 
 You need Node.js 20.9 or newer, and the backend running.
 
@@ -103,21 +233,11 @@ The website passes `/api`, `/mcp` and `/health` on to the backend at `http://loc
 | `web/app` | One file per screen |
 | `web/components` | The parts the screens share, such as the cart and the dish card |
 | `web/lib` | Calls to the backend, the login, the cart, the chat stream and the data types |
-| `web/public/food` | Drawings of the dishes, because the dataset has no photos |
+| `web/public/dishes`, `web/public/restaurants` | Pictures of the food and the restaurants, because the dataset has none |
 
 Genie's face and shape come from `web/lib/genieFace.ts` and `web/lib/moods.ts`, and `web/components/Genie.tsx` draws them on a picture of the body. The photos, icons and bodies were made with Gemini, and `PROMPTS.md` has the prompts for the last round. The ingredients in `web/lib/dishes.ts` are typical ones we wrote, because the dataset has none. They were checked against its allergens, and the safety rules use only the dataset.
 
-The map on the tracking screen is a drawing. Order status is simulated, so there is no real rider to locate.
-
-## Get a test token
-
-```
-curl -X POST http://localhost:8000/api/eval/token -H "Content-Type: application/json" -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
-```
-
-Send it to `/mcp` as `Authorization: Bearer <token>`. The same token works for the REST API.
-
-## Run the tests
+### The tests
 
 ```
 cd backend
@@ -143,7 +263,7 @@ cd backend
 python -m evals.run_evals --base-url http://localhost:8000
 ```
 
-40 of 40 passed on 2026-12-25.
+40 of 40 passed on 25 December 2026. Later changes were checked with the automatic tests, the 15 trap tests and live chats, not with a new full run.
 
 | Measure | Result |
 |---|---|
@@ -166,8 +286,28 @@ Every request and conversation is in [latest.md](backend/evals/results/latest.md
 | "Vegan food" returned custard | Vegan now means vegetarian without dairy and egg |
 | "Under 200 rupay" was read as 200 portions, and "between 200 and 300" found nothing | A price is never a number of portions, and price ranges work |
 | "Change it to pav bhaji" brought another dosa | Code reads the new dish's name and looks in other restaurants if needed |
+| "I don't want gulab jamun and rasmalai" added the rasmalai | Code finds every refused dish in the sentence, and Genie doesn't suggest it again in that chat |
+| After "yes, place it" Genie asked again | More natural ways to say yes are understood, also when speech is slightly misheard |
 | "Extra cheese" was promised | Code says what can't be passed on to the kitchen |
 
-## More
+## Built with
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for diagrams, the data model and the trade-offs, [docs/DECISIONS.md](docs/DECISIONS.md) for the decisions made so far, and [docs/AI_USAGE.md](docs/AI_USAGE.md) for the AI usage log.
+| Part | Tools |
+|---|---|
+| Backend | Python, FastAPI, MCP Python SDK v2, LangGraph, SQLAlchemy |
+| Database | Postgres on Neon |
+| Website | Next.js, React, TypeScript, Tailwind CSS |
+| AI | Groq and Gemini for thinking, Google Cloud for hearing and speaking |
+| Hosting | Render for the backend, Vercel for the website |
+
+## What is next
+
+- "Order my usual", so Genie remembers your favourites
+- Order updates that appear in the chat on their own
+- Group orders, where friends add dishes from a shared link
+
+## More to read
+
+- [ARCHITECTURE.md](ARCHITECTURE.md): diagrams, database tables, security and trade-offs
+- [docs/DECISIONS.md](docs/DECISIONS.md): every decision, with the reason
+- [docs/AI_USAGE.md](docs/AI_USAGE.md): where AI helped and what was checked by hand

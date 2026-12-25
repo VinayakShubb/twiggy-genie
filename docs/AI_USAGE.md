@@ -15,7 +15,7 @@
 | 2026-12-25 | AI coding assistant | Wrote the eval script, attacked the live server with odd inputs, held about 50 awkward chats with Genie, and fixed what broke. | Asked for edge cases to be tested the way the judges would, and tried the chat and voice by hand on a phone. |
 | 2026-12-25 | AI coding assistant | Made the voice agent answer in English, Hindi or Hinglish, and made Hindi allergy words work even when misheard. Tested with 15 computer-made recordings. | Noticed on a phone that spoken Hindi got an English answer. |
 | 2026-12-26 | AI coding assistant | Fixed how Genie understands a named dish, a correction and a natural yes. Connected Google's Chirp for hearing, with Groq as the backup, and tested with computer-made recordings. | Found in real chats that Genie went back to an old dish and asked again after a yes. Chose Google for hearing and set up its account. |
-| 2026-12-26 | AI coding assistant | Made Genie understand and remember refused dishes. Wrote ARCHITECTURE.md from the code and checked its claims against it. | Found in a real chat that refused desserts were still added. Asked for the document. |
+| 2026-12-26 | AI coding assistant | Made Genie understand and remember refused dishes. Wrote ARCHITECTURE.md and the new README from the code, with live screenshots and a drawn diagram. | Found in a real chat that refused desserts were still added. Asked for simple words, screenshots and a diagram in the app's theme. |
 
 ## Where I did not use AI
 
