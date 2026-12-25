@@ -24,6 +24,8 @@ ASKS_ABOUT_ORDER = re.compile(
     r"|open|closed|hours|timings?)\b"
 )
 
+ASKS_IF_SAFE = re.compile(r"\bsafe\b")
+
 ANSWER_TOOL = {
     "type": "function",
     "function": {
@@ -46,7 +48,7 @@ def find_dishes_in_question(state: ChatState) -> list[dict[str, Any]]:
 def build_facts(message: str, dishes: list[dict[str, Any]]) -> list[str]:
     """Answers that must be exact, taken straight from the data."""
     text = message.lower()
-    if re.search(r"\bsafe\b", text):
+    if ASKS_IF_SAFE.search(text):
         facts = [templates.describe_allergens(dish) for dish in dishes]
         return [*facts, "I only show dishes that fit your saved diet and allergies."] if facts else []
     if "allerg" in text or get_words(text) & ALLERGEN_WORDS.keys():
@@ -80,6 +82,9 @@ async def answer_question(state: ChatState, runtime: Runtime[ChatContext]) -> Ch
     dishes = state.get("discussed_dishes", [])
     asked_about = find_dishes_in_question(state)
     facts = build_facts(state["message"], asked_about)
+    if facts and ASKS_IF_SAFE.search(state["message"].lower()):
+        # A friendly "don't worry" from the model has no place in this answer.
+        return ask_for_yes_again(facts, paused) if paused else {"notes": facts, "next_step": "reply"}
     request = (
         f"{describe_conversation(state)}\n"
         f"The question is about: {json.dumps([dish['name'] for dish in asked_about])}\n"

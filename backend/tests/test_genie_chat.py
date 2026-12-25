@@ -581,3 +581,21 @@ async def test_vegan_and_price_ranges_are_respected(create_token: CreateToken, s
         assert not {"dairy", "egg"} & set(dish["allergens"])
     for dish in (await say(token, "show me something between 200 and 300 rupees", "range"))["options"]["dishes"]:
         assert 200 <= dish["price"] <= 300
+
+
+async def test_a_dish_that_does_not_fit_is_not_called_missing(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token()
+    model_answers["understand"].append(fill_form(action="find_food", search_text="buttery chicken"))
+    dish_ids = ["D0001"]
+    model_answers["choose"].append({"name": "suggest_dishes", "args": {"missing_dish": "butter chicken", "dish_ids": dish_ids, "say": "Rich and warm."}})
+    turn = await say(token, "I want butter chicken please, the buttery kind")
+    assert "no butter chicken" not in turn["text"].lower()
+
+
+async def test_safety_questions_are_answered_from_the_data(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token("veg", ["dairy"])
+    await say(token, "show me dosas")
+    model_answers["understand"].append(fill_form(action="question"))
+    model_answers["talk"].append({"name": "answer", "args": {"say": "Don't worry about a thing!"}})
+    turn = await say(token, "is the first one safe for me?")
+    assert "The restaurant lists" in turn["text"] and "worry" not in turn["text"]

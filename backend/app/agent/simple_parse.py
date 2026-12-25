@@ -7,6 +7,7 @@ It also double-checks allergies, because missing one is dangerous.
 import re
 
 from app.agent.dish_names import find_dish_names, fix_spelling, keep_dish_only
+from app.agent.special_requests import MONEY
 from app.agent.state import Action, CartChange, Intent
 from app.services.search_text import (
     ALLERGEN_WORDS,
@@ -254,6 +255,8 @@ def parse_without_model(message: str) -> Intent:
             return Intent(action=action)
     if cart_change := read_cart_change(text):
         return cart_change
+    if MONEY.search(text) and not find_dish_names(text):
+        return Intent(action="other")
 
     limits = split_query(text)
     without_limits = PRICE_LIMIT.sub(" ", PRICE_RANGE.sub(" ", DELIVERY_TIME.sub(" ", text)))

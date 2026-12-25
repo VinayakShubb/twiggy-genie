@@ -155,6 +155,23 @@ def find_named_dishes(state: ChatState, dishes: list[dict[str, Any]]) -> list[di
     return [dish for dish in dishes if get_words(get_base_name(dish)) <= said]
 
 
+async def explain_missing_dish(
+    state: ChatState, runtime: Runtime[ChatContext], dish_name: str, profile: dict[str, Any], avoided: set[str]
+) -> str:
+    """Check the model's claim that a dish isn't sold here. It may exist and only be unsuitable for this user."""
+    found = await runtime.context.call_tool(
+        "search_restaurants",
+        query=dish_name,
+        exclude_allergens=state.get("stated_allergens"),
+        extra_diet=state.get("stated_diet"),
+    )
+    if not found["ok"] or found["restaurants"]:
+        return ""
+    if found["alternatives_kind"] == "blocked":
+        return templates.build_blocked_note(dish_name, found["filtered_note"], avoided, set(profile["allergens"]))
+    return templates.build_missing_note(dish_name, profile["city"])
+
+
 async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     """Propose one dish if it is what the user asked for. Otherwise suggest a few and let them choose."""
     result = state["search_result"]
@@ -184,14 +201,14 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
         if kind == "blocked":
             reason = templates.build_blocked_note(wanted, result["filtered_note"], avoided, allergies)
         elif choice and choice.missing_dish:
-            reason = templates.build_missing_note(choice.missing_dish, profile["city"])
-        elif not choice and kind == "closest":
+            reason = await explain_missing_dish(state, runtime, choice.missing_dish, profile, avoided)
+        elif not is_exact and wanted and (kind == "popular" or not choice):
             reason = templates.build_missing_note("exact match", profile["city"])
         if is_late:
             reason = f"{templates.build_late_note(profile['city'])} {reason}".strip()
         words = (choice and choice.words) or "These are good picks for you:"
         suggestions = choice.dishes if choice else dishes[:MAX_SUGGESTIONS]
-        offer = show_options(state, [" ".join([*limits, reason, words]).replace("  ", " ")], suggestions, runtime)
+        offer = show_options(state, [" ".join(part for part in (*limits, reason, words) if part)], suggestions, runtime)
         new_names = [get_base_name(dish) for dish in suggestions]
         return {
             **offer,
