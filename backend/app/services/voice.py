@@ -33,8 +33,8 @@ SPELLING_HINT = "Food order in India: masala dosa, pav bhaji, medu vada, rasmala
 
 
 SpokenLanguage = Literal["en", "hi", "hinglish"]
-# Whisper may take spoken Hindi for Urdu, which sounds the same.
-HINDI_NAMES = {"hindi", "urdu"}
+# Whisper may take spoken Hindi for one of these, because they sound alike. Urdu even has other letters.
+SOUNDS_LIKE_HINDI = {"urdu", "punjabi", "marathi", "nepali"}
 # "Haan" or "pav bhaji" is too short to tell a language from.
 SHORT_SPEECH_WORDS = 2
 
@@ -81,20 +81,26 @@ async def transcribe(audio: bytes, content_type: str) -> Heard:
 
 async def hear_language(groq: AsyncGroq, model: str, file: tuple[str, bytes]) -> tuple[SpokenLanguage | None, str | None]:
     """The language that was spoken, and the words in it. This is only a help, so a failure stops nothing."""
+    options = {"model": model, "file": file, "temperature": 0, "timeout": LANGUAGE_TIMEOUT_SECONDS}
     try:
-        result = await groq.audio.transcriptions.create(
-            model=model, file=file, response_format="verbose_json", temperature=0, timeout=LANGUAGE_TIMEOUT_SECONDS
-        )
+        result = await groq.audio.transcriptions.create(response_format="verbose_json", **options)
+        if result.language.lower() not in SOUNDS_LIKE_HINDI:
+            return name_language(result.language, result.text), result.text.strip()
     except GroqError:
         return None, None
-    return name_language(result.language, result.text), result.text.strip()
+    try:
+        # Ask once more for Hindi, so that the chat shows Hindi letters.
+        result = await groq.audio.transcriptions.create(language="hi", **options)
+    except GroqError:
+        return "hi", None
+    return name_language("hindi", result.text), result.text.strip()
 
 
 def name_language(whisper_name: str, words: str) -> SpokenLanguage | None:
     """Whisper writes Hindi in its own letters and leaves English words in English ones. A mix is Hinglish."""
     if len(words.split()) <= SHORT_SPEECH_WORDS:
         return None
-    if whisper_name.lower() not in HINDI_NAMES:
+    if whisper_name.lower() != "hindi":
         return "en"
     return "hinglish" if re.search(r"[a-zA-Z]", words) else "hi"
 

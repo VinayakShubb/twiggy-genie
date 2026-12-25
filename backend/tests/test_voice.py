@@ -97,10 +97,24 @@ async def test_voice_needs_a_login_and_a_short_recording(client: httpx.AsyncClie
     [
         ("Hindi", "नहीं, इसे हटा दो", "hi"),
         ("Hindi", "Actually मुझे कुछ light चाहिए", "hinglish"),
-        ("Urdu", "مجھے کچھ کھانا ہے", "hi"),
         ("English", "Order 2 masala dosa please", "en"),
         ("Hindi", "पाव भाजी", None),
     ],
 )
 def test_the_spoken_language_is_recognised(whisper_name: str, words: str, expected: str | None) -> None:
     assert voice.name_language(whisper_name, words) == expected
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("retry_works", [True, False])
+async def test_hindi_is_never_shown_in_urdu_letters(retry_works: bool) -> None:
+    async def create(language: str | None = None, **_: object) -> SimpleNamespace:
+        if language is None:
+            return SimpleNamespace(text="ہاں کر دو", language="Urdu")
+        if not retry_works:
+            raise GroqError("busy")
+        return SimpleNamespace(text="हाँ कर दो")
+
+    groq = SimpleNamespace(audio=SimpleNamespace(transcriptions=SimpleNamespace(create=create)))
+    heard = await voice.hear_language(groq, "whisper", ("speech.webm", b"sound"))
+    assert heard == ("hi", "हाँ कर दो" if retry_works else None)
