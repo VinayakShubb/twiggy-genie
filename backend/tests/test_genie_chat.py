@@ -378,15 +378,81 @@ async def test_several_dishes_with_a_wish(
     token = await create_token()
     await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=build_auth_header(token))
     model_answers["understand"].append(fill_form(action="find_food", search_text="something light"))
-    model_answers["pick"].append({"name": "pick_dish", "args": {"dish_id": "none"}})
+    model_answers["pick"].append({"name": "pick_dishes", "args": {"dish_ids": []}})
     turn = await say(token, "something light too")
     # Nothing is forced into the cart, and the order stays ready.
-    assert len(turn["preview"]["items"]) == 1 and "doesn't have anything like" in turn["text"]
+    assert len(turn["preview"]["items"]) == 1 and "doesn't have anything light" in turn["text"]
     model_answers["understand"].append(fill_form(action="add", changes=[{"do": "add", "dish": "something light"}]))
-    model_answers["pick"].append({"name": "pick_dish", "args": {"dish_id": "D0005"}})
+    model_answers["pick"].append({"name": "pick_dishes", "args": {"dish_ids": ["D0005"]}})
     # D0005 may not be the best-rated idli, and only dishes from the short list count. So nothing invented gets in.
     turn = await say(token, "add something light")
     assert {item["name"].partition(" (")[0] for item in turn["preview"]["items"]} <= {"Mysore Masala Dosa", "Idli Sambar"}
+
+
+async def test_several_dishes_with_a_suggestion(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient, model_answers: dict
+) -> None:
+    # A real chat went wrong here: "suggest some dessert" put a dessert in the cart.
+    token = await create_token()
+    await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=build_auth_header(token))
+    # The model calls both of them "add", and the code must still notice the word "suggest".
+    changes = [{"do": "add", "dish": "medu vada", "quantity": 2}, {"do": "add", "dish": "some dessert"}]
+    model_answers["understand"].append(fill_form(action="add", changes=changes, quantity=2))
+    turn = await say(token, "add 2 medu vada also, suggest some dessert also")
+    cart = (await client.get("/api/cart", headers=build_auth_header(token))).json()
+    assert [item["name"].partition(" (")[0] for item in cart["items"]] == ["Mysore Masala Dosa", "Medu Vada"]
+    # Desserts come from other places, so they are offered as a second order.
+    assert turn["options"]["dishes"] and "second delivery" in turn["text"]
+    assert len(turn["preview"]["items"]) == 2
+
+
+async def test_several_dishes_from_two_restaurants_become_two_orders(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient
+) -> None:
+    # The user picks the dessert before or after the first order is placed. Each order needs its own yes.
+    for picks_first in (True, False):
+        token = await create_token()
+        await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=build_auth_header(token))
+        offer = await say(token, "add rasmalai also")
+        assert "doesn't have Rasmalai" in offer["text"] and offer["preview"]["items"][0]["dish_id"] == "D0001"
+        dessert = offer["options"]["dishes"][0]
+        if picks_first:
+            saved = await say(token, "1")
+            assert "second order" in saved["text"] and saved["preview"]["items"][0]["dish_id"] == "D0001"
+        turn = await say(token, "yes")
+        assert turn["order"]["restaurant_name"] == offer["preview"]["restaurant_name"]
+        if not picks_first:
+            assert turn["options"]["dishes"][0]["id"] == dessert["id"] and "preview" not in turn
+            turn = await say(token, "1")
+        assert await count_orders(client, token) == 1
+        assert [item["dish_id"] for item in turn["preview"]["items"]] == [dessert["id"]]
+        await say(token, "yes")
+        assert await count_orders(client, token) == 2
+
+
+async def test_several_dishes_turning_down_ideas_keeps_the_order(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient
+) -> None:
+    token = await create_token()
+    await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=build_auth_header(token))
+    await say(token, "show me desserts")
+    turn = await say(token, "no")
+    assert [item["dish_id"] for item in turn["preview"]["items"]] == ["D0001"]
+
+
+async def test_several_dishes_picking_a_suggestion_joins_the_order(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient, model_answers: dict
+) -> None:
+    token = await create_token()
+    await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=build_auth_header(token))
+    menu = (await client.get("/api/restaurants/R001/menu", headers=build_auth_header(token))).json()["dishes"]
+    idli = max((dish for dish in menu if "Idli" in dish["name"]), key=lambda dish: dish["rating"])
+    model_answers["understand"].append(fill_form(action="add", changes=[{"do": "suggest", "dish": "something light"}]))
+    model_answers["pick"].append({"name": "pick_dishes", "args": {"dish_ids": [idli["id"]]}})
+    turn = await say(token, "suggest something light too")
+    assert [dish["id"] for dish in turn["options"]["dishes"]] == [idli["id"]] and "preview" not in turn
+    turn = await say(token, "the first one")
+    assert [item["quantity"] for item in turn["preview"]["items"]] == [1, 1]
 
 
 async def test_several_dishes_in_the_first_message(

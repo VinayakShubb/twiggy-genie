@@ -1,5 +1,6 @@
 """Graph steps for understanding a message and finding food."""
 
+import re
 from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -18,6 +19,9 @@ from app.services.guardrails import DIETS_BY_STRICTNESS
 
 MAX_OPTIONS_FOR_MODEL = 8
 SPICE_LEVELS = {"mild": (0, 1), "medium": (2, 3), "spicy": (3, 5)}
+
+# These go with a meal, so they are suggested for the order in the cart and not as a new meal.
+GOES_WITH_A_MEAL = re.compile(r"\b(?:dessert|sweet|meetha|drink|beverage|starter|side)s?\b")
 
 NEXT_STEP_FOR_ACTION = {
     "change_quantity": "change_cart",
@@ -83,8 +87,13 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
 
 
 def get_cart_changes(intent: Intent) -> list[CartChange]:
-    """The changes for the change_order step: several at once, or one more dish."""
-    if intent.just_browsing or intent.action not in {"find_food", "add", "remove", "change_quantity"}:
+    """The changes for the change_order step: several at once, one more dish, or ideas to go with the order."""
+    if intent.action not in {"find_food", "add", "remove", "change_quantity"}:
+        return []
+    if len(intent.changes) == 1 and intent.changes[0].do == "suggest":
+        goes_with_order = intent.action == "add" or GOES_WITH_A_MEAL.search(intent.changes[0].dish.lower())
+        return intent.changes if goes_with_order else []
+    if intent.just_browsing and all(change.do != "suggest" for change in intent.changes):
         return []
     if len(intent.changes) >= 2:
         return intent.changes

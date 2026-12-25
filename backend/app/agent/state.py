@@ -29,7 +29,9 @@ Action = Literal[
 class CartChange(BaseModel):
     """One change to the order. A message can ask for several."""
 
-    do: Literal["add", "remove", "set"] = Field(description="set = the exact number wanted, as in 'make it 3'")
+    do: Literal["add", "remove", "set", "suggest"] = Field(
+        description="set = the exact number wanted, as in 'make it 3'. suggest = they want ideas and haven't chosen"
+    )
     dish: str = Field(max_length=80, description="A dish name, or a wish such as 'something light'")
     quantity: int | None = Field(default=None, ge=0, le=1000, description="Only if they said a number")
 
@@ -90,6 +92,9 @@ class ChatState(TypedDict, total=False):
     suggested_names: list[str]
     # What the user asked for when that list was shown, so "ten portions" still counts after they pick.
     offered_for: dict[str, Any] | None
+    # Dishes from another restaurant, offered as a second order after this one is placed.
+    # Once the user picks one, only that dish is left, with "wanted" as its number of portions.
+    next_order_dishes: list[dict[str, Any]]
     # The dishes a question such as "is it spicy?" can be about.
     discussed_dishes: list[dict[str, Any]]
     # A dish Genie picked that the user has not agreed to yet. A new request replaces it.

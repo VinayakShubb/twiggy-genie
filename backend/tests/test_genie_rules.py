@@ -16,7 +16,7 @@ from app.agent.simple_parse import (
     parse_without_model,
     read_bare_number,
 )
-from app.agent.state import Intent
+from app.agent.state import CartChange, Intent
 from app.agent.wording import keep_checked_sentences
 from app.agent.yesno import read_yes_or_no
 from app.models import Profile
@@ -184,3 +184,20 @@ def test_every_pair_of_dishes_is_understood_without_a_model() -> None:
             ("add", first, 2),
             ("add", second, None),
         ]
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("add pav bhaji also, add some dessert also, suggest some dessert", ["add", "suggest"]),
+        ("suggest some dessert and add pav bhaji", ["add", "suggest"]),
+        ("also recommend a dessert but add pav bhaji", ["add", "suggest"]),
+        ("add pav bhaji and a dessert", ["add", "add"]),
+        ("add pav bhaji and the dessert you suggested", ["add", "add"]),
+    ],
+)
+def test_a_suggestion_is_never_an_order(message: str, expected: list[str]) -> None:
+    changes = [CartChange(do="add", dish="pav bhaji"), CartChange(do="add", dish="dessert")]
+    intent = correct_intent(Intent(action="add", changes=changes), message)
+    assert [change.do for change in intent.changes] == expected
+    assert not intent.just_browsing

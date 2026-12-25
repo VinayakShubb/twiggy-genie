@@ -78,13 +78,25 @@ def build_already_added_note(item: dict[str, Any]) -> str:
     return f"{item['name']} is already in your cart ({item['quantity']}). Say \"one more {item['name']}\" to add another."
 
 
-def build_not_sold_here_note(wanted: str, restaurant_name: str, seller: str | None) -> str:
-    """Why a dish or a wish can't join this order, and how to get it."""
-    is_dish = bool(find_dish_names(wanted))
-    note = f"{restaurant_name} doesn't have " + (wanted.title() if is_dish else f"anything like \"{wanted}\"")
-    if seller is None:
-        return f"{note}, and I couldn't find it anywhere else for you."
-    return f"{note}. {seller} does, but one order can only come from one restaurant. You can order it separately after this."
+def build_not_sold_here_note(wanted: str, restaurant_name: str, is_sold_elsewhere: bool) -> str:
+    """Why a dish or a wish can't join this order."""
+    if find_dish_names(wanted):
+        missing = wanted.title()
+    elif wanted.startswith("something"):
+        missing = wanted.replace("something", "anything", 1)
+    else:
+        missing = f"any {wanted}"
+    ending = "but these places do." if is_sold_elsewhere else "and I couldn't find it anywhere else for you."
+    return f"{restaurant_name} doesn't have {missing}, {ending}"
+
+
+SECOND_ORDER_NOTE = "That would be a second delivery, so let's place this order first and then do that one."
+SAVED_FOR_SECOND_ORDER_NOTE = "Good choice! I'll start that as your second order as soon as this one is placed."
+
+
+def build_ideas_note(restaurant_name: str) -> str:
+    """Introduce ideas for the order in the cart."""
+    return f"Here are some ideas from {restaurant_name}. I haven't added any of them yet."
 
 
 def build_missing_note(dish_name: str, city: str) -> str:

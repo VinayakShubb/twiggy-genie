@@ -42,6 +42,7 @@ The model never gets the tools that preview, place, cancel or empty anything, an
 
 - **Safety.** Dishes that break the user's diet or allergies are refused with up to 3 safe alternatives. This is checked when adding, previewing and placing.
 - **Confirmation.** `place_order` needs the id from `preview_order`. The id lasts 5 minutes, works once, and stops working if the cart changes. Orders over ₹2,000 need a second yes.
+- **One restaurant per order.** A dish from another restaurant is offered as a second order, which starts when the first one is placed and needs its own yes. "Suggest" only shows ideas and never changes the cart.
 - **Delivery time.** The slowest dish's cooking time plus the straight-line distance at 25 km/h, rounded up.
 - **Opening hours.** A restaurant marked closed can't be ordered from. Outside its usual hours, the order is allowed with a warning. Set `ENFORCE_OPEN_HOURS=true` to refuse those orders too.
 - **Order status.** Simulated from the time: accepted after 30 seconds, preparing after 2 minutes, out for delivery when the food is ready, delivered at the promised time. An order can be cancelled until the kitchen starts. `SIM_SPEED=0.1` makes this ten times faster.

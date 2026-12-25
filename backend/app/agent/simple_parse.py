@@ -28,6 +28,8 @@ DIET_WORDS = {"veg": "veg", "vegetarian": "veg", "shakahari": "veg", "jain": "ja
 BROWSING = re.compile(r"\b(show|list|browse|what|which|menu|options)\b")
 
 STARTS_BROWSING = re.compile(r"^\s*(?:please\s+)?(?:show|list|browse|what|which|suggest|recommend)\b")
+# The words after "suggest", up to the next request: "dessert" in "suggest some dessert and add a dosa".
+SUGGESTING = re.compile(r"\b(?:suggest|recommend)\b(?P<wish>.*?)(?=[,.;!?]|\b(?:and|aur|add|remove|make)\b|$)")
 OPEN_NOW = re.compile(
     r"\b(?:open|available|serving)\b.{0,25}\b(?:now|night|midnight|time|late|hour|moment)\b"
     r"|\bstill open\b|\bopen restaurants?\b"
@@ -90,6 +92,17 @@ def find_several_dishes(message: str) -> list[CartChange]:
     return changes
 
 
+def keep_suggestions_out_of_cart(changes: list[CartChange], message: str) -> list[CartChange]:
+    """Turn "add" into "suggest" for a dish the user only wanted ideas for, in case the model mixed them up."""
+    wishes = [get_words(fix_spelling(match["wish"])) for match in SUGGESTING.finditer(message.lower())]
+    return [
+        change.model_copy(update={"do": "suggest"})
+        if change.do == "add" and any(get_words(change.dish) <= wish for wish in wishes)
+        else change
+        for change in changes
+    ]
+
+
 def restore_restaurant_number(name: str | None, message: str) -> str | None:
     """Put back the number a model dropped, or "Spice House 7" would find "Spice House 64"."""
     if not name:
@@ -115,14 +128,20 @@ def correct_intent(intent: Intent, message: str) -> Intent:
     is_adding = intent.action == "find_food" and bool(ADDING.search(message.lower()))
     changes = intent.changes or find_several_dishes(message)
     changes = [change.model_copy(update={"dish": keep_dish_only(change.dish)}) for change in changes]
+    changes = keep_suggestions_out_of_cart(changes, message)
+    wants_ideas = bool(STARTS_BROWSING.search(message.lower()) or SUGGESTING.search(message.lower()))
+    if changes:
+        # In "add a dosa and suggest a dessert" the dosa is still an order.
+        wants_ideas = all(change.do == "suggest" for change in changes) or (wants_ideas and len(changes) == 1)
+        search_text = search_text or changes[0].dish
     # The steps for one removal or one new number read these fields.
-    only = changes[0] if len(changes) == 1 and changes[0].do != "add" else None
+    only = changes[0] if len(changes) == 1 and changes[0].do in {"remove", "set"} else None
     return intent.model_copy(
         update={
             "action": "add" if is_adding else intent.action,
             "changes": changes,
             "refers_to_item": intent.refers_to_item or (only.dish if only else None),
-            "just_browsing": intent.just_browsing or bool(STARTS_BROWSING.search(message.lower())),
+            "just_browsing": intent.just_browsing or wants_ideas,
             "max_total": intent.max_total or rules.max_total,
             "max_eta_minutes": intent.max_eta_minutes or rules.max_eta_minutes,
             "quantity": next(

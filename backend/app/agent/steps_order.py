@@ -34,6 +34,9 @@ async def listen(state: ChatState) -> ChatState:
         return {**updates, "stage": stage, "notes": [question], "next_step": "reply"}
     if answer == "yes":
         return {**updates, "next_step": "nothing_to_confirm"}
+    if answer == "no" and stage == "waiting_for_choice":
+        # They don't want any of the suggestions, so go back to the order they already have.
+        return {**updates, "notes": ["No problem."], "next_step": "nothing_to_confirm"}
     if answer == "no":
         return {**updates, "next_step": "decline"}
     return updates
@@ -44,6 +47,9 @@ async def nothing_to_confirm(state: ChatState, runtime: Runtime[ChatContext]) ->
     result = await runtime.context.call_tool("view_cart")
     if result["ok"] and result["cart"]["items"]:
         return {"next_step": "preview"}
+    if state["notes"]:
+        # They turned down some suggestions and have nothing in the cart.
+        return {"notes": [f"{' '.join(state['notes'])} I'm here when you get hungry."], "next_step": "reply"}
     return {"notes": ["There is no order yet. What would you like to eat?"], "next_step": "reply"}
 
 
@@ -82,7 +88,8 @@ async def preview(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
         "notes": notes,
         "stage": "waiting_for_order_yes",
         "confirmation": confirmation,
-        "last_shown_dishes": [],
+        # A second order may be on offer next to this one, so "the first one" still works for its dishes.
+        "last_shown_dishes": state.get("next_order_dishes", []),
         "next_step": "reply",
     }
 
@@ -122,7 +129,8 @@ async def place(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     if result["ok"]:
         runtime.context.emit("order", result["order"])
         note = templates.build_placed_reply(result["order"])
-        return {**finished, "notes": [note], "suggested_dish_id": None, "next_step": "reply"}
+        next_step = "start_next_order" if state.get("next_order_dishes") else "reply"
+        return {**finished, "notes": [note], "suggested_dish_id": None, "next_step": next_step}
 
     code = result["error"]["code"]
     if code in {"CONFIRMATION_EXPIRED", "CART_CHANGED", "CONFIRMATION_INVALID"}:
@@ -169,6 +177,9 @@ async def run_action(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
     """Do the thing the user just said yes to."""
     action = state["pending_action"]
     finished: ChatState = {"stage": "chatting", "pending_action": None}
+    if action["kind"] != "cancel_order":
+        # The cart is about to be emptied, so nothing comes after it any more.
+        finished["next_order_dishes"] = []
     call_tool = runtime.context.call_tool
 
     if action["kind"] == "cancel_order":

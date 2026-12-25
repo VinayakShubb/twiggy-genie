@@ -205,6 +205,9 @@ async def add_shown_dish(state: ChatState, runtime: Runtime[ChatContext]) -> Cha
     intent = {**state["intent"]}
     for limit in ("quantity", "max_total"):
         intent[limit] = intent[limit] or asked_for.get(limit)
+    if asked_for.get("action") == "add":
+        # The list was offered to go with the order, so the dish joins it.
+        intent["action"] = "add"
     added = await add_dish({**state, "intent": intent}, runtime, dish, "Great choice!")
     return {**added, "intent": intent, "discussed_dishes": [dish]}
 
@@ -242,6 +245,13 @@ async def add_dish(
         return {
             "notes": notes,
             "suggested_dish_id": dish["id"] if is_only_dish else None,
+            "next_step": "preview",
+        }
+    is_for_next_order = dish["id"] in [other["id"] for other in state.get("next_order_dishes", [])]
+    if result["error"]["code"] == "CART_HAS_OTHER_RESTAURANT" and is_for_next_order:
+        return {
+            "notes": [templates.SAVED_FOR_SECOND_ORDER_NOTE],
+            "next_order_dishes": [{**dish, "wanted": quantity}],
             "next_step": "preview",
         }
     if result["error"]["code"] == "CART_HAS_OTHER_RESTAURANT":

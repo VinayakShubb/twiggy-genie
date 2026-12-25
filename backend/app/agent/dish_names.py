@@ -44,8 +44,8 @@ def fix_spelling(name: str) -> str:
 
 
 def keep_dish_only(text: str) -> str:
-    """Turn "add more pav bhaji large" into "pav bhaji large". A wish such as "something light" stays as it is."""
-    text = fix_spelling(text)
+    """Turn "add more pav bhaji large" into "pav bhaji large". A wish keeps its words: "some dessert" is "dessert"."""
+    text = re.sub(r"^\s*(?:a|an|any|some)\s+", "", fix_spelling(text))
     names = find_dish_names(text)
     versions = re.findall(r"\b(?:regular|large|combo|special)\b", text.lower())
     return " ".join([names[0], *versions]) if names else text
