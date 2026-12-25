@@ -119,7 +119,7 @@ async def decide(state: ChatState) -> ChatState:
         # Genie had just asked to empty the cart for a new dish, so this is a yes. Asking again would lose the dish.
         return {"pending_action": paused, "next_step": "run_action", "asked_question": False}
     if intent.action == "checkout" and state.get("paused_confirmation"):
-        return {"notes": ["I just need a clear yes for this one."], "next_step": "preview", "asked_question": False}
+        return {"notes": ["Say yes or place it, and I'll order this."], "next_step": "preview", "asked_question": False}
     changes = get_cart_changes(intent)
     if len(changes) >= 2:
         return {"next_step": "change_order", "asked_question": False}

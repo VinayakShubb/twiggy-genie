@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getErrorMessage, sendAudio } from "./api";
 import { useChat } from "./chat";
-import { play, startRecording, wakeSound, type Speech } from "./sound";
+import { canTalkOver, play, startRecording, wakeSound, type Recording, type Speech } from "./sound";
 
 export type VoicePhase = "off" | "listening" | "reading" | "thinking" | "speaking" | "paused";
 
@@ -18,13 +18,15 @@ type Talk = {
   onPress: () => void;
   /** Ends the current wait at once, because of a tapped button or because the screen closes. */
   leave: () => void;
+  /** The microphone that was already open while Genie talked. */
+  openRecording: Recording | null;
 };
 
 const nothing = () => {};
 
 /**
  * Talks with the user without any tapping: listen, think, speak, and listen again. What was said goes through the same
- * chat as typed text. The microphone opens only after Genie has finished, so it never hears its own voice.
+ * chat as typed text. The microphone stays open while Genie talks, so the user can just talk over it.
  */
 export function useVoiceAgent() {
   const { sendSpoken, setTakeOver } = useChat();
@@ -50,7 +52,8 @@ export function useVoiceAgent() {
   /** Wait for the user. Null means there is nothing to send, so the conversation goes round once more. */
   async function listen(now: Talk): Promise<Said | null> {
     setPhase("listening");
-    const recording = await startRecording();
+    const recording = now.openRecording ?? (await startRecording());
+    now.openRecording = null;
     now.onPress = recording.finish;
     now.leave = recording.cancel;
     // The screen may have closed while the browser asked for the microphone.
@@ -82,7 +85,16 @@ export function useVoiceAgent() {
     if (!now.isOpen || now.tapped) playback.stop();
     setPhase("speaking");
     setCaption(speech.spoken_language === "hi" ? speech.text : null);
+    // The browser's own voice can't be told apart from the user's, so then only a tap interrupts.
+    const canInterrupt = canTalkOver() && speech.audio && !speech.is_goodbye;
+    const microphone = canInterrupt ? startRecording(playback.stop).catch(() => null) : null;
     const isHeard = await playback.finished;
+    now.openRecording = await microphone;
+    now.openRecording?.takeTurn();
+    if (!now.isOpen || now.tapped) {
+      now.openRecording?.cancel();
+      now.openRecording = null;
+    }
     setCaption(null);
     now.onPress = now.leave = nothing;
     return isHeard;
@@ -109,6 +121,7 @@ export function useVoiceAgent() {
       hasHeardReply = speech ? await speak(now, speech) : true;
       if (speech) language = speech.language;
       await turn;
+      if (speech?.is_goodbye && now.isOpen) return close();
     }
   }
 
@@ -117,7 +130,7 @@ export function useVoiceAgent() {
     if (talk.current) return;
     wakeSound();
     setProblem(null);
-    const now: Talk = { isOpen: true, tapped: null, onPress: nothing, leave: nothing };
+    const now: Talk = { isOpen: true, tapped: null, onPress: nothing, leave: nothing, openRecording: null };
     talk.current = now;
     setTakeOver((text, shownAs) => {
       now.tapped = { text, shownAs };

@@ -70,7 +70,7 @@ async def test_voice_moves_on_to_the_next_key(three_keys: None, monkeypatch: pyt
     assert tried == ["g1", "g2"]
 
 
-@pytest.mark.parametrize("invented", ["Altyazı M.K.", " Thank you.", " .", ""])
+@pytest.mark.parametrize("invented", ["Altyazı M.K.", " .", ""])
 def test_words_invented_for_silence_are_refused(invented: str) -> None:
     # The first three are what Whisper really wrote for a silent recording.
     with pytest.raises(TwiggyError):

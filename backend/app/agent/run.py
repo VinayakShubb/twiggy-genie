@@ -11,6 +11,7 @@ from langgraph.graph.state import CompiledStateGraph
 from app.agent.mcp_client import build_tool_caller
 from app.agent.spoken import build_spoken_reply, find_language
 from app.agent.state import ChatContext
+from app.agent.yesno import is_goodbye
 from app.errors import TwiggyError
 from app.schemas import VoiceTurn
 from app.services.speech import make_speech
@@ -66,7 +67,7 @@ def start_turn(
         except Exception:
             # The order may already be placed, so a voice problem must not look like a failed turn.
             logger.exception("The spoken answer failed.")
-        emit("speech", {"text": words, "spoken_language": spoken_language, "language": language, **sound})
+        emit("speech", {"text": words, "spoken_language": spoken_language, "language": language, "is_goodbye": is_goodbye(message), **sound})
 
     async def run() -> None:
         """Walk through the graph once."""

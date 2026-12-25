@@ -10,6 +10,8 @@ export type Speech = {
   language: "en" | "hi";
   /** An MP3 or WAV file in base64. */
   audio?: string;
+  /** The user said thank you or bye, so the conversation ends after this. */
+  is_goodbye?: boolean;
 };
 
 const CHECK_MILLISECONDS = 50;
@@ -22,9 +24,21 @@ const LONGEST_RECORDING_MILLISECONDS = 25_000;
 /** Speech is this many times louder than the room, and never quieter than the lowest level. */
 const LOUDER_THAN_ROOM = 3;
 const LOWEST_SPEECH_LEVEL = 0.012;
+/** Stopping Genie takes clearer and longer speech, so that a cough, a noise or its own echo doesn't do it. */
+const TALK_OVER_MILLISECONDS = 300;
+const LOWEST_TALK_OVER_LEVEL = 0.03;
+/** The browser removes most of Genie's voice from the microphone. What is left stays below this share of it. */
+const ECHO_SHARE = 0.5;
+/** How much sound from before the first loud moment is kept, so the first word isn't cut. */
+const KEEP_BEFORE_MILLISECONDS = 500;
+/** Genie's last question is about this long. Whoever answers during it has heard the total. */
+const LAST_QUESTION_MILLISECONDS = 1_500;
 
 let audio: AudioContext | null = null;
 let loudness = 0;
+/** How loud Genie's own voice is. It falls slowly, because its echo arrives a little later. */
+let genieLevel = 0;
+let isGenieTalking = false;
 
 /** How loud the microphone or Genie's voice is right now, from 0 to 1. The animation reads it for every frame. */
 export function getLoudness(): number {
@@ -48,6 +62,11 @@ function tellPhone(use: "playback" | "play-and-record"): void {
   if (audioSession) audioSession.type = use;
 }
 
+/** An iPhone turns its speaker down while the microphone is on, so there a tap interrupts Genie. */
+export function canTalkOver(): boolean {
+  return !("audioSession" in navigator);
+}
+
 /** Measure a sound many times a second. Returns the function that stops it. */
 function measure(source: AudioNode, onLevel: (level: number) => void): () => void {
   const meter = wakeSound().createAnalyser();
@@ -56,8 +75,6 @@ function measure(source: AudioNode, onLevel: (level: number) => void): () => voi
   const timer = setInterval(() => {
     meter.getFloatTimeDomainData(wave);
     const level = Math.sqrt(wave.reduce((sum, point) => sum + point * point, 0) / wave.length);
-    // Speech is far below the maximum, so it is raised to use the whole range from 0 to 1.
-    loudness = Math.min(1, level * 5);
     onLevel(level);
   }, CHECK_MILLISECONDS);
   return () => {
@@ -67,30 +84,84 @@ function measure(source: AudioNode, onLevel: (level: number) => void): () => voi
   };
 }
 
+/** Speech is far below the maximum, so it is raised to use the whole range from 0 to 1. */
+function showLoudness(level: number): void {
+  loudness = Math.min(1, level * 5);
+}
+
 export type Recording = {
   /** What was recorded, or null when nobody spoke or it was cancelled. */
   result: Promise<Blob | null>;
   finish: () => void;
   cancel: () => void;
+  /** Genie has finished, so from now on it is a normal recording. */
+  takeTurn: () => void;
 };
 
-/** Listen until the user stops talking. */
-export async function startRecording(): Promise<Recording> {
+/**
+ * Listen until the user stops talking. With `onTalkOver` it starts while Genie is still talking, and calls it as soon
+ * as the user clearly talks over Genie.
+ */
+export async function startRecording(onTalkOver?: () => void): Promise<Recording> {
   tellPhone("play-and-record");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
-  const recorder = new MediaRecorder(stream);
-  const pieces: Blob[] = [];
+  let isUsersTurn = !onTalkOver;
+  let recordedFor = 0;
   let room = LOWEST_SPEECH_LEVEL / LOUDER_THAN_ROOM;
   let talked = 0;
   let quiet = 0;
   let isCancelled = false;
 
+  let pieces: Blob[] = [];
+  let end = () => {};
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const startRecorder = () => {
+    const next = new MediaRecorder(stream);
+    // An older recorder that was replaced must not add its sound or end the recording.
+    next.ondataavailable = (event) => next === recorder && pieces.push(event.data);
+    next.onstop = () => next === recorder && end();
+    next.start();
+    return next;
+  };
+  let recorder: MediaRecorder;
+
+  /** Forget the sound so far. A recording can't be cut later, so a fresh one replaces it. */
+  const startAgain = () => {
+    const old = recorder;
+    recorder = startRecorder();
+    pieces = [];
+    recordedFor = 0;
+    old.stop();
+  };
   const finish = () => {
     if (recorder.state === "recording") recorder.stop();
+  };
+  const takeTurn = () => {
+    if (isUsersTurn && timer) return;
+    // Genie's last words may still echo in the recording, and must not be read as the user's.
+    if (!isUsersTurn && talked === 0) startAgain();
+    isUsersTurn = true;
+    quiet = 0;
+    timer = setTimeout(finish, LONGEST_RECORDING_MILLISECONDS);
+  };
+  /** While Genie talks: wait for clear speech, and keep only the last moment of sound. */
+  const watchForTalkOver = (level: number) => {
+    const needed = Math.max(LOWEST_TALK_OVER_LEVEL, room * LOUDER_THAN_ROOM, genieLevel * ECHO_SHARE);
+    talked = Math.max(0, talked + (level > needed ? CHECK_MILLISECONDS : -CHECK_MILLISECONDS));
+    recordedFor += CHECK_MILLISECONDS;
+    if (talked >= TALK_OVER_MILLISECONDS) {
+      takeTurn();
+      onTalkOver?.();
+    } else if (talked === 0 && recordedFor >= KEEP_BEFORE_MILLISECONDS) {
+      startAgain();
+    }
   };
   const stopMeasuring = measure(wakeSound().createMediaStreamSource(stream), (level) => {
     // The quietest moment tells how noisy the room is. It rises slowly, in case a fan is switched on.
     room = Math.min(level, room * 1.005);
+    if (!isUsersTurn) return watchForTalkOver(level);
+    if (!isGenieTalking) showLoudness(level);
     if (level > Math.max(LOWEST_SPEECH_LEVEL, room * LOUDER_THAN_ROOM)) {
       talked += CHECK_MILLISECONDS;
       quiet = 0;
@@ -100,11 +171,9 @@ export async function startRecording(): Promise<Recording> {
     const hasSpoken = talked >= SHORTEST_SPEECH_MILLISECONDS;
     if (quiet >= (hasSpoken ? QUIET_MILLISECONDS : WAIT_FOR_SPEECH_MILLISECONDS)) finish();
   });
-  const timer = setTimeout(finish, LONGEST_RECORDING_MILLISECONDS);
-  recorder.ondataavailable = (event) => pieces.push(event.data);
 
   const result = new Promise<Blob | null>((resolve) => {
-    recorder.onstop = () => {
+    end = () => {
       clearTimeout(timer);
       stopMeasuring();
       stream.getTracks().forEach((track) => track.stop());
@@ -113,10 +182,12 @@ export async function startRecording(): Promise<Recording> {
       resolve(isUseful ? new Blob(pieces, { type: recorder.mimeType }) : null);
     };
   });
-  recorder.start();
+  recorder = startRecorder();
+  if (isUsersTurn) takeTurn();
   return {
     result,
     finish,
+    takeTurn,
     cancel: () => {
       isCancelled = true;
       finish();
@@ -125,7 +196,7 @@ export async function startRecording(): Promise<Recording> {
 }
 
 export type Playback = {
-  /** True when it was played to the end, and false when it was stopped. */
+  /** True when it was played to the end or stopped during the last question, and false when it was stopped earlier. */
   finished: Promise<boolean>;
   stop: () => void;
 };
@@ -149,10 +220,16 @@ async function playFile(base64: string): Promise<Playback> {
   const source = context.createBufferSource();
   source.buffer = await context.decodeAudioData(bytes.buffer);
   source.connect(context.destination);
-  const stopMeasuring = measure(source, () => {});
+  isGenieTalking = true;
+  const stopMeasuring = measure(source, (level) => {
+    genieLevel = Math.max(level, genieLevel * 0.85);
+    showLoudness(level);
+  });
   return watchPlayback(source.buffer.duration * 1000, (onEnd) => {
     source.onended = () => {
       stopMeasuring();
+      isGenieTalking = false;
+      genieLevel = 0;
       onEnd();
     };
     source.start();
@@ -179,12 +256,13 @@ function playWithBrowser({ text, spoken_language }: Speech): Playback {
 
 /** Start a sound and find out how it ended. */
 function watchPlayback(milliseconds: number, start: (onEnd: () => void) => () => void): Playback {
-  let isStopped = false;
+  const startedAt = performance.now();
+  let isCutShort = false;
   let stopSound = () => {};
   const finished = new Promise<boolean>((resolve) => {
     const end = () => {
       clearTimeout(timer);
-      resolve(!isStopped);
+      resolve(!isCutShort);
     };
     // Browsers sometimes forget to say that a sound has ended, for example after a phone call.
     const timer = setTimeout(end, milliseconds + 3_000);
@@ -193,7 +271,7 @@ function watchPlayback(milliseconds: number, start: (onEnd: () => void) => () =>
   return {
     finished,
     stop: () => {
-      isStopped = true;
+      isCutShort = performance.now() - startedAt < milliseconds - LAST_QUESTION_MILLISECONDS;
       stopSound();
     },
   };

@@ -18,12 +18,12 @@ from app.agent.simple_parse import (
 )
 from app.agent.state import CartChange, Intent
 from app.agent.wording import keep_checked_sentences
-from app.agent.yesno import read_yes_or_no
+from app.agent.yesno import is_goodbye, read_yes_or_no
 from app.models import Profile
 from app.services.guardrails import make_stricter_profile
 
 
-@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "theek hai", "YES YES", "हाँ", "go ahead 👍", "Place it if its taking orders"])
+@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "go ahead 👍", "Place it if its taking orders"])
 def test_clear_yes(message: str) -> None:
     assert read_yes_or_no(message) == "yes"
 
@@ -34,10 +34,18 @@ def test_clear_no(message: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "message", ["yes but make it two", "yes no", "haan lekin do kar do", "place it if it is under 100", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
+    "message", ["yes but make it two", "yes no", "my order", "do", "great", "yes for two", "dont place it", "is it good", "okay thank you", "order it again", "haan lekin do kar do", "place it if it is under 100", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
 )
 def test_everything_else_is_not_a_yes_or_no(message: str) -> None:
     assert read_yes_or_no(message) is None
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [("Okay, thank you.", True), ("thanks a lot genie", True), ("bye", True), ("yes, thank you", False), ("no thank you", False), ("thank you, add a coke", False), ("okay", False)],
+)
+def test_goodbye(message: str, expected: bool) -> None:
+    assert is_goodbye(message) is expected
 
 
 def test_questions_are_asked_only_when_needed() -> None:

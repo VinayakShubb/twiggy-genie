@@ -9,7 +9,7 @@ from langgraph.runtime import Runtime
 
 from app.agent import templates
 from app.agent.state import ChatContext, ChatState
-from app.agent.yesno import read_yes_or_no
+from app.agent.yesno import is_goodbye, read_yes_or_no
 
 MAX_REMEMBERED_MESSAGES = 8
 
@@ -33,6 +33,9 @@ async def listen(state: ChatState) -> ChatState:
 
     # Anything but a yes ends the wait. A later "yes" to something else must not place this order.
     updates |= {"stage": "chatting", "confirmation": None, "pending_action": None}
+    if is_goodbye(state["message"]):
+        not_placed = " I haven't placed the order, but it's still in your cart." if updates["paused_confirmation"] else ""
+        return {**updates, "notes": [f"You're welcome!{not_placed} See you soon."], "next_step": "reply"}
     if answer == "yes" and stage == "waiting_for_choice":
         question = "Which one would you like? You can say the number or the name."
         return {**updates, "stage": stage, "notes": [question], "next_step": "reply"}

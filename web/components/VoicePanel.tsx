@@ -15,7 +15,7 @@ const TITLES: Record<OpenPhase, string> = {
   listening: "I'm listening",
   reading: "Got it",
   thinking: "Thinking",
-  speaking: "Tap me to interrupt",
+  speaking: "Talk or tap to interrupt",
   paused: "Tap me when you want to talk",
 };
 /** What a tap on Genie does, for people who use a screen reader. */

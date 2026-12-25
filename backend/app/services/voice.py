@@ -19,8 +19,9 @@ MAX_AUDIO_BYTES = 1_000_000
 VOICE_TIMEOUT_SECONDS = 5
 # A little less exact with Hindi, but it has its own daily limit.
 BACKUP_MODEL = "whisper-large-v3-turbo"
-# Whisper invents these for silence. Groq's own silence score is always 0, so it can't be used.
-INVENTED_FOR_SILENCE = {"thank you", "thanks for watching", "you", "bye"}
+# Whisper invents these for silence. It also invents "thank you", but people say that to end the chat.
+# Groq's own silence score is always 0, so it can't be used.
+INVENTED_FOR_SILENCE = {"thanks for watching", "you"}
 FILE_ENDINGS = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg", "audio/wav": "wav", "audio/mpeg": "mp3"}
 # Names that Whisper would otherwise spell in its own way.
 SPELLING_HINT = "Food order in India: masala dosa, pav bhaji, medu vada, rasmalai, dabeli, paneer, biryani, kathi roll."
