@@ -21,24 +21,24 @@ from app.agent.simple_parse import (
 from app.agent.special_requests import list_limits
 from app.agent.state import CartChange, Intent
 from app.agent.wording import keep_checked_sentences
-from app.agent.yesno import is_goodbye, read_yes_or_no
+from app.agent.yesno import choose_words_to_read, is_goodbye, read_yes_or_no
 from app.services.search_text import split_query, understand_words
 from app.models import Profile
 from app.services.guardrails import make_stricter_profile
 
 
-@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "Yes, order.", "Yes please the order.", "हाँ, ऑर्डर कर दो।", "go ahead 👍", "Place it if its taking orders"])
+@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "Anji, karada order.", "Haan, place kardu.", "हाँ जी, प्लेस कर दो", "हाँ भाई, ओड़र प्लेस कर दो।", "ठीक है, मंगवा दो।", "जी हाँ, ओडर कर दीजिये।", "Yes, order.", "Yes please the order.", "हाँ, ऑर्डर कर दो।", "go ahead 👍", "Place it if its taking orders"])
 def test_clear_yes(message: str) -> None:
     assert read_yes_or_no(message) == "yes"
 
 
-@pytest.mark.parametrize("message", ["no", "Nope.", "nahi", "mat karo", "no thanks", "don't", "नहीं"])
+@pytest.mark.parametrize("message", ["no", "Nope.", "nahi", "mat karo", "no thanks", "don't", "नहीं", "अभी मत करो", "नहीं, रहने दो", "Nahin."])
 def test_clear_no(message: str) -> None:
     assert read_yes_or_no(message) == "no"
 
 
 @pytest.mark.parametrize(
-    "message", ["yes but make it two", "order done?", "yes order two more", "yes no", "my order", "do", "great", "yes for two", "dont place it", "is it good", "okay thank you", "order it again", "haan lekin do kar do", "place it if it is under 100", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
+    "message", ["yes but make it two", "हाँ दो", "हाँ, दो कर दो", "हाँ, लेकिन दो कर दो।", "हाँ दो ऑर्डर", "haan kar do do", "ओड़ा मत करो, पहले टोटल बताओ", "order done?", "yes order two more", "yes no", "my order", "do", "great", "yes for two", "dont place it", "is it good", "okay thank you", "order it again", "haan lekin do kar do", "place it if it is under 100", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
 )
 def test_everything_else_is_not_a_yes_or_no(message: str) -> None:
     assert read_yes_or_no(message) is None
@@ -296,3 +296,16 @@ def test_limits_are_explained(message: str, words: str) -> None:
 )
 def test_hindi_allergies_are_understood(message: str, expected: set[str]) -> None:
     assert find_stated_allergens(message) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "original", "is_original_read"),
+    [
+        ("Anji, karada order.", "हाँ जी, कर दो ओडर", True),
+        ("Yes, please order.", "हाँ, लेकिन पहले total बताओ", True),
+        ("Mujhe kuch tikha khana hai", "मुझे कुछ तीखा खाना है", False),
+        ("Yes, please do.", None, False),
+    ],
+)
+def test_the_users_own_words_decide_a_yes(text: str, original: str | None, is_original_read: bool) -> None:
+    assert choose_words_to_read(text, original) == (original if is_original_read else text)
