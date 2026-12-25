@@ -33,6 +33,9 @@ const ECHO_SHARE = 0.5;
 const KEEP_BEFORE_MILLISECONDS = 500;
 /** Genie's last question is about this long. Whoever answers during it has heard the total. */
 const LAST_QUESTION_MILLISECONDS = 1_500;
+/** Genie's voice is raised this much. The limiter then holds back the loudest parts, so it never crackles. */
+const VOICE_BOOST = 3;
+const AFTER_LIMITER = 0.95;
 
 let audio: AudioContext | null = null;
 let loudness = 0;
@@ -62,9 +65,21 @@ function tellPhone(use: "playback" | "play-and-record"): void {
   if (audioSession) audioSession.type = use;
 }
 
-/** An iPhone turns its speaker down while the microphone is on, so there a tap interrupts Genie. */
+/**
+ * Phones turn the sound down while the microphone is on, as in a phone call. So there it stays closed while Genie
+ * talks, and a tap interrupts Genie. A finger is the main pointer on phones and tablets, but not on laptops.
+ */
 export function canTalkOver(): boolean {
-  return !("audioSession" in navigator);
+  return !("audioSession" in navigator) && !window.matchMedia("(pointer: coarse)").matches;
+}
+
+/** Makes a sound louder. Returns the end of the chain, so that its level can be measured. */
+function playLouder(source: AudioNode, context: AudioContext): AudioNode {
+  const boost = new GainNode(context, { gain: VOICE_BOOST });
+  const limiter = new DynamicsCompressorNode(context, { threshold: -12, knee: 6, ratio: 20, attack: 0.002, release: 0.15 });
+  const last = new GainNode(context, { gain: AFTER_LIMITER });
+  source.connect(boost).connect(limiter).connect(last).connect(context.destination);
+  return last;
 }
 
 /** Measure a sound many times a second. Returns the function that stops it. */
@@ -219,9 +234,9 @@ async function playFile(base64: string): Promise<Playback> {
   const bytes = Uint8Array.from(atob(base64), (letter) => letter.charCodeAt(0));
   const source = context.createBufferSource();
   source.buffer = await context.decodeAudioData(bytes.buffer);
-  source.connect(context.destination);
+  const louder = playLouder(source, context);
   isGenieTalking = true;
-  const stopMeasuring = measure(source, (level) => {
+  const stopMeasuring = measure(louder, (level) => {
     genieLevel = Math.max(level, genieLevel * 0.85);
     showLoudness(level);
   });

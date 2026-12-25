@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import type { Feeling } from "@/lib/genieFace";
 import type { Mood } from "@/lib/moods";
-import { getLoudness } from "@/lib/sound";
+import { canTalkOver, getLoudness } from "@/lib/sound";
 import { moveTowards, useAnimation } from "@/lib/useAnimation";
 import type { VoiceAgent, VoicePhase } from "@/lib/voiceAgent";
 import { Genie } from "./Genie";
@@ -15,7 +15,7 @@ const TITLES: Record<OpenPhase, string> = {
   listening: "I'm listening",
   reading: "Got it",
   thinking: "Thinking",
-  speaking: "Talk or tap to interrupt",
+  speaking: "Tap to interrupt",
   paused: "Tap me when you want to talk",
 };
 /** What a tap on Genie does, for people who use a screen reader. */
@@ -49,6 +49,7 @@ export function VoicePanel({ voice, mood, feeling, progress, isAlone }: Props) {
     speaking: feeling,
     paused: "sleepy",
   };
+  const title = phase === "speaking" && canTalkOver() ? "Talk or tap to interrupt" : TITLES[phase];
 
   return (
     <div className={`voice-panel relative flex flex-col items-center text-center ${isAlone ? "flex-1 justify-center gap-6" : "gap-2 pt-3"}`}>
@@ -63,7 +64,7 @@ export function VoicePanel({ voice, mood, feeling, progress, isAlone }: Props) {
       </button>
       <div className={isAlone ? "min-h-24" : "min-h-12"}>
         <p role="status" className={isAlone ? "font-display text-xl font-medium md:text-3xl" : "font-semibold"}>
-          {phase === "thinking" && progress ? progress : TITLES[phase]}
+          {phase === "thinking" && progress ? progress : title}
         </p>
         {voice.problem ? (
           <p role="alert" className="mt-1 text-sm">
