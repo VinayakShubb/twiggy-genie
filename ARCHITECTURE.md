@@ -5,7 +5,7 @@ Twiggy Genie is one backend with two doors, a REST API and an MCP server, plus a
 ## 1. The whole system
 
 ```mermaid
-flowchart LR
+flowchart TB
     person([Person]) --> web
     assistant([Any AI assistant]) -->|Bearer token| mcp
 
