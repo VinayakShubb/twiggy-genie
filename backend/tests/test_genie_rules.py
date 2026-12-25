@@ -369,3 +369,9 @@ def test_a_price_is_not_a_number_of_portions() -> None:
 )
 def test_a_clear_command_among_other_words(message: str, expected: bool) -> None:
     assert is_order_command(message) is expected
+
+
+@pytest.mark.parametrize("message", ["I said pav bhaji, not mysore masala dosa", "मैंने पाव भाजी बोला मैसूर मसाला डोसा नहीं", "swap the masala dosa for pav bhaji"])
+def test_a_correction_brings_the_dish_that_was_meant(message: str) -> None:
+    fixed = correct_intent(Intent(action="swap", refers_to_item="masala dosa"), write_food_in_english(message))
+    assert fixed.search_text == "pav bhaji"

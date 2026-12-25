@@ -268,7 +268,10 @@ def find_named_pick(message: str, shown_dishes: list[dict[str, Any]]) -> Intent 
 
 
 def find_swap_dish(message: str) -> str | None:
-    """The new dish in "swap the dosa for pav bhaji"."""
+    """The new dish in "swap the dosa for pav bhaji" or "I said pav bhaji, not dosa"."""
+    wanted = find_wanted_dish_names(message)
+    if len(wanted) == 1 and len(find_dish_names(message)) == 2:
+        return wanted[0]
     match = SWAP.search(message.lower())
     names = find_dish_names(fix_spelling(match["wanted"])) if match else []
     return names[0] if names else None
