@@ -108,6 +108,8 @@ class ChatState(TypedDict, total=False):
     unanswered_intent: dict[str, Any] | None
     # The last food the user asked for, so "something else" after a dessert means another dessert.
     last_wish: str | None
+    # Dishes the user said they don't want. Genie doesn't suggest them again in this chat.
+    refused_dishes: list[str]
 
 
 @dataclass

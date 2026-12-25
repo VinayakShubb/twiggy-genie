@@ -182,7 +182,16 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     # The user asked for open places. If there are none, they should know that before anything is picked.
     is_late = state.get("wants_open_now", False) and await is_past_all_hours(state, runtime)
     wants_options = not is_exact or state["intent"]["just_browsing"] or is_late
-    old_names = find_old_names(state) if wants_options else set()
+    refused = set(state.get("refused_dishes", []))
+    old_names = refused | (find_old_names(state) if wants_options else set())
+    if not drop_old_dishes(dishes, refused):
+        # Everything found was turned down, so look further down the list, and then at everything else.
+        for query in (state["intent"]["search_text"] or "", ""):
+            found = await search(state, runtime, query, limit=10)
+            if more := drop_old_dishes(list_dishes(found), refused) if found["ok"] else []:
+                dishes = more
+                break
+    dishes = drop_old_dishes(dishes, refused) or dishes
     # If everything was suggested before, the old dishes are better than none.
     dishes = drop_old_dishes(dishes, old_names) or dishes
     if WANTS_CHEAPEST.search(state["message"].lower()):

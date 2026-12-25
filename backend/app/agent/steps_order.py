@@ -8,6 +8,7 @@ from typing import Any
 from langgraph.runtime import Runtime
 
 from app.agent import templates
+from app.agent.dish_names import update_refused_dishes
 from app.agent.state import ChatContext, ChatState
 from app.agent.yesno import is_goodbye, read_yes_or_no
 
@@ -20,6 +21,7 @@ async def listen(state: ChatState) -> ChatState:
     answer = read_yes_or_no(state["message"], is_order_waiting=stage == "waiting_for_order_yes")
     updates: ChatState = {"notes": [], "search_result": None, "intent": None, "next_step": "understand"}
     updates["only_open"] = False
+    updates["refused_dishes"] = update_refused_dishes(state.get("refused_dishes", []), state["message"])
     updates["paused_confirmation"] = state.get("confirmation") if stage == "waiting_for_order_yes" else None
     updates["paused_action"] = state.get("pending_action") if stage == "waiting_for_action_yes" else None
     if stage == "waiting_for_order_yes" and answer == "yes":

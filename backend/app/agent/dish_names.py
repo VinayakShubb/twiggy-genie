@@ -14,15 +14,37 @@ DISH_NAMES = (
 )
 
 
+# In these patterns every dish name has already become a mark such as "<0>".
+DISH_LIST = r"<\d+>(?:(?:\s*,\s*|\s+)(?:(?:and|or|nor|aur|ya|also|too|bhi|the|a)\s+)*<\d+>)*"
+REFUSED_BEFORE = re.compile(
+    r"(?<!why )\b(?:not|no|never|without|except|instead of|other than|hate|avoid"
+    r"|(?:don'?t|do not|didn'?t|did not) (?:really )?(?:want|like|need|add|order|give me|show me|suggest)(?: to (?:have|eat|order))?)\s+"
+    rf"(?:(?:the|a|an|any|some|this|that|more|to|have|eat)\s+)*({DISH_LIST})"
+)
+REFUSED_AFTER = re.compile(rf"({DISH_LIST})\s+(?:(?:bhi|to|ko|bilkul)\s+)?(?:nahi|nahin|nai|mat|नहीं|मत)")
+
+
+def find_refused_dish_names(text: str) -> list[str]:
+    """The dishes turned down: both in "I don't want gulab jamun and rasmalai", and in "dosa nahi chahiye"."""
+    names = find_dish_names(text)
+    marked = text.lower().replace("’", "'")
+    for number, name in sorted(enumerate(names), key=lambda pair: -len(pair[1])):
+        marked = marked.replace(name, f"<{number}>")
+    lists = [*REFUSED_BEFORE.findall(marked), *REFUSED_AFTER.findall(marked)]
+    refused = {int(number) for found in lists for number in re.findall(r"<(\d+)>", found)}
+    return [name for number, name in enumerate(names) if number in refused]
+
+
 def find_wanted_dish_names(text: str) -> list[str]:
     """The dishes named in the text, without the ones turned down: "pani puri, not masala dosa" is only pani puri."""
-    text = text.lower()
-    wanted = []
-    for name in find_dish_names(text):
-        turned_down = rf"\b(?:not|no|instead of|don'?t want)\s+(?:the\s+|a\s+)?{name}|{name}\s+(?:nahi|mat\b|नहीं|मत)"
-        if not re.search(turned_down, text):
-            wanted.append(name)
-    return wanted
+    refused = find_refused_dish_names(text)
+    return [name for name in find_dish_names(text) if name not in refused]
+
+
+def update_refused_dishes(refused: list[str], message: str) -> list[str]:
+    """Remember what the user turned down in this chat, until they ask for it again. Names are spelled as on the menu."""
+    names = ({name.lower() for name in refused} | set(find_refused_dish_names(message))) - set(find_wanted_dish_names(message))
+    return [name for name in DISH_NAMES.split(", ") if name.lower() in names]
 
 
 def find_dish_names(text: str) -> list[str]:

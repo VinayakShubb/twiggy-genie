@@ -198,7 +198,7 @@ async def pick_for_wish(
     # One version of each dish is enough to choose from, and a short list saves tokens.
     choices: dict[str, dict[str, Any]] = {}
     for dish in sorted(order.menu, key=lambda dish: -dish["rating"]):
-        if is_safe(dish, state) and get_base_name(dish) not in in_cart:
+        if is_safe(dish, state) and get_base_name(dish) not in in_cart | set(state.get("refused_dishes", [])):
             choices.setdefault(get_base_name(dish), dish)
     by_id = {dish["id"]: dish for dish in choices.values()}
     menu = [{"dish_id": dish["id"], "name": dish["name"], "spice": dish["spice_level"]} for dish in by_id.values()]

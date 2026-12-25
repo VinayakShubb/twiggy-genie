@@ -8,7 +8,7 @@ from langchain_core.messages import AIMessage
 
 from app.agent import models
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question
-from app.agent.dish_names import DISH_NAMES, find_wanted_dish_names, fix_spelling
+from app.agent.dish_names import DISH_NAMES, find_refused_dish_names, find_wanted_dish_names, fix_spelling, update_refused_dishes
 from app.agent import templates
 from app.agent.simple_parse import (
     KEEPS_THE_ORDER,
@@ -432,3 +432,26 @@ def test_something_else_and_only() -> None:
     assert WANTS_ANOTHER.search("i don't want to have a small now i want to have something else")
     assert KEEPS_THE_ORDER.search("add something else too")
     assert ONLY_THIS.search("okay then place order for fruit custard only") and not ONLY_THIS.search("add only 2 idlis")
+
+
+@pytest.mark.parametrize(
+    ("message", "refused", "wanted"),
+    [
+        ("i don't want gulab jamun and rasmalai also in desert i want something else", ["gulab jamun", "rasmalai"], []),
+        ("i told i don't want gulab jamun, rasmalai or dabeli", ["gulab jamun", "rasmalai", "dabeli"], []),
+        ("i don't want rasmalai, i want fruit custard", ["rasmalai"], ["fruit custard"]),
+        ("i don't like the masala dosa give me pav bhaji", ["masala dosa"], ["pav bhaji"]),
+        ("gulab jamun aur rasmalai nahi chahiye", ["gulab jamun", "rasmalai"], []),
+        ("anything except pani puri", ["pani puri"], []),
+        ("why not pav bhaji", [], ["pav bhaji"]),
+        ("no, pav bhaji and dabeli", [], ["pav bhaji", "dabeli"]),
+    ],
+)
+def test_a_dish_that_is_turned_down_is_not_wanted(message: str, refused: list[str], wanted: list[str]) -> None:
+    assert (find_refused_dish_names(message), find_wanted_dish_names(message)) == (refused, wanted)
+
+
+def test_a_refusal_is_remembered_until_the_dish_is_wanted_again() -> None:
+    refused = update_refused_dishes([], "i don't want rasmalai and gulab jamun")
+    assert refused == update_refused_dishes(refused, "something else") == ["Gulab Jamun", "Rasmalai"]
+    assert update_refused_dishes(refused, "okay, get the rasmalai") == ["Gulab Jamun"]

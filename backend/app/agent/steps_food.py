@@ -8,7 +8,7 @@ from langgraph.runtime import Runtime
 
 from app.agent import special_requests, templates
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question, has_food_words, is_too_vague
-from app.agent.dish_names import find_dish_names, find_wanted_dish_names, keep_dish_only
+from app.agent.dish_names import find_dish_names, find_refused_dish_names, find_wanted_dish_names, keep_dish_only
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import UNDERSTAND_INSTRUCTIONS, describe_spoken_words
 from app.agent.simple_parse import (
@@ -106,7 +106,7 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
         intent = parse_without_model(state["message"])
         runtime.context.emit("model", {"step": "understand", "name": "simple rules"})
 
-    intent = correct_intent(intent, state["message"])
+    intent = leave_out_refused(correct_intent(intent, state["message"]), state.get("refused_dishes", []))
 
     # Limits stay for the whole chat and only grow. The rules look for allergies too, in case the model missed one.
     allergens = set(state.get("stated_allergens", [])) | set(intent.stated_allergens)
@@ -115,7 +115,7 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
     return {
         "intent": intent.model_dump(),
         "unanswered_intent": None,
-        "last_wish": intent.search_text or state.get("last_wish"),
+        "last_wish": intent.search_text if is_wish(intent.search_text) else state.get("last_wish"),
         "stated_allergens": sorted(allergens),
         "stated_diet": max(diets, key=DIETS_BY_STRICTNESS.index, default=None),
         "wants_open_now": state.get("wants_open_now", False) or bool(OPEN_NOW.search(state["message"].lower())),
@@ -123,21 +123,44 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
     }
 
 
+def is_wish(text: str | None) -> bool:
+    """True for "dessert" or "something light", and false for the name of a dish."""
+    return has_food_words(text) and not find_dish_names(text or "")
+
+
+def leave_out_refused(intent: Intent, refused: list[str]) -> Intent:
+    """The model sometimes adds or searches for a dish the user just turned down. Removing one is fine."""
+    names = {name.lower() for name in refused}
+
+    def is_refused(text: str | None) -> bool:
+        return bool(names & set(find_dish_names(text or "")))
+
+    changes = [change for change in intent.changes if change.do == "remove" or not is_refused(change.dish)]
+    search_text = None if is_refused(intent.search_text) else intent.search_text
+    return intent.model_copy(update={"changes": changes, "search_text": search_text})
+
+
 def ask_for_another(state: ChatState, intent: Intent) -> ChatState | None:
     """ "I don't want this, something else": show other ideas. Picking one replaces the dish that was waiting."""
     message = state["message"].lower()
-    if not state.get("paused_confirmation") or not state.get("suggested_dish_id"):
+    is_suggestion_waiting = state.get("paused_confirmation") and state.get("suggested_dish_id")
+    if not is_suggestion_waiting and not state.get("last_shown_dishes"):
         return None
-    if not WANTS_ANOTHER.search(message) or KEEPS_THE_ORDER.search(message) or find_wanted_dish_names(message):
+    is_refusing = bool(find_refused_dish_names(message))
+    # "Also" in "I don't want rasmalai also" belongs to the refusal.
+    is_turned_down = is_refusing or (WANTS_ANOTHER.search(message) and not KEEPS_THE_ORDER.search(message))
+    if not is_turned_down or find_wanted_dish_names(message):
         return None
     # A named dish is the one they turned down, so only a wish such as "dessert" is searched again.
-    wishes = [intent.search_text, state.get("last_wish")]
-    wish = next((words for words in wishes if words and not find_dish_names(words) and has_food_words(words)), None)
-    turned_down = [dish["name"].partition(" (")[0] for dish in state.get("discussed_dishes", [])[:1]]
-    new_request = Intent(action="find_food", search_text=wish, just_browsing=True, max_total=intent.max_total)
+    wish = next((words for words in (intent.search_text, state.get("last_wish")) if is_wish(words)), None)
+    waiting = state.get("discussed_dishes", [])[:1] if is_suggestion_waiting else []
+    turned_down = [dish["name"].partition(" (")[0] for dish in waiting]
+    new_request = Intent(
+        action="find_food", search_text=wish, just_browsing=True, max_total=intent.max_total, spice=intent.spice
+    )
     return {
         "intent": new_request.model_dump(),
-        "suggested_names": [*state.get("suggested_names", []), *turned_down],
+        "refused_dishes": [*state.get("refused_dishes", []), *turned_down],
         "next_step": "find",
         "asked_question": False,
     }
