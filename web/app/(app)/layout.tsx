@@ -29,7 +29,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     // The key gives a different user a fresh cart and chat.
     <CartProvider key={session.me.user.id} hasPreferences={session.me.profile !== null}>
       <ChatProvider>
-        <div className="flex min-h-dvh flex-col">
+        <div className="app-shell flex min-h-dvh flex-col">
           <Header profile={session.me.profile} />
           <main className="flex flex-1 flex-col pb-4 md:pb-10">{children}</main>
           <PhoneTabs />

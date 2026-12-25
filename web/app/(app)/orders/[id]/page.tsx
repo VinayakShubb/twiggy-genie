@@ -5,8 +5,8 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { DeliveryMap } from "@/components/DeliveryMap";
 import { Icon } from "@/components/Icons";
-import { OrderLines } from "@/components/OrderLines";
 import { OrderTimeline } from "@/components/OrderTimeline";
+import { Receipt } from "@/components/Receipt";
 import { Loading, Problem } from "@/components/Status";
 import { callApi, getErrorMessage } from "@/lib/api";
 import type { Order } from "@/lib/types";
@@ -41,10 +41,7 @@ export default function OrderPage() {
           <p className="text-muted">To {order.deliver_to}</p>
         </div>
         <OrderTimeline order={order} />
-        <div className="flex flex-col gap-3 glass rounded-2xl p-5">
-          <h2 className="font-semibold">{order.restaurant_name}</h2>
-          <OrderLines lines={order.items} total={order.total} />
-        </div>
+        <Receipt order={order} />
         <CancelOrder order={order} onCancelled={reload} />
       </section>
     </div>

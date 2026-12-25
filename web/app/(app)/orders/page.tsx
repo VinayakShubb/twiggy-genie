@@ -2,21 +2,19 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FoodPicture } from "@/components/FoodPicture";
+import { Receipt } from "@/components/Receipt";
 import { Loading, Problem } from "@/components/Status";
 import { useCart } from "@/lib/cart";
-import { getDishPicture } from "@/lib/food";
-import { formatDate, formatPrice, formatTime, STATUS_NAMES } from "@/lib/format";
 import type { Order } from "@/lib/types";
 import { useLoad } from "@/lib/useLoad";
 
-/** Everything the user has ordered, newest first. */
+/** Everything the user has ordered as receipts, newest first. */
 export default function OrdersPage() {
   const { answer: orders, problem, reload } = useLoad<Order[]>("/api/orders");
   if (!orders) return problem ? <Problem message={problem} onRetry={reload} /> : <Loading text="Finding your orders" />;
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 pt-7">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-7 sm:px-6">
       <h1 className="title">Your orders</h1>
       {orders.length === 0 && (
         <div className="flex flex-col items-start gap-4">
@@ -26,14 +24,16 @@ export default function OrdersPage() {
           </Link>
         </div>
       )}
-      {orders.map((order) => (
-        <OrderRow key={order.id} order={order} />
-      ))}
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {orders.map((order) => (
+          <OrderReceipt key={order.id} order={order} />
+        ))}
+      </div>
     </div>
   );
 }
 
-function OrderRow({ order }: { order: Order }) {
+function OrderReceipt({ order }: { order: Order }) {
   const router = useRouter();
   const { orderAgain, isBusy } = useCart();
   const isFinished = order.status === "DELIVERED" || order.status === "CANCELLED";
@@ -43,26 +43,18 @@ function OrderRow({ order }: { order: Order }) {
     if (await orderAgain(order)) router.push("/cart");
   }
 
+  const button = "button w-full";
   return (
-    <article className="flex flex-wrap items-center gap-4 glass rounded-2xl p-4">
-      <FoodPicture src={getDishPicture(order.items[0].name)} className="size-20 rounded-xl" />
-      <Link href={`/orders/${order.id}`} className="min-w-0 flex-1 basis-52">
-        <h2 className="text-lg font-semibold">{order.restaurant_name}</h2>
-        <p>{order.items.map((line) => `${line.quantity} × ${line.name}`).join(", ")}</p>
-        <p className="text-[15px] text-muted">
-          {STATUS_NAMES[order.status]} · {formatDate(order.placed_at)}, {formatTime(order.placed_at)} ·{" "}
-          {formatPrice(order.total)}
-        </p>
-      </Link>
+    <Receipt order={order}>
       {isFinished ? (
-        <button className="button-outline" disabled={isBusy} onClick={repeat}>
+        <button className={button} disabled={isBusy} onClick={repeat}>
           Order again
         </button>
       ) : (
-        <Link href={`/orders/${order.id}`} className="button">
+        <Link href={`/orders/${order.id}`} className={button}>
           Track order
         </Link>
       )}
-    </article>
+    </Receipt>
   );
 }

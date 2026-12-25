@@ -152,14 +152,31 @@
   }
 }
 
-/* Messages that scroll behind the chat's message box fade into a blur, so the words never overlap. */
-.chat-dock::before {
-  content: "";
-  position: absolute;
-  inset: -12px -20px -84px;
-  z-index: -1;
-  pointer-events: none;
-  background: rgb(21 21 23 / 0.45);
-  backdrop-filter: blur(18px);
-  mask-image: linear-gradient(to bottom, transparent, black 44px);
+/* The open chat fills the screen exactly. Only the messages scroll, so the message box stays where it is. */
+.app-shell:has(.chat-screen) {
+  height: 100dvh;
+  overflow: hidden;
+  & > main {
+    min-height: 0;
+    padding-bottom: 0.75rem;
+  }
+}
+/* Messages fade out at both ends, so nothing dark is needed behind the message box. */
+.chat-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+  mask-image: linear-gradient(to bottom, transparent, black 14px calc(100% - 22px), transparent);
+}
+
+/* The paper of a receipt, with a torn zigzag along the top and bottom. */
+.receipt {
+  --tooth: 12px;
+  color: #26262b;
+  background: linear-gradient(#ffffff, #ececf1);
+  mask:
+    conic-gradient(from 135deg at top, transparent, black 1deg 89deg, transparent 90deg) top / var(--tooth) 51% repeat-x,
+    conic-gradient(from -45deg at bottom, transparent, black 1deg 89deg, transparent 90deg) bottom / var(--tooth) 51% repeat-x;
+}
+.receipt-line {
+  border-top: 2px dashed rgb(38 38 43 / 0.28);
 }

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { CartSidebar } from "@/components/CartPanel";
 import { ChatGreeting } from "@/components/ChatGreeting";
+import { ChatScroll } from "@/components/ChatScroll";
 import { Conversation, getFeeling } from "@/components/Conversation";
 import { FluidBackground, READING_GLOW } from "@/components/FluidBackground";
 import { GenieBar } from "@/components/GenieBar";
@@ -71,15 +72,15 @@ export default function HomePage() {
       <div
         className={
           isChatOpen
-            ? "page grid flex-1 grid-cols-1 gap-12 pt-3 md:pt-4 lg:grid-cols-[minmax(0,1fr)_372px] lg:items-start"
+            ? "chat-screen page grid min-h-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)] gap-12 pt-3 md:pt-4 lg:grid-cols-[minmax(0,1fr)_372px]"
             : "flex flex-1 flex-col"
         }
       >
         <section
-          className={`flex flex-1 flex-col gap-4 ${
+          className={`flex flex-1 flex-col ${
             isChatOpen
-              ? "h-full lg:min-h-[calc(100dvh-130px)]"
-              : "justify-between pt-4 md:justify-center md:gap-6 md:pt-5"
+              ? "min-h-0 gap-2"
+              : "justify-between gap-4 pt-4 md:justify-center md:gap-6 md:pt-5"
           }`}
         >
           {isChatOpen ? (
@@ -94,14 +95,20 @@ export default function HomePage() {
                   </button>
                 )}
               </div>
-              {hasMessages ? <Conversation /> : <ChatGreeting mood={mood} feeling={feeling} />}
-              {/* Genie stands after the last message and scrolls with it, so it never covers a button. */}
-              {hasMessages && <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />}
+              {hasMessages ? (
+                <ChatScroll newest={`${messages.length} ${progress}`}>
+                  <Conversation />
+                  {/* Genie stands after the last message and scrolls with it, so it never covers a button. */}
+                  <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />
+                </ChatScroll>
+              ) : (
+                <ChatGreeting mood={mood} feeling={feeling} />
+              )}
             </>
           ) : (
             <MoodStage slides={slides} moodIndex={moodIndex} onMoodChange={setMoodIndex} onShow={showMood} />
           )}
-          <div className={`flex flex-col gap-2 ${isChatOpen ? "chat-dock sticky bottom-19 z-10 mx-auto w-full max-w-3xl pb-2 md:bottom-0 md:pb-3" : "page max-w-3xl"}`}>
+          <div className={`flex flex-col gap-2 ${isChatOpen ? "mx-auto w-full max-w-3xl" : "page max-w-3xl"}`}>
             {!isChatOpen && (
               // The key replays the entrance when the ideas change.
               <div key={mood.name} className="flex animate-[rise_.45s_both] flex-wrap justify-center gap-2 pb-1">
