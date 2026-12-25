@@ -26,11 +26,12 @@ Action = Literal[
 ]
 
 
-class WantedDish(BaseModel):
-    """One of several dishes in a message."""
+class CartChange(BaseModel):
+    """One change to the order. A message can ask for several."""
 
-    name: str = Field(max_length=80)
-    quantity: int | None = Field(default=None, ge=1, le=1000)
+    do: Literal["add", "remove", "set"] = Field(description="set = the exact number wanted, as in 'make it 3'")
+    dish: str = Field(max_length=80, description="A dish name, or a wish such as 'something light'")
+    quantity: int | None = Field(default=None, ge=0, le=1000, description="Only if they said a number")
 
 
 class Intent(BaseModel):
@@ -40,7 +41,7 @@ class Intent(BaseModel):
     just_browsing: bool = Field(default=False, description="True only for 'show me', 'suggest', 'what do you have' and similar")
     search_text: str | None = Field(default=None, max_length=200, description="Food words, including light, veg or dessert")
     restaurant_name: str | None = Field(default=None, max_length=80)
-    dishes: list[WantedDish] = Field(default=[], max_length=10, description="Only if they want two or more named dishes")
+    changes: list[CartChange] = Field(default=[], max_length=10, description="Every dish to add, remove or set")
     max_total: int | None = Field(default=None, gt=0, description="Budget in rupees")
     max_eta_minutes: int | None = Field(default=None, gt=0)
     spice: Literal["mild", "medium", "spicy"] | None = None

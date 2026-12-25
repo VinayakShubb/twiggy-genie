@@ -1,13 +1,21 @@
 """Checks the parts of Genie that use no model and no database."""
 
 import asyncio
+from itertools import permutations
 
 import pytest
 from langchain_core.messages import AIMessage
 
 from app.agent import models
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question
-from app.agent.simple_parse import correct_intent, find_stated_allergens, parse_without_model, read_bare_number
+from app.agent.dish_names import DISH_NAMES, fix_spelling
+from app.agent.simple_parse import (
+    correct_intent,
+    find_several_dishes,
+    find_stated_allergens,
+    parse_without_model,
+    read_bare_number,
+)
 from app.agent.state import Intent
 from app.agent.wording import keep_checked_sentences
 from app.agent.yesno import read_yes_or_no
@@ -149,3 +157,30 @@ def test_an_overloaded_model_is_skipped_and_then_rested(monkeypatch: pytest.Monk
         assert asyncio.run(answer) == "ok"
     assert used == ["working", "working"]
     assert busy.calls == 1
+
+
+@pytest.mark.parametrize(
+    ("written", "meant"),
+    [
+        ("medu wada", "medu vada"),
+        ("lemon rise", "lemon rice"),
+        ("pavbhaji", "pav bhaji"),
+        ("gulab jaman", "gulab jamun"),
+        # A correct food word must never turn into another one, above all not veg into egg.
+        ("veg biryani", "veg biryani"),
+        ("something rich", "something rich"),
+        ("pizza", "pizza"),
+    ],
+)
+def test_spelling_is_fixed_only_for_real_dishes(written: str, meant: str) -> None:
+    assert fix_spelling(written) == meant
+
+
+def test_every_pair_of_dishes_is_understood_without_a_model() -> None:
+    names = DISH_NAMES.lower().split(", ")
+    for first, second in permutations(names, 2):
+        changes = find_several_dishes(f"add 2 {first} and {second} also")
+        assert [(change.do, change.dish, change.quantity) for change in changes] == [
+            ("add", first, 2),
+            ("add", second, None),
+        ]

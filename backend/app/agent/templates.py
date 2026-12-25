@@ -3,6 +3,7 @@
 import re
 from typing import Any
 
+from app.agent.dish_names import find_dish_names
 from app.schemas import OrderLine
 
 
@@ -77,9 +78,10 @@ def build_already_added_note(item: dict[str, Any]) -> str:
     return f"{item['name']} is already in your cart ({item['quantity']}). Say \"one more {item['name']}\" to add another."
 
 
-def build_not_sold_here_note(dish_name: str, restaurant_name: str, seller: str | None) -> str:
-    """Why a dish can't join this order, and how to get it."""
-    note = f"{restaurant_name} doesn't have {dish_name.title()}"
+def build_not_sold_here_note(wanted: str, restaurant_name: str, seller: str | None) -> str:
+    """Why a dish or a wish can't join this order, and how to get it."""
+    is_dish = bool(find_dish_names(wanted))
+    note = f"{restaurant_name} doesn't have " + (wanted.title() if is_dish else f"anything like \"{wanted}\"")
     if seller is None:
         return f"{note}, and I couldn't find it anywhere else for you."
     return f"{note}. {seller} does, but one order can only come from one restaurant. You can order it separately after this."

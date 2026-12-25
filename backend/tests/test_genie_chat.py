@@ -10,7 +10,7 @@ import httpx
 import pytest
 from langchain_core.messages import AIMessage
 
-from app.agent import steps_choose, steps_food, steps_talk
+from app.agent import steps_changes, steps_choose, steps_food, steps_talk
 from app.agent.models import AllModelsFailedError
 from app.config import get_settings
 from app.services import clock
@@ -25,14 +25,14 @@ Say = Callable[..., Awaitable[dict[str, Any]]]
 @pytest.fixture(autouse=True)
 def model_answers(monkeypatch: pytest.MonkeyPatch) -> dict[str, list[dict[str, Any]]]:
     """A fake model. Tests queue its answers. With an empty queue it acts as if every model is down."""
-    answers: dict[str, list[dict[str, Any]]] = {"understand": [], "choose": [], "talk": []}
+    answers: dict[str, list[dict[str, Any]]] = {"understand": [], "choose": [], "talk": [], "pick": []}
 
     async def fake_ask_models(step: str, messages: Any, tools: Any, read_answer: Any, emit: Any, must_use: Any = None) -> Any:
         if not answers[step]:
             raise AllModelsFailedError(step)
         return read_answer(AIMessage("", tool_calls=[{"id": "1", **answers[step].pop(0)}]))
 
-    for steps in (steps_food, steps_choose, steps_talk):
+    for steps in (steps_food, steps_changes, steps_choose, steps_talk):
         monkeypatch.setattr(steps, "ask_models", fake_ask_models)
     monkeypatch.setattr(clock, "get_now", lambda: LUNCH_TIME)
     monkeypatch.setattr(get_settings(), "enforce_open_hours", False)
@@ -354,6 +354,39 @@ async def test_several_dishes_one_after_another(create_token: CreateToken, say: 
     assert [item["quantity"] for item in turn["preview"]["items"]] == [1, 2, 1]
     turn = await say(token, "add one more pav bhaji")
     assert [item["quantity"] for item in turn["preview"]["items"]] == [2, 2, 1]
+
+
+async def test_several_dishes_changed_at_once(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient, model_answers: dict
+) -> None:
+    # A live check went wrong here: "make it 3" added three more, and only one dish could be removed.
+    token = await create_token()
+    for dish_id in ("D0001", "D0005"):
+        await client.post("/api/cart/items", json={"dish_id": dish_id}, headers=build_auth_header(token))
+    changes = [{"do": "set", "dish": "dosa", "quantity": 3}, {"do": "remove", "dish": "idli"}, {"do": "add", "dish": "medu wada"}]
+    model_answers["understand"].append(fill_form(action="add", changes=changes))
+    turn = await say(token, "make it 3 dosas, remove the idli and add a medu wada")
+    items = [(item["name"].partition(" (")[0], item["quantity"]) for item in turn["preview"]["items"]]
+    assert items == [("Mysore Masala Dosa", 3), ("Medu Vada", 1)]
+    turn = await say(token, "remove the mysore masala dosa and medu vada")
+    assert "Removed Mysore Masala Dosa. Removed Medu Vada" in turn["text"] and "preview" not in turn
+
+
+async def test_several_dishes_with_a_wish(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient, model_answers: dict
+) -> None:
+    token = await create_token()
+    await client.post("/api/cart/items", json={"dish_id": "D0001"}, headers=build_auth_header(token))
+    model_answers["understand"].append(fill_form(action="find_food", search_text="something light"))
+    model_answers["pick"].append({"name": "pick_dish", "args": {"dish_id": "none"}})
+    turn = await say(token, "something light too")
+    # Nothing is forced into the cart, and the order stays ready.
+    assert len(turn["preview"]["items"]) == 1 and "doesn't have anything like" in turn["text"]
+    model_answers["understand"].append(fill_form(action="add", changes=[{"do": "add", "dish": "something light"}]))
+    model_answers["pick"].append({"name": "pick_dish", "args": {"dish_id": "D0005"}})
+    # D0005 may not be the best-rated idli, and only dishes from the short list count. So nothing invented gets in.
+    turn = await say(token, "add something light")
+    assert {item["name"].partition(" (")[0] for item in turn["preview"]["items"]} <= {"Mysore Masala Dosa", "Idli Sambar"}
 
 
 async def test_several_dishes_in_the_first_message(

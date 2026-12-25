@@ -7,11 +7,11 @@ from langgraph.runtime import Runtime
 
 from app.agent import templates
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question, has_food_words, is_too_vague
-from app.agent.dish_names import find_dish_names
+from app.agent.dish_names import keep_dish_only
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import UNDERSTAND_INSTRUCTIONS
 from app.agent.simple_parse import ASKS_ABOUT_CART, OPEN_NOW, correct_intent, find_stated_allergens, parse_without_model, read_bare_number
-from app.agent.state import ChatContext, ChatState, Intent, WantedDish
+from app.agent.state import CartChange, ChatContext, ChatState, Intent
 from app.agent.steps_order import build_refusal
 from app.agent.wording import HELP_TEXT, keep_checked_sentences
 from app.services.guardrails import DIETS_BY_STRICTNESS
@@ -82,16 +82,16 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
     }
 
 
-def get_wanted_dishes(intent: Intent) -> list[WantedDish]:
-    """The dishes to add by name: several at once, or one more for the cart."""
-    if intent.just_browsing or intent.action not in {"find_food", "add"}:
+def get_cart_changes(intent: Intent) -> list[CartChange]:
+    """The changes for the change_order step: several at once, or one more dish."""
+    if intent.just_browsing or intent.action not in {"find_food", "add", "remove", "change_quantity"}:
         return []
-    if len(intent.dishes) >= 2:
-        return intent.dishes
-    text = intent.dishes[0].name if intent.dishes else intent.search_text or intent.refers_to_item or ""
-    if intent.action == "add" and (names := find_dish_names(text)):
-        return [WantedDish(name=names[0], quantity=intent.quantity or None)]
-    return []
+    if len(intent.changes) >= 2:
+        return intent.changes
+    if intent.action != "add":
+        return []
+    wish = intent.search_text or intent.refers_to_item
+    return intent.changes or ([CartChange(do="add", dish=keep_dish_only(wish)[:80], quantity=intent.quantity)] if wish else [])
 
 
 async def decide(state: ChatState) -> ChatState:
@@ -103,6 +103,9 @@ async def decide(state: ChatState) -> ChatState:
         return {"pending_action": paused, "next_step": "run_action", "asked_question": False}
     if intent.action == "checkout" and state.get("paused_confirmation"):
         return {"notes": ["I just need a clear yes for this one."], "next_step": "preview", "asked_question": False}
+    changes = get_cart_changes(intent)
+    if len(changes) >= 2:
+        return {"next_step": "change_order", "asked_question": False}
     if next_step := NEXT_STEP_FOR_ACTION.get(intent.action):
         return {"next_step": next_step, "asked_question": False}
     if intent.action == "reorder_usual":
@@ -112,16 +115,13 @@ async def decide(state: ChatState) -> ChatState:
         note = keep_checked_sentences(intent.reply, [], allow_questions=True) or HELP_TEXT
         return {"notes": [note], "next_step": "reply", "asked_question": False}
 
-    wanted_dishes = get_wanted_dishes(intent)
-    if len(wanted_dishes) >= 2:
-        return {"next_step": "add_named_dishes", "asked_question": False}
     shown_dishes = state.get("last_shown_dishes", [])
     for words in (intent.refers_to_item, intent.search_text):
         if not intent.just_browsing and find_matching_dishes(words, shown_dishes):
             named_intent = {**state["intent"], "refers_to_item": words}
             return {"intent": named_intent, "next_step": "add_shown_dish", "asked_question": False}
-    if wanted_dishes:
-        return {"next_step": "add_named_dishes", "asked_question": False}
+    if changes:
+        return {"next_step": "change_order", "asked_question": False}
     question = find_question(intent, state.get("asked_question", False))
     if question:
         if is_too_vague(intent) and "?" in (intent.reply or ""):

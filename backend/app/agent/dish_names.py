@@ -1,4 +1,7 @@
-"""The names of all dishes Twiggy sells, and a way to find them in a message."""
+"""The names of all dishes Twiggy sells, and ways to find them in a message."""
+
+import re
+from difflib import get_close_matches
 
 DISH_NAMES = (
     "Aloo Paratha, Bhel Puri, Butter Chicken, Chettinad Chicken, Chicken Kathi Roll, Chilli Paneer, Chocolate Brownie, "
@@ -22,3 +25,27 @@ def find_dish_names(text: str) -> list[str]:
             found[position] = name
             text = text.replace(name, "#" * len(name))
     return [found[position] for position in sorted(found)]
+
+
+def fix_spelling(name: str) -> str:
+    """Turn "medu wada" into "medu vada". Only the misspelled word changes, and only if that gives a real dish.
+
+    A correct food word never changes. Otherwise "veg biryani" would become "egg biryani".
+    """
+    food_words = set(re.findall(r"[a-z]+", DISH_NAMES.lower()))
+    joined = {dish.replace(" ", ""): dish for dish in DISH_NAMES.lower().split(", ")}
+    if name.lower().strip() in joined:
+        return joined[name.lower().strip()]
+    fixed = []
+    for word in name.lower().split():
+        close = [] if word in food_words else get_close_matches(word, food_words, n=1, cutoff=0.7)
+        fixed.append(close[0] if close else word)
+    return " ".join(fixed) if find_dish_names(" ".join(fixed)) else name
+
+
+def keep_dish_only(text: str) -> str:
+    """Turn "add more pav bhaji large" into "pav bhaji large". A wish such as "something light" stays as it is."""
+    text = fix_spelling(text)
+    names = find_dish_names(text)
+    versions = re.findall(r"\b(?:regular|large|combo|special)\b", text.lower())
+    return " ".join([names[0], *versions]) if names else text
