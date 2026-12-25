@@ -231,6 +231,12 @@ async def look_elsewhere(wanted: str, order: Order, state: ChatState, runtime: R
     # Three different desserts are more useful than one dessert from three places.
     different = list({get_base_name(dish): dish for dish in reversed(dishes)}.values())[::-1]
     dishes = (different if len(different) > 1 else dishes)[:MAX_SUGGESTIONS]
+    if not dishes and found.get("alternatives_kind") == "blocked":
+        # It is sold, but not safe for this user. "I couldn't find it" would be wrong.
+        allergies = set((await runtime.context.call_tool("get_profile"))["profile"]["allergens"])
+        avoided = allergies | set(state.get("stated_allergens", []))
+        order.problems.append(templates.build_blocked_note(wanted, found["filtered_note"], avoided, allergies))
+        return
     order.problems.append(templates.build_not_sold_here_note(wanted, order.restaurant_name, bool(dishes)))
     order.from_elsewhere += [dish for dish in dishes if dish not in order.from_elsewhere]
 

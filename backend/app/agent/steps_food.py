@@ -8,14 +8,15 @@ from langgraph.runtime import Runtime
 
 from app.agent import special_requests, templates
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question, has_food_words, is_too_vague
-from app.agent.dish_names import keep_dish_only
+from app.agent.dish_names import find_wanted_dish_names, keep_dish_only
 from app.agent.models import AllModelsFailedError, ask_models
-from app.agent.prompts import UNDERSTAND_INSTRUCTIONS
+from app.agent.prompts import UNDERSTAND_INSTRUCTIONS, describe_spoken_words
 from app.agent.simple_parse import (
     ASKS_ABOUT_CART,
     OPEN_NOW,
     SUGGESTING,
     correct_intent,
+    find_named_pick,
     find_stated_allergens,
     parse_without_model,
     read_bare_number,
@@ -23,6 +24,7 @@ from app.agent.simple_parse import (
 from app.agent.state import CartChange, ChatContext, ChatState, Intent
 from app.agent.steps_order import build_refusal
 from app.agent.wording import HELP_TEXT, keep_checked_sentences
+from app.agent.yesno import is_order_command
 from app.services.guardrails import DIETS_BY_STRICTNESS
 from app.services.search_text import find_price_range
 
@@ -52,7 +54,7 @@ def build_conversation(state: ChatState) -> list[BaseMessage]:
     messages: list[BaseMessage] = [SystemMessage(UNDERSTAND_INSTRUCTIONS)]
     for entry in state.get("history", [])[-4:]:
         messages.append(HumanMessage(entry["text"]) if entry["role"] == "user" else AIMessage(entry["text"]))
-    return [*messages, HumanMessage(state["message"])]
+    return [*messages, HumanMessage(state["message"] + describe_spoken_words(state))]
 
 
 def find_other_pick(state: ChatState) -> str | None:
@@ -80,6 +82,11 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
         shown = state["offered_dishes"]
         return {"intent": intent.model_dump(), "unanswered_intent": None, "last_shown_dishes": shown, "next_step": "decide"}
 
+    shown = state.get("last_shown_dishes") or state.get("offered_dishes", [])
+    spoken = state.get("spoken_words") or ""
+    if named_pick := find_named_pick(state["message"], shown) or find_named_pick(spoken, shown):
+        return {"intent": named_pick.model_dump(), "unanswered_intent": None, "last_shown_dishes": shown, "next_step": "decide"}
+
     if ASKS_ABOUT_CART.search(state["message"].lower()):
         return {"intent": Intent(action="question").model_dump(), "unanswered_intent": None, "next_step": "decide"}
 
@@ -100,7 +107,7 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
 
     # Limits stay for the whole chat and only grow. The rules look for allergies too, in case the model missed one.
     allergens = set(state.get("stated_allergens", [])) | set(intent.stated_allergens)
-    allergens |= find_stated_allergens(state["message"])
+    allergens |= find_stated_allergens(state["message"]) | find_stated_allergens(spoken)
     diets = [diet for diet in (state.get("stated_diet"), intent.stated_diet) if diet]
     return {
         "intent": intent.model_dump(),
@@ -162,6 +169,15 @@ async def decide(state: ChatState) -> ChatState:
         # Genie had just asked to empty the cart for a new dish, so this is a yes. Asking again would lose the dish.
         return {"pending_action": paused, "next_step": "run_action", "asked_question": False}
     if intent.action == "checkout" and state.get("paused_confirmation"):
+        last_answer = state["history"][-1]["text"].lower() if state.get("history") else ""
+        new_dishes = [name for name in find_wanted_dish_names(state["message"]) if name not in last_answer]
+        if new_dishes:
+            # "Order the pani puri" while a dosa waits for its yes is about the pani puri.
+            new_request = Intent(action="find_food", search_text=new_dishes[0], quantity=intent.quantity)
+            return {"intent": new_request.model_dump(), "next_step": "find", "asked_question": False}
+        if is_order_command(state["message"]) and state.get("heard_reply", True):
+            # The model and the rules both read it as a yes. The server still checks the confirmation.
+            return {"confirmation": state["paused_confirmation"], "next_step": "place", "asked_question": False}
         return {"notes": ["Say yes or place it, and I'll order this."], "next_step": "preview", "asked_question": False}
     if special_requests.IMPOSSIBLE_AMOUNT.search(state["message"].lower()) and intent.action in {"find_food", "add"}:
         return {"notes": [special_requests.ALLOWED_AMOUNTS_NOTE], "next_step": "reply", "asked_question": True}

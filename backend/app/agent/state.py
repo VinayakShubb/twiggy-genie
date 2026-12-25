@@ -67,6 +67,8 @@ class ChatState(TypedDict, total=False):
 
     # The current turn. Reset by the listen step.
     message: str
+    # The same message in Hindi letters, if it was spoken in Hindi.
+    spoken_words: str | None
     # False if the user interrupted Genie's spoken answer. They may then not have heard the total.
     heard_reply: bool
     next_step: str

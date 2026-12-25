@@ -8,6 +8,7 @@ from uuid import UUID
 
 from langgraph.graph.state import CompiledStateGraph
 
+from app.agent.dish_names import write_food_in_english
 from app.agent.mcp_client import build_tool_caller
 from app.agent.spoken import build_spoken_reply, find_language
 from app.agent.state import ChatContext
@@ -74,7 +75,12 @@ def start_turn(
         try:
             context = ChatContext(call_tool=build_tool_caller(token, emit), emit=emit)
             settings = {"configurable": {"thread_id": chat_key}}
-            question = {"message": message, "heard_reply": voice is None or voice.heard_reply}
+            spoken_words = voice.original_words if voice and voice.spoken_language in {"hi", "hinglish"} else None
+            question = {
+                "message": write_food_in_english(message),
+                "spoken_words": write_food_in_english(spoken_words) if spoken_words else None,
+                "heard_reply": voice is None or voice.heard_reply,
+            }
             await graph.ainvoke(question, settings, context=context, durability="exit")
             await asyncio.gather(*speaking)
         except Exception:

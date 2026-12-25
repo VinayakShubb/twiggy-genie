@@ -78,6 +78,12 @@ def describe_time() -> str:
     return next(name for ends_at, name in parts if now.hour < ends_at)
 
 
+def describe_spoken_words(state: ChatState) -> str:
+    """What a voice user said in Hindi letters. The version in English letters may be misheard."""
+    spoken = state.get("spoken_words")
+    return f"\n(Spoken. In their own language, which is more exact: {json.dumps(spoken, ensure_ascii=False)})" if spoken else ""
+
+
 def describe_conversation(state: ChatState) -> str:
     """The last few messages, the new one and the time, in few tokens."""
     earlier = [f"{entry['role']}: {entry['text'][:200]}" for entry in state.get("history", [])[-MESSAGES_TO_REPEAT:]]
@@ -85,6 +91,6 @@ def describe_conversation(state: ChatState) -> str:
         [
             f"It is {describe_time()}.",
             f"Earlier messages: {json.dumps(earlier, ensure_ascii=False)}",
-            f"User's request: {json.dumps(state['message'], ensure_ascii=False)}",
+            f"User's request: {json.dumps(state['message'], ensure_ascii=False)}{describe_spoken_words(state)}",
         ]
     )

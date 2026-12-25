@@ -22,7 +22,12 @@ export type ChatMessage = {
 type Cards = Pick<ChatMessage, "dishes" | "preview" | "order">;
 
 /** What the server needs to know to answer aloud, see VoiceTurn in schemas.py. */
-type VoiceTurn = { last_language: Speech["language"]; spoken_language: Heard["language"]; heard_reply: boolean };
+type VoiceTurn = {
+  last_language: Speech["language"];
+  spoken_language: Heard["language"];
+  original_words: string | null;
+  heard_reply: boolean;
+};
 type TakeOver = (text: string, shownAs?: string) => void;
 
 type Chat = {

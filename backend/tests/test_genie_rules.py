@@ -8,10 +8,11 @@ from langchain_core.messages import AIMessage
 
 from app.agent import models
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question
-from app.agent.dish_names import DISH_NAMES, fix_spelling
+from app.agent.dish_names import DISH_NAMES, find_wanted_dish_names, fix_spelling, write_food_in_english
 from app.agent import templates
 from app.agent.simple_parse import (
     correct_intent,
+    find_named_pick,
     find_several_dishes,
     find_stated_allergens,
     find_wanted_allergens,
@@ -21,13 +22,13 @@ from app.agent.simple_parse import (
 from app.agent.special_requests import list_limits
 from app.agent.state import CartChange, Intent
 from app.agent.wording import keep_checked_sentences
-from app.agent.yesno import choose_words_to_read, is_goodbye, read_yes_or_no
+from app.agent.yesno import choose_words_to_read, is_goodbye, is_order_command, read_yes_or_no
 from app.services.search_text import split_query, understand_words
 from app.models import Profile
 from app.services.guardrails import make_stricter_profile
 
 
-@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "Anji, karada order.", "Haan, place kardu.", "हाँ जी, प्लेस कर दो", "हाँ भाई, ओड़र प्लेस कर दो।", "ठीक है, मंगवा दो।", "जी हाँ, ओडर कर दीजिये।", "Yes, order.", "Yes please the order.", "हाँ, ऑर्डर कर दो।", "go ahead 👍", "Place it if its taking orders"])
+@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "Anji, karada order.", "Haan, place kardu.", "हाँ जी, प्लेस कर दो", "हाँ भाई, ओड़र प्लेस कर दो।", "ठीक है, मंगवा दो।", "जी हाँ, ओडर कर दीजिये।", "yeah, place it", "Hanji place kar do", "haan order kar lo", "ऑर्डर कर लो", "Yes, order.", "Yes please the order.", "हाँ, ऑर्डर कर दो।", "go ahead 👍", "Place it if its taking orders"])
 def test_clear_yes(message: str) -> None:
     assert read_yes_or_no(message) == "yes"
 
@@ -309,3 +310,62 @@ def test_hindi_allergies_are_understood(message: str, expected: set[str]) -> Non
 )
 def test_the_users_own_words_decide_a_yes(text: str, original: str | None, is_original_read: bool) -> None:
     assert choose_words_to_read(text, original) == (original if is_original_read else text)
+
+
+OFFERED = [
+    {"name": "Pani Puri (Special)", "price": 92},
+    {"name": "Pav Bhaji (Regular)", "price": 114},
+    {"name": "Pav Bhaji (Large)", "price": 150},
+]
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("ठीक है पानी पूरी स्पेशल 92 रुपेस का आर्डर कर लो", ("1", None)),
+        ("Okay, order Pani Puri Special for 92 rupees.", ("1", None)),
+        ("मैंने पानी पूरी बोला मस्मैसूर मसाल दोसा नहीं", ("1", None)),
+        ("I said pani puri, not mysore masala dosa", ("1", None)),
+        ("order kar do pani puri", ("1", None)),
+        ("2 pani puri please", ("1", 2)),
+        ("do plate pani puri mangwa do", ("1", 2)),
+        ("pav bhaji large", ("3", None)),
+        ("pav bhaji", None),
+        ("is the pani puri spicy?", None),
+        ("pani puri nahi chahiye", None),
+        ("pani puri and pav bhaji large", None),
+        ("pani puri under 50", None),
+        ("no peanuts in the pani puri, I am allergic to peanuts", None),
+        ("masala dosa", None),
+    ],
+)
+def test_a_named_dish_from_the_list_is_taken(message: str, expected: tuple[str, int | None] | None) -> None:
+    pick = find_named_pick(write_food_in_english(message), OFFERED)
+    assert (pick and (pick.refers_to_item, pick.quantity)) == expected
+
+
+def test_a_price_is_not_a_number_of_portions() -> None:
+    intent = Intent(action="find_food", search_text="pani puri", quantity=92, changes=[CartChange(do="add", dish="pani puri", quantity=92)])
+    fixed = correct_intent(intent, "Theek hai pani puri special 92 rupees ka order kar lo")
+    assert fixed.quantity is None and fixed.changes[0].quantity is None
+    assert parse_without_model("pani puri 92 rupees ka order").quantity is None
+    assert find_wanted_dish_names("masala dosa nahi, pav bhaji") == ["pav bhaji"]
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("arre maine bola na place kar do", True),
+        ("I told you already, place the order", True),
+        ("मैंने बोला ना ऑर्डर कर दो", True),
+        ("don't place it", False),
+        ("order mat karo place kar do", False),
+        ("place it tomorrow", False),
+        ("will you place the order?", False),
+        ("place the order and add a coke", False),
+        ("pehle total batao phir order kar do", False),
+        ("place it for two", False),
+    ],
+)
+def test_a_clear_command_among_other_words(message: str, expected: bool) -> None:
+    assert is_order_command(message) is expected

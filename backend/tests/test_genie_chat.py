@@ -599,3 +599,34 @@ async def test_safety_questions_are_answered_from_the_data(create_token: CreateT
     model_answers["talk"].append({"name": "answer", "args": {"say": "Don't worry about a thing!"}})
     turn = await say(token, "is the first one safe for me?")
     assert "The restaurant lists" in turn["text"] and "worry" not in turn["text"]
+
+
+async def test_a_picked_dish_replaces_the_waiting_one(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token("veg", allergens=["peanut"])
+    waiting = (await say(token, "order a mysore masala dosa"))["preview"]
+    offered = (await say(token, "order dabeli"))["options"]["dishes"][0]
+    answer = await say(token, f"theek hai {offered['name']} {offered['price']} rupees ka order kar lo")
+    assert [item["name"] for item in answer["preview"]["items"]] == [offered["name"]] != [waiting["items"][0]["name"]]
+
+
+async def test_a_checkout_that_names_another_dish_is_not_the_waiting_order(
+    create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    token = await create_token("veg")
+    await say(token, "order a mysore masala dosa")
+    model_answers["understand"].append(fill_form(action="checkout"))
+    answer = await say(token, "pav bhaji ka order kar lo")
+    assert "Pav Bhaji" in answer["preview"]["items"][0]["name"]
+
+
+async def test_a_yes_in_the_users_own_words_places_the_order(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token("veg")
+    await say(token, "order a masala dosa")
+    model_answers["understand"].append(fill_form(action="checkout"))
+    assert (await say(token, "arre maine bola na place kar do"))["order"]["status"] == "PLACED"
+
+
+async def test_extra_words_do_not_hide_a_dish(create_token: CreateToken, say: Say) -> None:
+    for words, name in [("pani puri special", "Pani Puri"), ("rasmalai special fresh wala", "Rasmalai"), ("vada pav garam wala", "Vada Pav")]:
+        answer = await say(await create_token("veg"), f"order {words}")
+        assert name in answer["preview"]["items"][0]["name"]

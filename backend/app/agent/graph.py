@@ -46,6 +46,7 @@ ARROWS = {
         "change_cart",
         "swap",
         "preview",
+        "place",
         "track",
         "ask_before_action",
         "run_action",

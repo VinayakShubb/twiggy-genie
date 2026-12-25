@@ -58,6 +58,8 @@ export type Heard = {
   language: "en" | "hi" | "hinglish" | null;
   /** The user's own words, when the text is a translation of them. */
   shown_as: string | null;
+  /** Everything that was said, in the user's own language. */
+  original: string | null;
 };
 
 /** Send a recording and return what was said. */

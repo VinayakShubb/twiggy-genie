@@ -29,4 +29,5 @@ async def voice(request: Request, user: Annotated[User, Depends(get_current_user
         text=choose_words_to_read(heard.text, heard.original),
         language=heard.language,
         shown_as=choose_words_to_show(heard),
+        original=heard.original and heard.original[:1000],
     )

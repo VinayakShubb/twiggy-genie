@@ -7,7 +7,7 @@ from typing import Literal
 # Weak agreement. With a "thank you" it means goodbye, not yes.
 OKAY = r"ok|okay|alright|all right|fine|thats fine|theek hai"
 # "Kar do" is "do it". "दो" stays in Hindi letters, because it also means two and must not look like the English "do".
-KAR_DO = r"(?:kar|mangwa) (?:do|दो|dijiye|dena)"
+KAR_DO = r"(?:kar|mangwa) (?:do|दो|dijiye|dena|lo|lijiye)"
 AGREE = (
     OKAY + r"|yes|y|yeah|yea|ya|yep|yup|sure|of course|absolutely|definitely|confirm|confirmed|done|go ahead|go for it"
     r"|(?:confirm|place|order|get|book|do) (?:it|this|that|(?:the |my |this |that )?order)|works for me|that works"
@@ -21,6 +21,15 @@ AFTER_YES = r"order|the order"
 CLEAR_YES = re.compile(rf"(?:(?:{AROUND}) )*(?:{AGREE})(?: (?:{AGREE}|{AROUND}|{AFTER_YES}))*")
 # "Place it if it's taking orders" is a full yes, because placing always checks that first.
 ALREADY_CHECKED = re.compile(r" if (?:its|it is|they are|theyre|the restaurant is) (?:still )?(?:taking|accepting) orders(?: now)?$")
+
+# "I told you already, place the order": a clear command with other words around it.
+ORDER_COMMAND = re.compile(rf"\b(?:place (?:it|this|that|(?:the |my )?order)|order it|confirm|(?:place|order) {KAR_DO}|{KAR_DO} (?:place|order))(?= |$)")
+# With any of these, the command may be off, for later, or for something else.
+MAKES_IT_UNCLEAR = re.compile(
+    r"\b(?:no|not|dont|never|nahi|mat|but|lekin|par|magar|if|agar|when|after|before|first|pehle|later|baad|tomorrow|kal|wait|ruko|instead"
+    r"|and|aur|also|bhi|change|remove|cancel|how|what|which|why|will|did|kya|kyu|kyun|kaise|kitna|kitne|from|one|two|three|four|five|teen|char)\b"
+    r"|\d|पहले|बाद|अगर|क्या|क्यों|कैसे|कितन|कल|भी|हटा"
+)
 
 GOODBYE = r"thanks|thank you|bye|goodbye|good night|shukriya|dhanyavaad|dhanyawad|धन्यवाद|शुक्रिया"
 AROUND_GOODBYE = rf"{OKAY}|so much|very much|a lot|genie|thats all|thats it|great|good|perfect|nice|cool|bas|and|for now"
@@ -37,7 +46,7 @@ SAME_WORDS = {
     "krdo": "kar do", "kardu": "kar do", "karada": "kar do", "mangwado": "mangwa do", "thik": "theek", "teeke": "theek hai",
     "nahin": "nahi", "nihin": "nahi",
     "हाँ": "haan", "हां": "haan", "हा": "haan", "हाँजी": "haan ji", "हांजी": "haan ji", "जी": "ji", "यस": "yes", "ओके": "ok",
-    "कर": "kar", "करदो": "kar do", "दीजिए": "dijiye", "दीजिये": "dijiye", "देना": "dena", "मंगवा": "mangwa", "मँगवा": "mangwa",
+    "कर": "kar", "लो": "lo", "लीजिए": "lijiye", "लीजिये": "lijiye", "मैंने": "maine", "बोला": "bola", "करदो": "kar do", "दीजिए": "dijiye", "दीजिये": "dijiye", "देना": "dena", "मंगवा": "mangwa", "मँगवा": "mangwa",
     "प्लेस": "place", "प्लीज": "please", "प्लीज़": "please", "कन्फर्म": "confirm", "ऑर्डर": "order", "आर्डर": "order", "ओर्डर": "order",
     "ओडर": "order", "ओड़र": "order", "ऑडर": "order", "ठीक": "theek", "है": "hai", "सही": "sahi", "बिल्कुल": "bilkul",
     "भाई": "bhai", "यार": "yaar", "ना": "na", "नहीं": "nahi", "मत": "mat", "करो": "karo", "अभी": "abhi", "रहने": "rehne",
@@ -71,6 +80,12 @@ def read_yes_or_no(message: str) -> Literal["yes", "no"] | None:
     if phrase in NO_PHRASES:
         return "no"
     return None
+
+
+def is_order_command(message: str) -> bool:
+    """True for "arre maine bola na, place kar do". It only counts if the model also reads the message as "place it"."""
+    phrase = simplify(message)
+    return "?" not in message and bool(ORDER_COMMAND.search(phrase)) and not MAKES_IT_UNCLEAR.search(phrase)
 
 
 def is_goodbye(message: str) -> bool:

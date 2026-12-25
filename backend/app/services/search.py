@@ -87,11 +87,25 @@ def find_named_restaurants(words: set[str], restaurants: list[Restaurant]) -> tu
     return set(), words
 
 
+# Sizes that belong to a dish name, as in "Pani Puri (Special)".
+VERSION_WORDS = {"regular", "large", "combo", "special"}
+
+
 def matches_words(dish: Dish, restaurant: Restaurant, meaning: QueryMeaning) -> bool:
     """Compare the search words with the dish name and the real cuisine, never the restaurant name."""
     if meaning.cuisines and restaurant.cuisine not in meaning.cuisines:
         return False
-    return meaning.words <= get_words(f"{dish.base_name} {restaurant.cuisine}")
+    # "Pani puri special" names a version. "Something special" doesn't, so a version word alone matches nothing.
+    dish_name = dish.name if meaning.words - VERSION_WORDS else dish.base_name
+    return meaning.words <= get_words(f"{dish_name} {restaurant.cuisine}")
+
+
+def keep_named_dish(words: set[str], dishes: list[DishMatch]) -> set[str]:
+    """Keep only the dish name if extra words, as in "pani puri special fresh wala", make the search find nothing."""
+    if any(words <= get_words(f"{match.dish.name} {match.restaurant.cuisine}") for match in dishes):
+        return words
+    named = [name for match in dishes if (name := get_words(match.dish.base_name)) <= words]
+    return max(named, key=len, default=words)
 
 
 def matches_filters(match: DishMatch, filters: SearchFilters, meaning: QueryMeaning) -> bool:
@@ -252,6 +266,7 @@ async def search_restaurants(session: AsyncSession, user_id: UUID, filters: Sear
 
     named_ids, other_words = find_named_restaurants(query.words, [match.restaurant for match in all_dishes])
     meaning = understand_words(other_words)
+    meaning.words = keep_named_dish(meaning.words, all_dishes)
     matches = [
         match
         for match in all_dishes

@@ -6,9 +6,10 @@ It also double-checks allergies, because missing one is dangerous.
 
 import re
 from difflib import get_close_matches
+from typing import Any
 
-from app.agent.dish_names import find_dish_names, fix_spelling, keep_dish_only
-from app.agent.special_requests import MONEY
+from app.agent.dish_names import find_dish_names, find_wanted_dish_names, fix_spelling, keep_dish_only
+from app.agent.special_requests import MONEY, list_limits
 from app.agent.state import Action, CartChange, Intent
 from app.services.search_text import (
     ALLERGEN_WORDS,
@@ -43,6 +44,14 @@ WANTS_IT = re.compile(r"\b(?:with|want|craving|like|love|add|extra|more)\b")
 MAY_BE_WARNING = re.compile(
     r"\b(?:no|not|never|without|free|allerg\w*|avoid|except|cant|cannot|dont|sick|hate|issues?|problems?|react\w*|intoleran\w*"
     r"|skip|remove|leave|nahi|nahin|mat|bina)\b"
+)
+# "The pani puri for 92 rupees" says which one, and not how many.
+MENTIONED_PRICE = re.compile(r"(?:₹|\brs\.?)\s*(\d+)|\b(\d+)\s*(?:₹|rs\b|rupee\w*|rupay\w*|rupe\w*|रुप\S*)")
+# With any of these, a message that names a dish does more than pick it.
+MORE_THAN_A_PICK = re.compile(
+    r"\?|\b(?:is|are|does|what|which|why|how|where|show|suggest|recommend|something|remove|delete|swap|replace|change|cancel|track"
+    r"|from|with|without|under|below|between|cheaper|kya|kaisa|kaisi|kitna|kitne|kahan|hata|hatao"
+    r"|two|three|four|five|six|seven|eight|nine|ten|teen|char|paanch|plates)\b|क्या|कैस|कितन|हटा|कहाँ"
 )
 MAKE_IT = re.compile(rf"\bmake\s+(?:it|that|them|the\s+(?P<item>[\w ]+?))\s+{NUMBER}\b")
 REMOVE = re.compile(r"\b(?:remove|delete|take out|hata do)\s+(?:the\s+|my\s+)?(?P<item>[\w ]+)")
@@ -200,12 +209,14 @@ def correct_intent(intent: Intent, message: str) -> Intent:
     # The steps for one removal or one new number read these fields.
     only = changes[0] if len(changes) == 1 and changes[0].do in {"remove", "set"} else None
     price_range = find_price_range(message) or (None, None)
+    prices = {int(first or second) for first, second in MENTIONED_PRICE.findall(message.lower())}
+    changes = [change.model_copy(update={"quantity": None}) if change.quantity in prices else change for change in changes]
     max_total = price_range[1] or intent.max_total or rules.max_total
     amounts = (intent.quantity, only.quantity if only else None, rules.quantity)
     # In "200 rupay ke andar" the number is the budget. Read as 200 portions, every dish would be too expensive.
     # The 13 in "from Spice Junction 13" is not 13 portions either.
     named = NUMBERED_RESTAURANT.search(message)
-    not_amounts = {None, max_total, *price_range, int(named.group(2)) if named else None}
+    not_amounts = {None, max_total, *price_range, *prices, int(named.group(2)) if named else None}
     quantity = next((amount for amount in amounts if amount not in not_amounts), None)
     return intent.model_copy(
         update={
@@ -224,6 +235,35 @@ def correct_intent(intent: Intent, message: str) -> Intent:
             "restaurant_name": restore_restaurant_number(intent.restaurant_name, message),
             "surprise_me": surprise_me,
         }
+    )
+
+
+def find_named_pick(message: str, shown_dishes: list[dict[str, Any]]) -> Intent | None:
+    """The order for one dish from the list, as in "okay, get the pani puri special for 92 rupees".
+
+    No model is needed, so none can lose the choice. Anything more complicated returns None and goes to the model.
+    """
+    text = message.lower()
+    names = find_wanted_dish_names(text)
+    if len(names) != 1 or list_limits(text) or find_stated_allergens(text) or NUMBERED_RESTAURANT.search(text):
+        return None
+    named = [dish for dish in shown_dishes if get_words(names[0]) <= get_words(dish["name"])]
+    if len(named) > 1:
+        # Two versions are on the list, so only one that was said in full is clear.
+        named = [dish for dish in named if get_words(dish["name"]) <= get_words(text)]
+    if len(named) != 1:
+        return None
+    text = re.sub(rf"\b{named[0]['price']}\b", " ", MENTIONED_PRICE.sub(" ", text))
+    # "Kar do pani puri" is "do it", and not two of them.
+    amount = re.search(rf"(?<!kar )(?<!de )\b{NUMBER}\s+(?:plates?\s+)?(?:of\s+)?{names[0]}", text)
+    if amount:
+        text = text.replace(amount.group(), " ")
+    if MORE_THAN_A_PICK.search(text) or re.search(r"\d", text):
+        return None
+    return Intent(
+        action="add" if ADDING.search(text) else "find_food",
+        refers_to_item=str(shown_dishes.index(named[0]) + 1),
+        quantity=read_number(amount.group(1)) if amount else None,
     )
 
 
@@ -278,6 +318,7 @@ def parse_without_model(message: str) -> Intent:
 
     limits = split_query(text)
     without_limits = PRICE_LIMIT.sub(" ", PRICE_RANGE.sub(" ", DELIVERY_TIME.sub(" ", text)))
+    without_limits = MENTIONED_PRICE.sub(" ", without_limits)
     amount = AMOUNT.search(without_limits)
     shown_item = SHOWN_ITEM.search(text)
     return Intent(
