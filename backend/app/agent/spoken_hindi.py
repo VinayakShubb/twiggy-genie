@@ -23,7 +23,6 @@ FIXED_SENTENCES = [
     (r"No problem, I haven't placed anything\..*", "कोई बात नहीं, मैंने order नहीं किया। कुछ हल्का, ज़्यादा spicy या सस्ता चाहिए, या कुछ और ही?"),
     (r"There is no order yet\..*", "अभी कोई order नहीं है। क्या खाने का मन है?"),
     (r"Which one would you like\? You can say.*", "कौन सा चाहिए? नाम या number बोल दीजिए।"),
-    (r"Let me say the total once more first\.", "एक बार total फिर से सुन लीजिए।"),
     (r"Say yes or place it, and I'll order this\.", "बस हाँ या place it बोल दीजिए, मैं order कर दूँगी।"),
     (r"You're welcome! See you soon\.", "आपका स्वागत है! फिर मिलते हैं।"),
     (r"You're welcome! I haven't placed.*", "आपका स्वागत है! Order अभी नहीं किया है, वो आपके cart में है। फिर मिलते हैं।"),

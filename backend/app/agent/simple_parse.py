@@ -90,6 +90,11 @@ ASKS_ABOUT_CART = re.compile(
     r"\b(?:did|have|has) (?:you|u|it)\b.{0,12}\badd|\bis (?:it|my|the)\b.*\bin (?:my|the) cart\b|\bwhat(?:'?s| is) in (?:my|the) cart\b"
     r"|\b(?:show|see|view|check) (?:me )?(?:my|the) cart\b|\bwhat(?:'?s| is) (?:my|the) (?:total|bill)\b"
 )
+# "I don't want this, something else" turns the waiting dish down. "Something else too" keeps it.
+WANTS_ANOTHER = re.compile(r"\b(?:something|anything|some other|another) (?:else|different|thing|dish)\b|\b(?:kuch|koi) (?:aur|dusra|doosra)\b")
+KEEPS_THE_ORDER = re.compile(r"\b(?:add|also|too|along|with (?:it|this|that)|as well|bhi|saath)\b")
+# "Order the fruit custard only". In "only 2" it is about the number.
+ONLY_THIS = re.compile(r"\bonly\b(?!\s+(?:\d|one|two|three|a\b))|\bsirf\b|\bnothing else\b")
 SURPRISE = re.compile(r"\b(?:surprise me(?: with)?|you (?:choose|decide|pick)|anything (?:is fine|works|will do))\b")
 
 SIMPLE_COMMANDS: list[tuple[Action, re.Pattern[str]]] = [

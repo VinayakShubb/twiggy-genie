@@ -164,8 +164,8 @@ def speak(client: httpx.AsyncClient, fake_google: dict[str, int], monkeypatch: p
     for steps in (steps_food, steps_choose, spoken):
         monkeypatch.setattr(steps, "ask_models", no_model)
 
-    async def send(token: str, message: str, heard_reply: bool = True) -> dict[str, Any]:
-        body = {"thread_id": "voice", "message": message, "voice": {"heard_reply": heard_reply}}
+    async def send(token: str, message: str) -> dict[str, Any]:
+        body = {"thread_id": "voice", "message": message, "voice": {}}
         response = await client.post("/api/chat", json=body, headers=build_auth_header(token))
         assert response.status_code == 200, response.text
         return read_turn(response.text)
@@ -173,14 +173,13 @@ def speak(client: httpx.AsyncClient, fake_google: dict[str, int], monkeypatch: p
     return send
 
 
-async def test_a_yes_counts_only_after_the_total_was_heard(create_token: CreateToken, speak: Callable[..., Awaitable[dict]]) -> None:
+async def test_one_spoken_yes_places_the_order(create_token: CreateToken, speak: Callable[..., Awaitable[dict]]) -> None:
     token = await create_token("veg")
     first = await speak(token, "order something spicy under 300")
     assert first["speech"]["audio"] == "chirp"
     assert f"{first['preview']['total']} rupees" in first["speech"]["text"]
-    interrupted = await speak(token, "yes", heard_reply=False)
-    assert "order" not in interrupted and interrupted["preview"]["total"] == first["preview"]["total"]
-    placed = await speak(token, "haan kardo")
+    # This is what speech to text made of "okay, place it".
+    placed = await speak(token, "okay play sit")
     assert placed["order"]["status"] == "PLACED"
 
 

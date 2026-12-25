@@ -80,7 +80,6 @@ def start_turn(
             question = {
                 "message": write_in_english_letters(message),
                 "spoken_words": original if has_hindi_letters(original) else None,
-                "heard_reply": voice is None or voice.heard_reply,
             }
             await graph.ainvoke(question, settings, context=context, durability="exit")
             await asyncio.gather(*speaking)

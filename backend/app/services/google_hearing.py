@@ -17,6 +17,13 @@ REGION = "asia-southeast1"
 MODEL = "chirp_2"
 SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 TIMEOUT_SECONDS = 6
+# Without this list "okay, place it" was heard as "okay please set". The boost is a gentle push, from 0 to 20.
+EXPECTED_PHRASES = [
+    "place it", "okay place it", "yes place it", "place the order", "order it", "yes", "something else", "dessert", "Rasmalai",
+    "Gulab Jamun", "Fruit Custard", "Pani Puri", "Pav Bhaji", "Dabeli", "Medu Vada", "Masala Dosa", "Mysore Masala Dosa",
+    "Biryani", "Paneer", "Kathi Roll", "Schezwan Fried Rice",
+]  # fmt: skip
+PHRASE_BOOST = 10
 
 
 class GoogleHearingError(Exception):
@@ -40,8 +47,14 @@ async def ask_chirp(audio: bytes, languages: list[str]) -> tuple[str, str]:
             await asyncio.to_thread(credentials.refresh, Request())
         project = credentials.project_id
         url = f"https://{REGION}-speech.googleapis.com/v2/projects/{project}/locations/{REGION}/recognizers/_:recognize"
+        phrases = [{"value": phrase, "boost": PHRASE_BOOST} for phrase in EXPECTED_PHRASES]
         body = {
-            "config": {"autoDecodingConfig": {}, "languageCodes": languages, "model": MODEL},
+            "config": {
+                "autoDecodingConfig": {},
+                "languageCodes": languages,
+                "model": MODEL,
+                "adaptation": {"phraseSets": [{"inlinePhraseSet": {"phrases": phrases}}]},
+            },
             "content": base64.b64encode(audio).decode(),
         }
         async with httpx2.AsyncClient(timeout=TIMEOUT_SECONDS) as http:

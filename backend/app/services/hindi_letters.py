@@ -59,6 +59,18 @@ VERBS_BEFORE_DO = {"kar", "de", "bhej", "rakh", "bol", "la"}
 COUNTED_NEXT = re.compile(r"\s*(?:प्लेट|पीस|पैकेट|plate|piece|packet)")
 
 
+# Everyday Hindi words that no English sentence has. "Do" and "me" are left out, because they are also English.
+HINDI_IN_ENGLISH_LETTERS = set(
+    "hai hain mujhe mera meri maine kuch kuchh kya kar karo karna karni ka ki ke ko se mein nahi nahin haan aur bhai chahiye chahie "
+    "ek theek accha bola wala andar dena mangwa bhi uske iske abhi mat".split()
+)
+
+
+def is_hindi_in_english_letters(text: str) -> bool:
+    """Whether a sentence such as "maine bola na, order place kar do" is Hindi. One word alone could be a name."""
+    return len(HINDI_IN_ENGLISH_LETTERS & set(re.findall(r"[a-z]+", text.lower()))) >= 2
+
+
 def has_hindi_letters(text: str) -> bool:
     """Whether any word is in Hindi letters."""
     return bool(HINDI_WORD.search(text))

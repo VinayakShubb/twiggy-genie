@@ -26,7 +26,6 @@ type VoiceTurn = {
   last_language: Speech["language"];
   spoken_language: Heard["language"];
   original_words: string | null;
-  heard_reply: boolean;
 };
 type TakeOver = (text: string, shownAs?: string) => void;
 

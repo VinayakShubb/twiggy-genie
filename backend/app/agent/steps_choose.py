@@ -13,7 +13,7 @@ from app.agent.dish_names import DISH_NAMES
 from app.agent.mcp_client import shorten_dishes_for_model
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import ADD_TASK, CHOOSE_INSTRUCTIONS, SUGGEST_TASK, describe_conversation
-from app.agent.simple_parse import find_wanted_allergens
+from app.agent.simple_parse import ONLY_THIS, find_wanted_allergens
 from app.agent.state import ChatContext, ChatState
 from app.agent.steps_food import list_dishes, search, show_options
 from app.agent.steps_order import build_refusal
@@ -282,8 +282,14 @@ async def add_dish(
     )
     if result["ok"]:
         others = [item for item in result["cart"]["items"] if item["dish_id"] != dish["id"]]
-        is_only_dish = not others
         notes = [words or templates.build_pick_note(dish)]
+        if ONLY_THIS.search(state["message"].lower()):
+            # "Only the fruit custard" takes everything else out of the cart.
+            for item in others:
+                await runtime.context.call_tool("remove_from_cart", dish_id=item["dish_id"])
+            await runtime.context.call_tool("update_cart_item", dish_id=dish["id"], quantity=quantity)
+            others = []
+        is_only_dish = not others
         if others and state["intent"]["action"] != "add":
             # The user may have forgotten these, and would pay for them too.
             notes.append(templates.build_already_in_cart_note(others))

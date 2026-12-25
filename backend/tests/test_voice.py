@@ -132,6 +132,7 @@ async def test_hindi_is_never_shown_in_urdu_letters(retry_works: bool) -> None:
     [
         ("हां जी कर दो ऑर्डर", "hi", "haan ji kar do order", "hi", "हां जी कर दो ऑर्डर"),
         ("actually mujhe kuch light chahie", "hi-Latn", "actually mujhe kuch light chahie", "hinglish", None),
+        ("maine bola na order place kar do", "en", "maine bola na order place kar do", "hinglish", None),
         ("show me pav bhaji", "en", "show me pav bhaji", "en", None),
     ],
 )

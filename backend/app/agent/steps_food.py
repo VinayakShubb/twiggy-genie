@@ -8,13 +8,15 @@ from langgraph.runtime import Runtime
 
 from app.agent import special_requests, templates
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question, has_food_words, is_too_vague
-from app.agent.dish_names import find_wanted_dish_names, keep_dish_only
+from app.agent.dish_names import find_dish_names, find_wanted_dish_names, keep_dish_only
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import UNDERSTAND_INSTRUCTIONS, describe_spoken_words
 from app.agent.simple_parse import (
     ASKS_ABOUT_CART,
+    KEEPS_THE_ORDER,
     OPEN_NOW,
     SUGGESTING,
+    WANTS_ANOTHER,
     correct_intent,
     find_named_pick,
     find_stated_allergens,
@@ -113,10 +115,31 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
     return {
         "intent": intent.model_dump(),
         "unanswered_intent": None,
+        "last_wish": intent.search_text or state.get("last_wish"),
         "stated_allergens": sorted(allergens),
         "stated_diet": max(diets, key=DIETS_BY_STRICTNESS.index, default=None),
         "wants_open_now": state.get("wants_open_now", False) or bool(OPEN_NOW.search(state["message"].lower())),
         "next_step": "decide",
+    }
+
+
+def ask_for_another(state: ChatState, intent: Intent) -> ChatState | None:
+    """ "I don't want this, something else": show other ideas. Picking one replaces the dish that was waiting."""
+    message = state["message"].lower()
+    if not state.get("paused_confirmation") or not state.get("suggested_dish_id"):
+        return None
+    if not WANTS_ANOTHER.search(message) or KEEPS_THE_ORDER.search(message) or find_wanted_dish_names(message):
+        return None
+    # A named dish is the one they turned down, so only a wish such as "dessert" is searched again.
+    wishes = [intent.search_text, state.get("last_wish")]
+    wish = next((words for words in wishes if words and not find_dish_names(words) and has_food_words(words)), None)
+    turned_down = [dish["name"].partition(" (")[0] for dish in state.get("discussed_dishes", [])[:1]]
+    new_request = Intent(action="find_food", search_text=wish, just_browsing=True, max_total=intent.max_total)
+    return {
+        "intent": new_request.model_dump(),
+        "suggested_names": [*state.get("suggested_names", []), *turned_down],
+        "next_step": "find",
+        "asked_question": False,
     }
 
 
@@ -169,6 +192,8 @@ async def decide(state: ChatState) -> ChatState:
     if intent.action == "clear_cart" and paused and paused["kind"] == "switch_restaurant":
         # Genie had just asked to empty the cart for a new dish, so this is a yes. Asking again would lose the dish.
         return {"pending_action": paused, "next_step": "run_action", "asked_question": False}
+    if another := ask_for_another(state, intent):
+        return another
     if intent.action == "checkout" and state.get("paused_confirmation"):
         last_answer = state["history"][-1]["text"].lower() if state.get("history") else ""
         new_dishes = [name for name in find_wanted_dish_names(state["message"]) if name not in last_answer]
@@ -176,7 +201,7 @@ async def decide(state: ChatState) -> ChatState:
             # "Order the pani puri" while a dosa waits for its yes is about the pani puri.
             new_request = Intent(action="find_food", search_text=new_dishes[0], quantity=intent.quantity)
             return {"intent": new_request.model_dump(), "next_step": "find", "asked_question": False}
-        if is_order_command(state["message"]) and state.get("heard_reply", True):
+        if is_order_command(state["message"]):
             # The model and the rules both read it as a yes. The server still checks the confirmation.
             return {"confirmation": state["paused_confirmation"], "next_step": "place", "asked_question": False}
         return {"notes": ["Say yes or place it, and I'll order this."], "next_step": "preview", "asked_question": False}

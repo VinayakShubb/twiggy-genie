@@ -17,15 +17,11 @@ MAX_REMEMBERED_MESSAGES = 8
 async def listen(state: ChatState) -> ChatState:
     """First step of every turn. A clear yes or no is handled without any model."""
     stage = state.get("stage", "chatting")
-    answer = read_yes_or_no(state["message"])
+    answer = read_yes_or_no(state["message"], is_order_waiting=stage == "waiting_for_order_yes")
     updates: ChatState = {"notes": [], "search_result": None, "intent": None, "next_step": "understand"}
     updates["only_open"] = False
     updates["paused_confirmation"] = state.get("confirmation") if stage == "waiting_for_order_yes" else None
     updates["paused_action"] = state.get("pending_action") if stage == "waiting_for_action_yes" else None
-    if stage == "waiting_for_order_yes" and answer == "yes" and not state.get("heard_reply", True):
-        # They cut Genie off while it read the total, so it is read again before a yes counts.
-        note = "Let me say the total once more first."
-        return {**updates, "stage": "chatting", "confirmation": None, "notes": [note], "next_step": "nothing_to_confirm"}
     if stage == "waiting_for_order_yes" and answer == "yes":
         return {**updates, "next_step": "place"}
     if stage == "waiting_for_action_yes" and answer == "yes":

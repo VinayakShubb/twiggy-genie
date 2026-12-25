@@ -15,7 +15,7 @@ from groq import AsyncGroq, GroqError, RateLimitError
 from app.config import get_settings
 from app.errors import TwiggyError
 from app.services.google_hearing import GoogleHearingError, ask_chirp
-from app.services.hindi_letters import has_hindi_letters, write_in_english_letters
+from app.services.hindi_letters import has_hindi_letters, is_hindi_in_english_letters, write_in_english_letters
 
 logger = logging.getLogger(__name__)
 
@@ -81,7 +81,8 @@ async def hear_with_google(audio: bytes) -> Heard:
     text = check_words(write_in_english_letters(words).replace("₹", "Rs "))
     if has_hindi_letters(words):
         return Heard(text, name_language("hindi", words), words)
-    return Heard(text, "hinglish" if language.lower().startswith("hi") else name_language("english", words))
+    is_hinglish = language.lower().startswith("hi") or is_hindi_in_english_letters(words)
+    return Heard(text, "hinglish" if is_hinglish else name_language("english", words))
 
 
 async def hear_with_groq(audio: bytes, ending: str) -> Heard:

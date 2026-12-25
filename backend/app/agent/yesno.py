@@ -19,6 +19,10 @@ AROUND = r"please|now|then|just|so|and|well|great|good|perfect|nice|cool|genie|y
 # "हाँ, order कर दो" can reach us as "Yes, order." Only after the yes, because "order done?" is a question.
 AFTER_YES = r"order|the order|be order|please do"
 CLEAR_YES = re.compile(rf"(?:(?:{AROUND}) )*(?:{AGREE})(?: (?:{AGREE}|{AROUND}|{AFTER_YES}))*")
+# What speech to text makes of "place it" and "yes". They mean nothing else while an order waits for its yes.
+MISHEARD_PLACE_IT = re.compile(r"\b(?:please|plays?|played|placed|pleased|plate|palace|police|place) ?(?:it|its|set|sit|sat|eat|at)\b")
+MISHEARD_YES = re.compile(r"^(?:es|yas|yess|yesh|s|yet)\b")
+LONGEST_SHORT_ANSWER = 6
 # "Place it if it's taking orders" is a full yes, because placing always checks that first.
 ALREADY_CHECKED = re.compile(r" if (?:its|it is|they are|theyre|the restaurant is) (?:still )?(?:taking|accepting) orders(?: now)?$")
 
@@ -67,12 +71,14 @@ def simplify(message: str) -> str:
     return " ".join(word for index, word in enumerate(words) if index == 0 or word != words[index - 1] or word in NEVER_SHORTENED)
 
 
-def read_yes_or_no(message: str) -> Literal["yes", "no"] | None:
-    """Return yes or no only if the whole message says so.
+def read_yes_or_no(message: str, is_order_waiting: bool = False) -> Literal["yes", "no"] | None:
+    """Return yes or no only if the whole message says so. While an order waits, a misheard "place it" counts too.
 
     "Yes but make it two" is not a yes. Placing the old order then would be wrong.
     """
     phrase = ALREADY_CHECKED.sub("", simplify(message))
+    if is_order_waiting:
+        phrase = MISHEARD_YES.sub("yes", MISHEARD_PLACE_IT.sub("place it", phrase))
     if is_goodbye(message):
         return None
     if CLEAR_YES.fullmatch(phrase):
@@ -83,9 +89,14 @@ def read_yes_or_no(message: str) -> Literal["yes", "no"] | None:
 
 
 def is_order_command(message: str) -> bool:
-    """True for "arre maine bola na, place kar do". It only counts if the model also reads the message as "place it"."""
+    """True for "arre maine bola na, place kar do", and for a short answer with nothing in it that changes the order.
+
+    It only counts if the model also reads the message as "place it".
+    """
     phrase = simplify(message)
-    return "?" not in message and bool(ORDER_COMMAND.search(phrase)) and not MAKES_IT_UNCLEAR.search(phrase)
+    if "?" in message or MAKES_IT_UNCLEAR.search(phrase):
+        return False
+    return bool(ORDER_COMMAND.search(phrase)) or len(phrase.split()) <= LONGEST_SHORT_ANSWER
 
 
 def is_goodbye(message: str) -> bool:

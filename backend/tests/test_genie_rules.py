@@ -11,6 +11,9 @@ from app.agent.decide import find_matching_dishes, find_picked_position, find_qu
 from app.agent.dish_names import DISH_NAMES, find_wanted_dish_names, fix_spelling
 from app.agent import templates
 from app.agent.simple_parse import (
+    KEEPS_THE_ORDER,
+    ONLY_THIS,
+    WANTS_ANOTHER,
     correct_intent,
     find_named_pick,
     find_several_dishes,
@@ -413,3 +416,19 @@ def test_hindi_is_written_in_english_letters(hindi: str, english: str) -> None:
 )  # fmt: skip
 def test_a_yes_means_the_same_in_both_kinds_of_letters(hindi: str, expected: str | None) -> None:
     assert read_yes_or_no(hindi) == read_yes_or_no(write_in_english_letters(hindi)) == expected
+
+
+@pytest.mark.parametrize("message", ["okay please it", "okay play sit", "es", "okay please set", "yes please set", "plays it", "yes okay place it"])
+def test_a_misheard_place_it_is_a_yes_while_an_order_waits(message: str) -> None:
+    assert read_yes_or_no(message, is_order_waiting=True) == "yes"
+
+
+@pytest.mark.parametrize("message", ["don't place it", "no please sit", "place it later", "play sit and add a dosa", "please", "wait", "is it spicy"])
+def test_a_misheard_yes_is_still_not_guessed(message: str) -> None:
+    assert read_yes_or_no(message, is_order_waiting=True) != "yes"
+
+
+def test_something_else_and_only() -> None:
+    assert WANTS_ANOTHER.search("i don't want to have a small now i want to have something else")
+    assert KEEPS_THE_ORDER.search("add something else too")
+    assert ONLY_THIS.search("okay then place order for fruit custard only") and not ONLY_THIS.search("add only 2 idlis")

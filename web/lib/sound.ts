@@ -31,8 +31,6 @@ const LOWEST_TALK_OVER_LEVEL = 0.03;
 const ECHO_SHARE = 0.5;
 /** How much sound from before the first loud moment is kept, so the first word isn't cut. */
 const KEEP_BEFORE_MILLISECONDS = 500;
-/** Genie's last question is about this long. Whoever answers during it has heard the total. */
-const LAST_QUESTION_MILLISECONDS = 1_500;
 /** Genie's voice is raised this much. The limiter then holds back the loudest parts, so it never crackles. */
 const VOICE_BOOST = 3;
 const AFTER_LIMITER = 0.95;
@@ -211,8 +209,8 @@ export async function startRecording(onTalkOver?: () => void): Promise<Recording
 }
 
 export type Playback = {
-  /** True when it was played to the end or stopped during the last question, and false when it was stopped earlier. */
-  finished: Promise<boolean>;
+  /** Done when the sound has ended or was stopped. */
+  finished: Promise<void>;
   stop: () => void;
 };
 
@@ -269,15 +267,13 @@ function playWithBrowser({ text, spoken_language }: Speech): Playback {
   });
 }
 
-/** Start a sound and find out how it ended. */
+/** Start a sound and wait for its end. */
 function watchPlayback(milliseconds: number, start: (onEnd: () => void) => () => void): Playback {
-  const startedAt = performance.now();
-  let isCutShort = false;
   let stopSound = () => {};
-  const finished = new Promise<boolean>((resolve) => {
+  const finished = new Promise<void>((resolve) => {
     const end = () => {
       clearTimeout(timer);
-      resolve(!isCutShort);
+      resolve();
     };
     // Browsers sometimes forget to say that a sound has ended, for example after a phone call.
     const timer = setTimeout(end, milliseconds + 3_000);
@@ -285,9 +281,6 @@ function watchPlayback(milliseconds: number, start: (onEnd: () => void) => () =>
   });
   return {
     finished,
-    stop: () => {
-      isCutShort = performance.now() - startedAt < milliseconds - LAST_QUESTION_MILLISECONDS;
-      stopSound();
-    },
+    stop: () => stopSound(),
   };
 }

@@ -79,8 +79,8 @@ export function useVoiceAgent() {
     }
   }
 
-  /** Say the answer. Returns whether the user heard all of it. */
-  async function speak(now: Talk, speech: Speech): Promise<boolean> {
+  /** Say the answer. */
+  async function speak(now: Talk, speech: Speech): Promise<void> {
     const playback = await play(speech);
     now.onPress = now.leave = playback.stop;
     if (!now.isOpen || now.tapped) playback.stop();
@@ -89,7 +89,7 @@ export function useVoiceAgent() {
     // The browser's own voice can't be told apart from the user's, so then only a tap interrupts.
     const canInterrupt = canTalkOver() && speech.audio && !speech.is_goodbye;
     const microphone = canInterrupt ? startRecording(playback.stop).catch(() => null) : null;
-    const isHeard = await playback.finished;
+    await playback.finished;
     now.openRecording = await microphone;
     now.openRecording?.takeTurn();
     if (!now.isOpen || now.tapped) {
@@ -98,23 +98,19 @@ export function useVoiceAgent() {
     }
     setCaption(null);
     now.onPress = now.leave = nothing;
-    return isHeard;
   }
 
   async function converse(now: Talk) {
     let language: Speech["language"] = "en";
-    let hasHeardReply = true;
     while (now.isOpen) {
       const heard = now.tapped ? null : await listen(now);
       const said = now.tapped ?? heard;
       if (!now.isOpen) return;
       if (!said) continue;
-      // A button shows the total on it, so tapping it is a full yes even if Genie was cut off.
       const voice = {
         last_language: language,
         spoken_language: said.language ?? null,
         original_words: said.original ?? null,
-        heard_reply: hasHeardReply || now.tapped !== null,
       };
       now.tapped = null;
       setPhase("thinking");
@@ -124,8 +120,10 @@ export function useVoiceAgent() {
         turn = sendSpoken(said.text, said.shownAs, voice, resolve).then(() => resolve(null));
       });
       if (!now.isOpen) return;
-      hasHeardReply = speech ? await speak(now, speech) : true;
-      if (speech) language = speech.language;
+      if (speech) {
+        await speak(now, speech);
+        language = speech.language;
+      }
       await turn;
       if (speech?.is_goodbye && now.isOpen) return close();
     }

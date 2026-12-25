@@ -410,7 +410,6 @@ class VoiceTurn(BaseModel):
     last_language: Literal["en", "hi"] = "en"
     spoken_language: Literal["en", "hi", "hinglish"] | None = Field(default=None, description="What the last recording was in")
     original_words: str | None = Field(default=None, max_length=1000, description="The recording in the user's own language")
-    heard_reply: bool = Field(default=True, description="False if the user cut off Genie's last answer")
 
 
 class ChatRequest(BaseModel):

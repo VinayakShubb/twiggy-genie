@@ -69,8 +69,6 @@ class ChatState(TypedDict, total=False):
     message: str
     # The same message in Hindi letters, if it was spoken or typed in Hindi.
     spoken_words: str | None
-    # False if the user interrupted Genie's spoken answer. They may then not have heard the total.
-    heard_reply: bool
     next_step: str
     intent: dict[str, Any] | None
     search_result: dict[str, Any] | None
@@ -108,6 +106,8 @@ class ChatState(TypedDict, total=False):
     asked_question: bool
     # The request behind that question, so a bare "10" can complete it.
     unanswered_intent: dict[str, Any] | None
+    # The last food the user asked for, so "something else" after a dessert means another dessert.
+    last_wish: str | None
 
 
 @dataclass
