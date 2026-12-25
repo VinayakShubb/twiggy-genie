@@ -16,6 +16,10 @@ ONLY_CODE_MAY_SAY = re.compile(
     r"|closed|(?:is|are) open|shall i|should i)\b",
     re.IGNORECASE,
 )
+# "A crunchy peanut topping" would be a dangerous mistake, so a model never speaks about these. Dish names are fine.
+ALLERGEN_TALK = re.compile(r"\b(?:peanuts?|nuts?|nutty|almonds?|cashews?|pistachios?|walnuts?|dairy|milk|gluten|wheat|soy|eggs?|shellfish|prawns?|crab)\b")
+# Fine for everybody else, but wrong for someone who avoids dairy.
+DAIRY_TALK = re.compile(r"\b(?:milky|creamy|cream|butter|buttery|cheese|cheesy|ghee|curd|yogh?urt|paneer)\b")
 ALL_DISH_NAMES = [name.lower() for name in DISH_NAMES.split(", ")]
 
 
@@ -25,7 +29,17 @@ def names_missing_dish(sentence: str, allowed_names: list[str]) -> bool:
     return any(name in sentence.lower() and name not in allowed for name in ALL_DISH_NAMES)
 
 
-def keep_checked_sentences(text: str | None, allowed_names: list[str], allow_questions: bool = False) -> str | None:
+def talks_about_allergens(sentence: str, avoided: set[str]) -> bool:
+    """Whether the sentence claims something about an allergen, outside of a dish's name."""
+    rest = sentence.lower()
+    for name in ALL_DISH_NAMES:
+        rest = rest.replace(name, " ")
+    return bool(ALLERGEN_TALK.search(rest) or ("dairy" in avoided and DAIRY_TALK.search(rest)))
+
+
+def keep_checked_sentences(
+    text: str | None, allowed_names: list[str], allow_questions: bool = False, avoided: set[str] | None = None
+) -> str | None:
     """Keep the sentences that pass every check. None means nothing was left."""
     sentences = re.split(r"(?<=[.!?])\s+", re.sub(r"\s*[—–]\s*|\s+-\s+", ", ", text or "").strip())
     kept = [
@@ -34,6 +48,7 @@ def keep_checked_sentences(text: str | None, allowed_names: list[str], allow_que
         if sentence
         and not ONLY_CODE_MAY_SAY.search(sentence)
         and not names_missing_dish(sentence, allowed_names)
+        and not talks_about_allergens(sentence, avoided or set())
         and (allow_questions or not sentence.endswith("?"))
     ]
     return " ".join(kept) or None

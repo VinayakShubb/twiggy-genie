@@ -17,6 +17,12 @@ NUMBER_WORDS = {
 NUMBER = rf"(\d+|{'|'.join(NUMBER_WORDS)})"
 
 ALLERGIC_TO = re.compile(r"\ballerg(?:ic|y)\s+(?:to\s+)?((?:\w+(?:\s*,\s*|\s+and\s+|\s+or\s+)?){1,4})")
+WANTS_IT = re.compile(r"\b(?:with|want|craving|like|love|add|extra|more)\b")
+# With any of these words the message may be a warning, so an allergen in it is never read as a wish.
+MAY_BE_WARNING = re.compile(
+    r"\b(?:no|not|never|without|free|allerg\w*|avoid|except|cant|cannot|dont|sick|hate|issues?|problems?|react\w*|intoleran\w*"
+    r"|skip|remove|leave|nahi|nahin|mat|bina)\b"
+)
 MAKE_IT = re.compile(rf"\bmake\s+(?:it|that|them|the\s+(?P<item>[\w ]+?))\s+{NUMBER}\b")
 REMOVE = re.compile(r"\b(?:remove|delete|take out|hata do)\s+(?:the\s+|my\s+)?(?P<item>[\w ]+)")
 SWAP = re.compile(r"\b(?:swap|replace|change)\s+(?:the\s+|my\s+)?(?P<item>[\w ]+?)\s+(?:for|with|to)\s+(?P<wanted>.+)")
@@ -75,6 +81,14 @@ def find_stated_allergens(message: str) -> set[str]:
         for word in get_words(match.group(1)):
             allergens |= ALLERGEN_WORDS.get(word, set())
     return allergens
+
+
+def find_wanted_allergens(message: str) -> set[str]:
+    """Allergens the user asks for, as in "a masala dosa with peanuts"."""
+    text = re.sub(r"['’]", "", message.lower())
+    if MAY_BE_WARNING.search(text) or not WANTS_IT.search(text):
+        return set()
+    return set().union(*(ALLERGEN_WORDS.get(word, set()) for word in get_words(text)))
 
 
 def find_stated_diet(message: str) -> str | None:
@@ -167,6 +181,8 @@ def correct_intent(intent: Intent, message: str) -> Intent:
             "max_total": max_total,
             "max_eta_minutes": intent.max_eta_minutes or rules.max_eta_minutes,
             "quantity": quantity,
+            # A model can take "with peanuts" for an allergy.
+            "stated_allergens": [name for name in intent.stated_allergens if name not in find_wanted_allergens(message)],
             "stated_diet": diet,
             "search_text": search_text,
             "restaurant_name": restore_restaurant_number(intent.restaurant_name, message),

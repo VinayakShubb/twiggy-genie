@@ -5,6 +5,7 @@ from typing import Any
 
 from app.agent.dish_names import find_dish_names
 from app.schemas import OrderLine
+from app.services.search_text import ALLERGEN_WORDS, get_words
 
 
 def describe_items(lines: list[OrderLine]) -> str:
@@ -55,9 +56,37 @@ def describe_allergens(dish: dict[str, Any]) -> str:
     return f"The restaurant lists {listed} in {dish['name']}."
 
 
-def build_blocked_note(search_text: str | None, filtered_note: str) -> str:
+ALLERGEN_NAMES = {"peanut": "peanuts", "tree_nut": "tree nuts", "egg": "eggs"}
+
+
+def name_allergens(allergens: set[str]) -> str:
+    """The way people say them, such as "peanuts and dairy"."""
+    return " and ".join(ALLERGEN_NAMES.get(allergen, allergen) for allergen in sorted(allergens))
+
+
+def explain_avoided(allergens: set[str], profile_allergens: set[str]) -> str:
+    """Say where the rule comes from: the saved allergies, or something the user said in this chat."""
+    if allergens <= profile_allergens:
+        return f"You're allergic to {name_allergens(allergens)}"
+    return f"You told me to avoid {name_allergens(allergens)}"
+
+
+def build_no_allergen_note(allergens: set[str], profile_allergens: set[str], dish_name: str) -> str:
+    """The user asked for a safe dish with something they must avoid, so say that it comes without."""
+    return f"{explain_avoided(allergens, profile_allergens)}, so I picked {dish_name} without {name_allergens(allergens)}."
+
+
+def build_blocked_note(search_text: str | None, filtered_note: str, avoided: set[str], profile_allergens: set[str]) -> str:
     """Why the dish the user asked for is not offered. The reasons come from the search, never from a model."""
-    reasons = re.findall(r"\d+ (contain [a-z ]+|don't fit [a-z ]+)", filtered_note)
+    reasons = re.findall(r"\d+ (contain [a-z_ ]+|don't fit [a-z ]+)", filtered_note)
+    listed = " ".join(reasons).replace("_", " ")
+    found = {allergen for allergen in avoided if re.search(rf"\b{allergen.replace('_', ' ')}\b", listed)}
+    if found:
+        wanted_words = get_words(search_text or "")
+        is_allergen_itself = bool(wanted_words) and wanted_words <= ALLERGEN_WORDS.keys()
+        dish = f"anything with {name_allergens(found)}" if is_allergen_itself or not search_text else search_text
+        because = "" if is_allergen_itself else f" The ones near you contain {name_allergens(found)}."
+        return f"{explain_avoided(found, profile_allergens)}, so I can't order {dish} for you.{because}"
     why = f"the ones near you {' or '.join(reasons)}" if reasons else "it isn't suitable for you"
     return f"I've left out {search_text or 'that one'}, because {why}."
 

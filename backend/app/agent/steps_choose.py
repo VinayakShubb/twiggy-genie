@@ -1,5 +1,6 @@
 """Graph steps for picking a dish: the model picks or suggests, and code checks and adds."""
 
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -12,6 +13,7 @@ from app.agent.dish_names import DISH_NAMES
 from app.agent.mcp_client import shorten_dishes_for_model
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import ADD_TASK, CHOOSE_INSTRUCTIONS, SUGGEST_TASK, describe_conversation
+from app.agent.simple_parse import find_wanted_allergens
 from app.agent.state import ChatContext, ChatState
 from app.agent.steps_food import list_dishes, search, show_options
 from app.agent.steps_order import build_refusal
@@ -22,6 +24,8 @@ from app.services.search_text import get_words
 MAX_CHOOSE_CALLS = 2
 MAX_SEARCHES_PER_CALL = 3
 MAX_SUGGESTIONS = 3
+
+DENIES = re.compile(r"\b(?:no|not|\w+n['’]t|sorry|unfortunately)\b", re.IGNORECASE)
 
 SAY = {"type": "string", "description": "What you tell the user, one or two short sentences"}
 
@@ -57,7 +61,9 @@ def read_first_tool_call(message: AIMessage) -> dict[str, Any]:
     return dict(message.tool_calls[0])
 
 
-def read_choice(call: dict[str, Any], known_dishes: dict[str, dict[str, Any]], message: str) -> Choice | None:
+def read_choice(
+    call: dict[str, Any], known_dishes: dict[str, dict[str, Any]], message: str, avoided: set[str], is_blocked: bool
+) -> Choice | None:
     """Turn a tool call into dishes. An id we never showed is invented, so it is ignored."""
     ids = call["args"].get("dish_ids") or [call["args"].get("dish_id")]
     dishes = [known_dishes[dish_id] for dish_id in dict.fromkeys(map(str, ids)) if dish_id in known_dishes]
@@ -69,7 +75,11 @@ def read_choice(call: dict[str, Any], known_dishes: dict[str, dict[str, Any]], m
     if not get_words(missing_dish) <= get_words(message):
         # The user never said this, so the model made it up.
         missing_dish = ""
-    return Choice(dishes, keep_checked_sentences(call["args"].get("say"), allowed_names), missing_dish)
+    words = keep_checked_sentences(call["args"].get("say"), allowed_names, avoided=avoided)
+    if is_blocked and words:
+        # Code explains why the dish is left out. "We don't serve it" would be a wrong second reason.
+        words = " ".join(part for part in re.split(r"(?<=[.!?])\s+", words) if not DENIES.search(part)) or None
+    return Choice(dishes, words, missing_dish)
 
 
 async def let_model_choose(
@@ -79,6 +89,7 @@ async def let_model_choose(
     pick_tool: dict[str, Any],
     profile: dict[str, Any],
     old_names: set[str],
+    avoided: set[str],
 ) -> Choice | None:
     """The tool loop: the model picks from real dishes or searches again. None means no usable answer."""
     known_dishes = {dish["id"]: dish for dish in dishes}
@@ -101,7 +112,7 @@ async def let_model_choose(
         except AllModelsFailedError:
             return None
         if call["name"] != "search_dishes":
-            choice = read_choice(call, known_dishes, state["message"])
+            choice = read_choice(call, known_dishes, state["message"], avoided, state["search_result"]["alternatives_kind"] == "blocked")
             if choice:
                 return choice
             findings += "\nThat dish_id was not in the results. Use one that is."
@@ -154,15 +165,17 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     # If everything was suggested before, the old dishes are better than none.
     dishes = drop_old_dishes(dishes, old_names) or dishes
     profile = (await runtime.context.call_tool("get_profile"))["profile"]
+    allergies = set(profile["allergens"])
+    avoided = allergies | set(state.get("stated_allergens", []))
     pick_tool = SUGGEST_TOOL if wants_options else ADD_TOOL
-    choice = await let_model_choose(state, runtime, dishes, pick_tool, profile, old_names)
+    choice = await let_model_choose(state, runtime, dishes, pick_tool, profile, old_names, avoided)
 
     if wants_options:
         # The reason a dish is missing is a fact, so code says it. The model says why its picks are good.
         wanted = state["intent"]["search_text"]
         reason = ""
         if kind == "blocked":
-            reason = templates.build_blocked_note(wanted, result["filtered_note"])
+            reason = templates.build_blocked_note(wanted, result["filtered_note"], avoided, allergies)
         elif choice and choice.missing_dish:
             reason = templates.build_missing_note(choice.missing_dish, profile["city"])
         elif not choice and kind == "closest":
@@ -182,7 +195,11 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     # Without a model the first dish wins. The list is already sorted by rating and delivery time.
     dish = choice.dishes[0] if choice else dishes[0]
     others = [other for other in dishes if other["id"] != dish["id"]]
-    added = await add_dish(state, runtime, dish, choice.words if choice else None)
+    words = choice.words if choice else None
+    if refused := find_wanted_allergens(state["message"]) & avoided:
+        note = templates.build_no_allergen_note(refused, allergies, get_base_name(dish))
+        words = f"{note} {words or ''}".strip()
+    added = await add_dish(state, runtime, dish, words)
     return {**added, "discussed_dishes": [dish, *others]}
 
 

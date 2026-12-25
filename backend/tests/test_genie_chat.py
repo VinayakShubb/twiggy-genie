@@ -142,6 +142,14 @@ async def test_blocked_dish_gets_alternatives(create_token: CreateToken, say: Sa
     assert "Fish Fry" in picked["preview"]["items"][0]["name"]
 
 
+async def test_an_allergic_user_hears_why_there_are_no_peanuts(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token("veg", ["peanut"], "Bengaluru")
+    model_answers["understand"].append(fill_form(action="find_food", search_text="masala dosa"))
+    turn = await say(token, "I want a masala dosa with peanuts")
+    assert turn["text"].startswith("You're allergic to peanuts, so I picked Masala Dosa without peanuts.")
+    assert "Masala Dosa" in turn["preview"]["items"][0]["name"]
+
+
 async def test_vague_messages_get_one_question(create_token: CreateToken, say: Say) -> None:
     # Intents 4 and 11.
     token = await create_token("veg", [], "Delhi")

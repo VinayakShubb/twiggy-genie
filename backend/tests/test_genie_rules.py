@@ -9,10 +9,12 @@ from langchain_core.messages import AIMessage
 from app.agent import models
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question
 from app.agent.dish_names import DISH_NAMES, fix_spelling
+from app.agent import templates
 from app.agent.simple_parse import (
     correct_intent,
     find_several_dishes,
     find_stated_allergens,
+    find_wanted_allergens,
     parse_without_model,
     read_bare_number,
 )
@@ -220,3 +222,30 @@ def test_a_suggestion_is_never_an_order(message: str, expected: list[str]) -> No
     intent = correct_intent(Intent(action="add", changes=changes), message)
     assert [change.do for change in intent.changes] == expected
     assert not intent.just_browsing
+
+
+@pytest.mark.parametrize(
+    ("message", "wanted"),
+    [("I want a masala dosa with peanuts", {"peanut"}), ("masala dosa with no peanuts", set()), ("peanuts make me sick, I want dosa", set()), ("I want dosa but can't have peanuts", set()), ("I have a peanut problem and want dosa", set())],
+)
+def test_a_wish_for_peanuts_is_not_an_allergy(message: str, wanted: set[str]) -> None:
+    assert find_wanted_allergens(message) == wanted
+    # When in doubt, what the model read as an allergy stays.
+    kept = correct_intent(Intent(action="find_food", stated_allergens=["peanut"]), message).stated_allergens
+    assert kept == ([] if wanted else ["peanut"])
+
+
+def test_the_reason_names_the_allergy() -> None:
+    hidden = "7 matching dishes hidden: 7 contain peanut."
+    dabeli = templates.build_blocked_note("dabeli", hidden, {"peanut"}, {"peanut"})
+    assert dabeli == "You're allergic to peanuts, so I can't order dabeli for you. The ones near you contain peanuts."
+    peanuts = templates.build_blocked_note("peanuts", hidden, {"peanut"}, set())
+    assert peanuts == "You told me to avoid peanuts, so I can't order anything with peanuts for you."
+    assert "jain diet" in templates.build_blocked_note("chicken", "3 matching dishes hidden: 3 don't fit a jain diet.", {"peanut"}, {"peanut"})
+
+
+def test_a_model_never_talks_about_allergens() -> None:
+    words = "Crispy and golden. Topped with crunchy peanuts. So buttery!"
+    assert keep_checked_sentences(words, []) == "Crispy and golden. So buttery!"
+    assert keep_checked_sentences(words, [], avoided={"dairy"}) == "Crispy and golden."
+    assert keep_checked_sentences("Egg Fried Rice is smoky.", ["Egg Fried Rice"]) == "Egg Fried Rice is smoky."
