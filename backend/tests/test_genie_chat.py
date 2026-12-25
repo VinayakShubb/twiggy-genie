@@ -142,6 +142,9 @@ async def test_vague_messages_get_one_question(create_token: CreateToken, say: S
     token = await create_token("veg", [], "Delhi")
     vague = await say(token, "something nice")
     assert vague["text"].endswith("?") and vague["tools"] == []
+    # Someone who asks for suggestions gets some.
+    ideas = await say(token, "I am feeling low, suggest something nice", thread_id="ideas")
+    assert len(ideas["options"]["dishes"]) == 3 and "add_to_cart" not in [name for name, _ in ideas["tools"]]
     make_it = await say(token, "make it two", thread_id="other")
     assert make_it["text"].endswith("?")
     assert [name for name, _ in make_it["tools"]] == ["view_cart"]
@@ -308,16 +311,16 @@ async def test_asking_for_open_places_late_at_night(
     monkeypatch.setattr(clock, "get_now", lambda: datetime.fromisoformat("2026-12-25T01:08:00+05:30"))
     # Every Bengaluru restaurant stops at 23:00, so Genie must say so before the user chooses.
     token = await create_token("nonveg")
-    await say(token, "suggest something that is available at this night time")
-    in_bengaluru = await say(token, "anything")
+    in_bengaluru = await say(token, "suggest something that is available at this night time")
     assert "past the usual hours" in in_bengaluru["text"] and in_bengaluru["options"]["dishes"]
     # A dish that nobody sells must not hide that note.
     no_pizza = await say(await create_token("nonveg"), "show me pizza that is open now")
     assert "past the usual hours" in no_pizza["text"]
     # Mumbai has places that serve until 2 at night, so Genie picks one of those.
     token = await create_token("nonveg", [], "Mumbai")
-    await say(token, "suggest something that is available at this night time")
-    in_mumbai = await say(token, "anything")
+    ideas = await say(token, "suggest something that is available at this night time")
+    assert "past the usual hours" not in ideas["text"]
+    in_mumbai = await say(token, "1")
     assert "past the usual hours" not in in_mumbai["text"]
     assert in_mumbai["preview"]["warnings"] == []
     # At lunch the same request must not mention late hours.

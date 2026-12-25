@@ -11,7 +11,15 @@ from app.agent.decide import find_matching_dishes, find_picked_position, find_qu
 from app.agent.dish_names import keep_dish_only
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import UNDERSTAND_INSTRUCTIONS
-from app.agent.simple_parse import ASKS_ABOUT_CART, OPEN_NOW, correct_intent, find_stated_allergens, parse_without_model, read_bare_number
+from app.agent.simple_parse import (
+    ASKS_ABOUT_CART,
+    OPEN_NOW,
+    SUGGESTING,
+    correct_intent,
+    find_stated_allergens,
+    parse_without_model,
+    read_bare_number,
+)
 from app.agent.state import CartChange, ChatContext, ChatState, Intent
 from app.agent.steps_order import build_refusal
 from app.agent.wording import HELP_TEXT, keep_checked_sentences
@@ -131,6 +139,10 @@ async def decide(state: ChatState) -> ChatState:
             return {"intent": named_intent, "next_step": "add_shown_dish", "asked_question": False}
     if changes:
         return {"next_step": "change_order", "asked_question": False}
+    if is_too_vague(intent) and SUGGESTING.search(state["message"].lower()):
+        # "Suggest something nice" asks for ideas, so give some. The empty search returns the best dishes for this user.
+        ideas_wanted = {**state["intent"], "search_text": None, "just_browsing": True}
+        return {"intent": ideas_wanted, "next_step": "find", "asked_question": False}
     question = find_question(intent, state.get("asked_question", False))
     if question:
         if is_too_vague(intent) and "?" in (intent.reply or ""):
