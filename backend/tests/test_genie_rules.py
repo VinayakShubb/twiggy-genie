@@ -135,6 +135,11 @@ def test_model_mistakes_are_corrected() -> None:
     assert correct_intent(missed, "show me desserts").just_browsing is True
     hindi_budget = Intent(action="find_food", search_text="sweet", max_total=200)
     assert correct_intent(hindi_budget, "Mujhe kuch meetha khana hai, 200 rupay ke andar.").quantity is None
+    closed = correct_intent(Intent(action="find_food", quantity=13), "bhel puri from Spice Junction 13 even if it is closed")
+    assert (closed.quantity, closed.restaurant_name) == (None, "Spice Junction 13")
+    two = correct_intent(Intent(action="find_food", quantity=2), "2 bhel puri from spice junction 13 please")
+    assert (two.quantity, two.restaurant_name) == (2, "spice junction 13")
+    assert correct_intent(Intent(action="find_food"), "dosa that is at most 30 mins away").restaurant_name is None
     assert correct_intent(hindi_budget, "2 rasmalai, 200 rupay ke andar").quantity == 2
     assert parse_without_model("what do you have").quantity is None
 

@@ -23,6 +23,12 @@ SWAP = re.compile(r"\b(?:swap|replace|change)\s+(?:the\s+|my\s+)?(?P<item>[\w ]+
 SHOWN_ITEM = re.compile(r"\b(?:the\s+)?(?P<item>first|second|third|last)(?:\s+one)?\b")
 # "Do" is two in Hindi, but not in "do you have".
 AMOUNT = re.compile(rf"\b(?:for\s+{NUMBER}\b|{NUMBER}\s+(?!you\b|i\b|we\b|they\b|not\b)(?=[a-z]))")
+# Restaurants are named like "Spice Junction 13". A limit such as "at most 30 mins" is not a name.
+NUMBERED_RESTAURANT = re.compile(
+    r"\b(?:from|at)\s+((?!the\b|my\b|least\b|most\b)[a-z]+\s+(?!under\b|below\b|within\b|than\b|for\b|around\b)[a-z]+\s+(\d{1,3}))\b"
+    r"(?!\s*(?:rs|rupees|rupay|mins?|minutes)\b)",
+    re.IGNORECASE,
+)
 OWN_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're|main|hum)\b.{0,20}?\b(veg|vegetarian|jain|eggetarian|shakahari)\b")
 DIET_WORDS = {"veg": "veg", "vegetarian": "veg", "shakahari": "veg", "jain": "jain", "eggetarian": "eggetarian"}
 BROWSING = re.compile(r"\b(show|list|browse|what|which|menu|options)\b")
@@ -104,9 +110,10 @@ def keep_suggestions_out_of_cart(changes: list[CartChange], message: str) -> lis
 
 
 def restore_restaurant_number(name: str | None, message: str) -> str | None:
-    """Put back the number a model dropped, or "Spice House 7" would find "Spice House 64"."""
+    """Put back a name or number the model dropped, or "Spice House 7" would find "Spice House 64"."""
+    named = NUMBERED_RESTAURANT.search(message)
     if not name:
-        return name
+        return named.group(1) if named else name
     match = re.search(rf"\b{re.escape(name.strip())}\s+\d+\b", message, re.IGNORECASE)
     return match.group() if match else name
 
@@ -139,7 +146,10 @@ def correct_intent(intent: Intent, message: str) -> Intent:
     max_total = intent.max_total or rules.max_total
     amounts = (intent.quantity, only.quantity if only else None, rules.quantity)
     # In "200 rupay ke andar" the number is the budget. Read as 200 portions, every dish would be too expensive.
-    quantity = next((amount for amount in amounts if amount is not None and amount != max_total), None)
+    # The 13 in "from Spice Junction 13" is not 13 portions either.
+    named = NUMBERED_RESTAURANT.search(message)
+    not_amounts = {None, max_total, int(named.group(2)) if named else None}
+    quantity = next((amount for amount in amounts if amount not in not_amounts), None)
     return intent.model_copy(
         update={
             "action": "add" if is_adding else intent.action,

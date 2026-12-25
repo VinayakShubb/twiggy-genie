@@ -223,7 +223,7 @@ async def find(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     if result["alternatives_kind"] == "blocked":
         return {"search_result": result, "next_step": "choose"}
     if intent.restaurant_name:
-        note = f"I couldn't find {intent.restaurant_name} open near you, but these are popular right now:"
+        note = f"I couldn't find {intent.restaurant_name} open near you right now, but these are popular:"
         return show_options(state, [note], result["alternatives"], runtime)
     if not result["alternatives"] or not has_food_words(intent.search_text):
         return show_options(state, [build_nothing_found_note(result)], result["alternatives"], runtime)
