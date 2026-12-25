@@ -28,7 +28,7 @@ from app.models import Profile
 from app.services.guardrails import make_stricter_profile
 
 
-@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "Anji, karada order.", "Haan, place kardu.", "हाँ जी, प्लेस कर दो", "हाँ भाई, ओड़र प्लेस कर दो।", "ठीक है, मंगवा दो।", "जी हाँ, ओडर कर दीजिये।", "yeah, place it", "Hanji place kar do", "haan order kar lo", "ऑर्डर कर लो", "Yes, order.", "Yes please the order.", "हाँ, ऑर्डर कर दो।", "go ahead 👍", "Place it if its taking orders"])
+@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "Anji, karada order.", "Haan, place kardu.", "हाँ जी, प्लेस कर दो", "हाँ भाई, ओड़र प्लेस कर दो।", "ठीक है, मंगवा दो।", "जी हाँ, ओडर कर दीजिये।", "yeah, place it", "Hanji place kar do", "haan order kar lo", "ऑर्डर कर लो", "Yes, please do.", "Yes, order.", "Yes please the order.", "हाँ, ऑर्डर कर दो।", "go ahead 👍", "Place it if its taking orders"])
 def test_clear_yes(message: str) -> None:
     assert read_yes_or_no(message) == "yes"
 
@@ -375,3 +375,11 @@ def test_a_clear_command_among_other_words(message: str, expected: bool) -> None
 def test_a_correction_brings_the_dish_that_was_meant(message: str) -> None:
     fixed = correct_intent(Intent(action="swap", refers_to_item="masala dosa"), write_food_in_english(message))
     assert fixed.search_text == "pav bhaji"
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [("and do something spicy with it", None), ("kuch spicy kar do uske sath", None), ("do dosa bhej do", 2), ("de do do dosa", 2)],
+)
+def test_do_means_two_only_before_a_dish(message: str, expected: int | None) -> None:
+    assert parse_without_model(message).quantity == expected

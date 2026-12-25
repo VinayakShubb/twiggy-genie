@@ -41,6 +41,8 @@ def write_food_in_english(text: str) -> str:
         close = get_close_matches(word, known, n=1, cutoff=0.75 if len(word) >= 4 else 1.0)
         return known[close[0]] if close else word
 
+    # "Mysore masala dosa" is often heard as "masoor", which is a lentil.
+    text = re.sub(r"\b(?:masoor|maisoor|mysoor|maisur|mysuru)(?= masala)", "mysore", text, flags=re.IGNORECASE)
     return re.sub(r"[\u0900-\u0963]+", replace, unicodedata.normalize("NFC", text))
 
 

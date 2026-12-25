@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from itertools import product
 from typing import Literal
 
-from groq import AsyncGroq, GroqError
+from groq import AsyncGroq, GroqError, RateLimitError
 
 from app.config import get_settings
 from app.errors import TwiggyError
@@ -29,7 +29,7 @@ BACKUP_MODEL = "whisper-large-v3-turbo"
 INVENTED_FOR_SILENCE = {"thanks for watching", "you"}
 FILE_ENDINGS = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg", "audio/wav": "wav", "audio/mpeg": "mp3"}
 # Names that Whisper would otherwise spell in its own way.
-SPELLING_HINT = "Food order in India: masala dosa, pav bhaji, medu vada, rasmalai, dabeli, paneer, biryani, kathi roll."
+SPELLING_HINT = "Food order in India: masala dosa, mysore masala dosa, pani puri, pav bhaji, medu vada, rasmalai, dabeli, paneer, biryani, kathi roll."
 
 
 SpokenLanguage = Literal["en", "hi", "hinglish"]
@@ -86,7 +86,9 @@ async def hear_language(groq: AsyncGroq, model: str, file: tuple[str, bytes]) ->
         result = await groq.audio.transcriptions.create(response_format="verbose_json", **options)
         if result.language.lower() not in SOUNDS_LIKE_HINDI:
             return name_language(result.language, result.text), result.text.strip()
-    except GroqError:
+    except GroqError as error:
+        if isinstance(error, RateLimitError) and model != BACKUP_MODEL:
+            return await hear_language(groq, BACKUP_MODEL, file)
         return None, None
     try:
         # Ask once more for Hindi, so that the chat shows Hindi letters.

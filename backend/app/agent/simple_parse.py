@@ -45,6 +45,10 @@ MAY_BE_WARNING = re.compile(
     r"\b(?:no|not|never|without|free|allerg\w*|avoid|except|cant|cannot|dont|sick|hate|issues?|problems?|react\w*|intoleran\w*"
     r"|skip|remove|leave|nahi|nahin|mat|bina)\b"
 )
+# "Kar do" is "do it", and "do something" is English. Neither means two.
+DO_IS_NOT_TWO = re.compile(
+    r"\b((?:kar|de|bhej|mangwa|khila|dikha|bata|hata) )do\b|\bdo (?=something|anything|it\b|this\b|that\b|the\b|a\b|some\b|order\b|place\b|add\b)"
+)
 # "The pani puri for 92 rupees" says which one, and not how many.
 MENTIONED_PRICE = re.compile(r"(?:₹|\brs\.?)\s*(\d+)|\b(\d+)\s*(?:₹|rs\b|rupee\w*|rupay\w*|rupe\w*|रुप\S*)")
 # With any of these, a message that names a dish does more than pick it.
@@ -207,6 +211,7 @@ def correct_intent(intent: Intent, message: str) -> Intent:
         wants_ideas = all(change.do == "suggest" for change in changes) or (wants_ideas and len(changes) == 1)
         search_text = search_text or changes[0].dish
     # The steps for one removal or one new number read these fields.
+    is_correction = action == "swap" and len(find_dish_names(message)) == 2 and len(find_wanted_dish_names(message)) == 1
     only = changes[0] if len(changes) == 1 and changes[0].do in {"remove", "set"} else None
     price_range = find_price_range(message) or (None, None)
     prices = {int(first or second) for first, second in MENTIONED_PRICE.findall(message.lower())}
@@ -222,7 +227,8 @@ def correct_intent(intent: Intent, message: str) -> Intent:
         update={
             "action": "add" if is_adding else action,
             "changes": changes,
-            "refers_to_item": intent.refers_to_item or (only.dish if only else None),
+            # In "pani puri, not dosa" the dosa is whatever is in the cart, even if its name was misheard.
+            "refers_to_item": None if is_correction else intent.refers_to_item or (only.dish if only else None),
             "just_browsing": intent.just_browsing or wants_ideas,
             "max_total": max_total,
             "max_eta_minutes": intent.max_eta_minutes or rules.max_eta_minutes,
@@ -253,9 +259,8 @@ def find_named_pick(message: str, shown_dishes: list[dict[str, Any]]) -> Intent 
         named = [dish for dish in named if get_words(dish["name"]) <= get_words(text)]
     if len(named) != 1:
         return None
-    text = re.sub(rf"\b{named[0]['price']}\b", " ", MENTIONED_PRICE.sub(" ", text))
-    # "Kar do pani puri" is "do it", and not two of them.
-    amount = re.search(rf"(?<!kar )(?<!de )\b{NUMBER}\s+(?:plates?\s+)?(?:of\s+)?{names[0]}", text)
+    text = re.sub(rf"\b{named[0]['price']}\b", " ", MENTIONED_PRICE.sub(" ", DO_IS_NOT_TWO.sub(r"\1", text)))
+    amount = re.search(rf"\b{NUMBER}\s+(?:plates?\s+)?(?:of\s+)?{names[0]}", text)
     if amount:
         text = text.replace(amount.group(), " ")
     if MORE_THAN_A_PICK.search(text) or re.search(r"\d", text):
@@ -321,7 +326,7 @@ def parse_without_model(message: str) -> Intent:
 
     limits = split_query(text)
     without_limits = PRICE_LIMIT.sub(" ", PRICE_RANGE.sub(" ", DELIVERY_TIME.sub(" ", text)))
-    without_limits = MENTIONED_PRICE.sub(" ", without_limits)
+    without_limits = DO_IS_NOT_TWO.sub(r"\1", MENTIONED_PRICE.sub(" ", without_limits))
     amount = AMOUNT.search(without_limits)
     shown_item = SHOWN_ITEM.search(text)
     return Intent(

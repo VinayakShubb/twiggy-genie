@@ -17,7 +17,7 @@ AGREE = (
 # Words that may stand around a yes without changing it. Alone they mean nothing.
 AROUND = r"please|now|then|just|so|and|well|great|good|perfect|nice|cool|genie|you can|can you|could you|lets|for me|thanks|thank you|bhai|yaar|na"
 # "हाँ, order कर दो" can reach us as "Yes, order." Only after the yes, because "order done?" is a question.
-AFTER_YES = r"order|the order"
+AFTER_YES = r"order|the order|please do"
 CLEAR_YES = re.compile(rf"(?:(?:{AROUND}) )*(?:{AGREE})(?: (?:{AGREE}|{AROUND}|{AFTER_YES}))*")
 # "Place it if it's taking orders" is a full yes, because placing always checks that first.
 ALREADY_CHECKED = re.compile(r" if (?:its|it is|they are|theyre|the restaurant is) (?:still )?(?:taking|accepting) orders(?: now)?$")
