@@ -27,7 +27,7 @@ from app.models import Profile
 from app.services.guardrails import make_stricter_profile
 
 
-@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "go ahead 👍", "Place it if its taking orders"])
+@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "Yeah, okay, place it.", "yeah place the order please", "ok go ahead and place it", "you can place it", "Perfect, order it", "yes, thank you", "sounds good, do it", "okay done", "theek hai", "YES YES", "हाँ", "Yes, order.", "Yes please the order.", "हाँ, ऑर्डर कर दो।", "go ahead 👍", "Place it if its taking orders"])
 def test_clear_yes(message: str) -> None:
     assert read_yes_or_no(message) == "yes"
 
@@ -38,7 +38,7 @@ def test_clear_no(message: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "message", ["yes but make it two", "yes no", "my order", "do", "great", "yes for two", "dont place it", "is it good", "okay thank you", "order it again", "haan lekin do kar do", "place it if it is under 100", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
+    "message", ["yes but make it two", "order done?", "yes order two more", "yes no", "my order", "do", "great", "yes for two", "dont place it", "is it good", "okay thank you", "order it again", "haan lekin do kar do", "place it if it is under 100", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
 )
 def test_everything_else_is_not_a_yes_or_no(message: str) -> None:
     assert read_yes_or_no(message) is None
@@ -279,3 +279,20 @@ def test_a_price_is_never_a_number_of_portions() -> None:
 def test_limits_are_explained(message: str, words: str) -> None:
     assert words in " ".join(list_limits(message))
     assert list_limits("order a masala dosa") == []
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("Mujhe moonfilis allergy hai.", {"peanut"}),
+        ("mujhe moongfali se allergy hai", {"peanut"}),
+        ("मुझे मूंगफली से एलर्जी है", {"peanut"}),
+        ("doodh nahi chahiye", {"dairy"}),
+        ("bina ande ke kuch do", {"egg"}),
+        ("I have a peanut allergy", {"peanut"}),
+        ("kuch nahi chahiye", set()),
+        ("ye wala nahi, dusra wala", set()),
+    ],
+)
+def test_hindi_allergies_are_understood(message: str, expected: set[str]) -> None:
+    assert find_stated_allergens(message) == expected

@@ -8,6 +8,7 @@ from app.auth import get_current_user
 from app.errors import TwiggyError
 from app.models import User
 from app.schemas import VoiceResponse
+from app.agent.spoken import choose_words_to_show
 from app.services.voice import MAX_AUDIO_BYTES, transcribe
 
 router = APIRouter(prefix="/api/voice", tags=["voice"])
@@ -22,4 +23,5 @@ async def voice(request: Request, user: Annotated[User, Depends(get_current_user
         # Stop reading early, so a huge upload can't fill the memory.
         if len(audio) > MAX_AUDIO_BYTES:
             raise TwiggyError("AUDIO_SIZE", "That recording was too long. Please try a shorter one.", 413)
-    return VoiceResponse(text=await transcribe(audio, request.headers.get("content-type", "")))
+    heard = await transcribe(audio, request.headers.get("content-type", ""))
+    return VoiceResponse(text=heard.text, language=heard.language, shown_as=choose_words_to_show(heard))

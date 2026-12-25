@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useRef, useState } from "react";
-import { getErrorMessage, sendRequest } from "./api";
+import { getErrorMessage, sendRequest, type Heard } from "./api";
 import { useCart } from "./cart";
 import { readEvents, type StreamEvent } from "./sse";
 import type { Speech } from "./sound";
@@ -22,7 +22,7 @@ export type ChatMessage = {
 type Cards = Pick<ChatMessage, "dishes" | "preview" | "order">;
 
 /** What the server needs to know to answer aloud, see VoiceTurn in schemas.py. */
-type VoiceTurn = { last_language: Speech["language"]; heard_reply: boolean };
+type VoiceTurn = { last_language: Speech["language"]; spoken_language: Heard["language"]; heard_reply: boolean };
 type TakeOver = (text: string, shownAs?: string) => void;
 
 type Chat = {

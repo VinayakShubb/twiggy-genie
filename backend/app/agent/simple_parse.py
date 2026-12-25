@@ -5,6 +5,7 @@ It also double-checks allergies, because missing one is dangerous.
 """
 
 import re
+from difflib import get_close_matches
 
 from app.agent.dish_names import find_dish_names, fix_spelling, keep_dish_only
 from app.agent.special_requests import MONEY
@@ -27,6 +28,16 @@ NUMBER_WORDS = {
 NUMBER = rf"(\d+|{'|'.join(NUMBER_WORDS)})"
 
 ALLERGIC_TO = re.compile(r"\ballerg(?:ic|y)\s+(?:to\s+)?((?:\w+(?:\s*,\s*|\s+and\s+|\s+or\s+)?){1,4})")
+# "Moongfali se allergy hai", "doodh nahi chahiye" and "bina ande ke". The food comes before or after the warning.
+HINDI_WARNING = re.compile(
+    r"([^\s,.]+)\s+(?:(?:se|ki|ka|ke|से|की|का)\s+)?(?:allerg\w*|एलर्जी|nahi|nahin|mat|नहीं|मत)|(?:\bbina|बिना)\s+([^\s,.]+)"
+)
+HINDI_ALLERGENS = {
+    "moongfali": "peanut", "mungfali": "peanut", "मूंगफली": "peanut", "मूँगफली": "peanut", "doodh": "dairy", "दूध": "dairy",
+    "anda": "egg", "ande": "egg", "अंडा": "egg", "अंडे": "egg", "jhinga": "shellfish", "झींगा": "shellfish",
+    "kaju": "tree_nut", "काजू": "tree_nut", "badam": "tree_nut", "बादाम": "tree_nut", "soya": "soy", "सोया": "soy",
+    "gehun": "gluten", "गेहूं": "gluten",
+}  # fmt: skip
 WANTS_IT = re.compile(r"\b(?:with|want|craving|like|love|add|extra|more)\b")
 # With any of these words the message may be a warning, so an allergen in it is never read as a wish.
 MAY_BE_WARNING = re.compile(
@@ -90,6 +101,13 @@ def find_stated_allergens(message: str) -> set[str]:
     for match in ALLERGIC_TO.finditer(message.lower()):
         for word in get_words(match.group(1)):
             allergens |= ALLERGEN_WORDS.get(word, set())
+    for match in HINDI_WARNING.finditer(message.lower()):
+        # Speech becomes text with odd spellings, such as "moonfilis" for "moongfali", so a close match counts.
+        word = match.group(1) or match.group(2)
+        close = get_close_matches(word, HINDI_ALLERGENS, n=1, cutoff=0.7 if len(word) > 5 else 0.9)
+        allergens |= {HINDI_ALLERGENS[name] for name in close} | next(
+            (ALLERGEN_WORDS[name] for name in get_words(word) if name in ALLERGEN_WORDS), set()
+        )
     return allergens
 
 

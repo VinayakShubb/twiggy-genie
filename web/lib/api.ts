@@ -52,9 +52,17 @@ export async function callApi<Answer>(path: string, method = "GET", body?: unkno
   return response.json();
 }
 
+export type Heard = {
+  text: string;
+  /** Null when it was too short to tell. */
+  language: "en" | "hi" | "hinglish" | null;
+  /** The user's own words, when the text is a translation of them. */
+  shown_as: string | null;
+};
+
 /** Send a recording and return what was said. */
-export async function sendAudio(audio: Blob): Promise<string> {
-  return (await callApi<{ text: string }>("/api/voice", "POST", audio)).text;
+export function sendAudio(audio: Blob): Promise<Heard> {
+  return callApi<Heard>("/api/voice", "POST", audio);
 }
 
 /** Turn a failed response into an ApiError. A sleeping server answers with a web page instead of JSON. */

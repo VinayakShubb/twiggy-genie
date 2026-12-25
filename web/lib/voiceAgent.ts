@@ -1,13 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getErrorMessage, sendAudio } from "./api";
+import { getErrorMessage, sendAudio, type Heard } from "./api";
 import { useChat } from "./chat";
 import { canTalkOver, play, startRecording, wakeSound, type Recording, type Speech } from "./sound";
 
 export type VoicePhase = "off" | "listening" | "reading" | "thinking" | "speaking" | "paused";
 
-type Said = { text: string; shownAs?: string };
+type Said = { text: string; shownAs?: string; language?: Heard["language"] };
 
 /** One open conversation. Closing the voice screen ends it, and opening it again starts a new one. */
 type Talk = {
@@ -71,7 +71,8 @@ export function useVoiceAgent() {
     setProblem(null);
     setPhase("reading");
     try {
-      return { text: await sendAudio(sound) };
+      const heard = await sendAudio(sound);
+      return { text: heard.text, shownAs: heard.shown_as ?? undefined, language: heard.language };
     } catch (error) {
       setProblem(getErrorMessage(error));
       return null;
@@ -109,7 +110,11 @@ export function useVoiceAgent() {
       if (!now.isOpen) return;
       if (!said) continue;
       // A button shows the total on it, so tapping it is a full yes even if Genie was cut off.
-      const voice = { last_language: language, heard_reply: hasHeardReply || now.tapped !== null };
+      const voice = {
+        last_language: language,
+        spoken_language: said.language ?? null,
+        heard_reply: hasHeardReply || now.tapped !== null,
+      };
       now.tapped = null;
       setPhase("thinking");
       // The answer's sound comes a moment before the chat is saved, and Genie starts talking right then.

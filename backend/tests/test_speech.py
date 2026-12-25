@@ -10,10 +10,11 @@ import httpx2
 import pytest
 from langchain_core.messages import AIMessage
 
-from app.agent import run, spoken, steps_choose, steps_food, templates
+from app.agent import run, spoken, spoken_hindi, steps_choose, steps_food, templates
 from app.agent.models import AllModelsFailedError
 from app.config import get_settings
 from app.services import speech
+from app.services.voice import Heard
 from tests.conftest import CreateToken, build_auth_header
 from tests.test_genie_chat import read_turn
 
@@ -90,7 +91,7 @@ async def test_a_translation_that_changes_a_number_is_not_used(translate_as: Tra
     text = "That comes to ₹352."
     for wrong in ("ये ₹300 का है।", "Yeh ₹352 ka hai।"):
         translate_as(wrong)
-        assert await spoken.build_spoken_reply({}, text, "hi", ignore_event) == ("That comes to 352 rupees.", "en")
+        assert await spoken.build_spoken_reply({}, text, "hi", ignore_event) == (spoken_hindi.LOOK_AT_SCREEN, "hi")
     translate_as("ये ₹352 का है।")
     assert await spoken.build_spoken_reply({}, text, "hi", ignore_event) == ("ये 352 rupees का है।", "hi")
 
@@ -200,3 +201,12 @@ async def test_a_voice_that_hangs_leaves_the_browser_to_speak(
     turn = await speak(await create_token(), "pav bhaji")
     assert turn["speech"]["text"]
     assert "audio" not in turn["speech"]
+
+
+async def test_translated_hindi_still_gets_a_hindi_answer() -> None:
+    # Whisper wrote "Please add one more masala dosa in my cart" for a Hinglish sentence.
+    text = "Please add one more masala dosa in my cart."
+    assert spoken.find_language(text, "en", "hinglish") == "hi"
+    assert spoken.find_language(text, "hi", "en") == "en"
+    assert spoken.choose_words_to_show(Heard(text, "hinglish", "Please एक और dosa add कर दो")) == "Please एक और dosa add कर दो"
+    assert spoken.choose_words_to_show(Heard("Mujhe kuch accha khilao", "hi", "मुझे कुछ अच्छा खिलाओ")) is None

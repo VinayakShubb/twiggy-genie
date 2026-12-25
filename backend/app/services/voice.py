@@ -3,8 +3,12 @@
 The text then goes through the same chat as typed words, so voice can't skip any rule or any yes.
 """
 
+import asyncio
 import logging
+import re
+from dataclasses import dataclass
 from itertools import product
+from typing import Literal
 
 from groq import AsyncGroq, GroqError
 
@@ -17,6 +21,7 @@ logger = logging.getLogger(__name__)
 MAX_AUDIO_BYTES = 1_000_000
 # Groq usually needs half a second. When it stalls, the next key is faster than waiting.
 VOICE_TIMEOUT_SECONDS = 5
+LANGUAGE_TIMEOUT_SECONDS = 3
 # A little less exact with Hindi, but it has its own daily limit.
 BACKUP_MODEL = "whisper-large-v3-turbo"
 # Whisper invents these for silence. It also invents "thank you", but people say that to end the chat.
@@ -27,8 +32,26 @@ FILE_ENDINGS = {"audio/webm": "webm", "audio/mp4": "mp4", "audio/ogg": "ogg", "a
 SPELLING_HINT = "Food order in India: masala dosa, pav bhaji, medu vada, rasmalai, dabeli, paneer, biryani, kathi roll."
 
 
-async def transcribe(audio: bytes, content_type: str) -> str:
-    """Return what was said, in English letters. Each Groq key is tried, first with the better model."""
+SpokenLanguage = Literal["en", "hi", "hinglish"]
+# Whisper may take spoken Hindi for Urdu, which sounds the same.
+HINDI_NAMES = {"hindi", "urdu"}
+# "Haan" or "pav bhaji" is too short to tell a language from.
+SHORT_SPEECH_WORDS = 2
+
+
+@dataclass
+class Heard:
+    """What the user said. The text is in English letters, because the rest of Genie reads those."""
+
+    text: str
+    # None if it was too short to tell, or if the check failed.
+    language: SpokenLanguage | None = None
+    # The same words in the user's own language.
+    original: str | None = None
+
+
+async def transcribe(audio: bytes, content_type: str) -> Heard:
+    """Return what was said and in which language. Each Groq key is tried, first with the better model."""
     ending = FILE_ENDINGS.get(content_type.partition(";")[0].strip().lower())
     if ending is None:
         raise TwiggyError("AUDIO_NOT_SUPPORTED", "This browser's recording format isn't supported. Please type instead.")
@@ -40,19 +63,40 @@ async def transcribe(audio: bytes, content_type: str) -> str:
     for model, (number, key) in product(models, enumerate(settings.groq_api_keys, start=1)):
         try:
             async with AsyncGroq(api_key=key, max_retries=0, timeout=VOICE_TIMEOUT_SECONDS) as groq:
-                result = await groq.audio.transcriptions.create(
-                    model=model,
-                    file=(f"speech.{ending}", audio),
-                    # Hindi and Hinglish then also come back in English letters, which the rest of Genie expects.
-                    language="en",
-                    prompt=SPELLING_HINT,
-                    temperature=0,
+                file = (f"speech.{ending}", audio)
+                result, (language, original) = await asyncio.gather(
+                    # Hindi and Hinglish then also come back in English letters. Some of it even comes back translated,
+                    # so the language is checked separately, at the same time.
+                    groq.audio.transcriptions.create(
+                        model=model, file=file, language="en", prompt=SPELLING_HINT, temperature=0
+                    ),
+                    hear_language(groq, model, file),
                 )
         except GroqError as error:
             logger.warning("Hearing failed with %s and Groq key %s: %s", model, number, type(error).__name__)
             continue
-        return check_words(result.text.replace("’", "'"))
+        return Heard(check_words(result.text.replace("’", "'")), language, original)
     raise TwiggyError("VOICE_BUSY", "Voice is busy right now. Please type your message.", 503)
+
+
+async def hear_language(groq: AsyncGroq, model: str, file: tuple[str, bytes]) -> tuple[SpokenLanguage | None, str | None]:
+    """The language that was spoken, and the words in it. This is only a help, so a failure stops nothing."""
+    try:
+        result = await groq.audio.transcriptions.create(
+            model=model, file=file, response_format="verbose_json", temperature=0, timeout=LANGUAGE_TIMEOUT_SECONDS
+        )
+    except GroqError:
+        return None, None
+    return name_language(result.language, result.text), result.text.strip()
+
+
+def name_language(whisper_name: str, words: str) -> SpokenLanguage | None:
+    """Whisper writes Hindi in its own letters and leaves English words in English ones. A mix is Hinglish."""
+    if len(words.split()) <= SHORT_SPEECH_WORDS:
+        return None
+    if whisper_name.lower() not in HINDI_NAMES:
+        return "en"
+    return "hinglish" if re.search(r"[a-zA-Z]", words) else "hi"
 
 
 def check_words(text: str) -> str:

@@ -56,10 +56,10 @@ def start_turn(
     async def speak(voice: VoiceTurn) -> None:
         """Send the spoken answer. Without sound, the page reads the words itself."""
         text = sent["message"]["text"]
-        language = find_language(message, voice.last_language)
+        language = find_language(message, voice.last_language, voice.spoken_language)
         words, spoken_language, sound = text, "en", {}
         try:
-            words, spoken_language = await build_spoken_reply(sent, text, language, emit)
+            words, spoken_language = await build_spoken_reply(sent, text, language, emit, voice.spoken_language == "hi")
             async with asyncio.timeout(MAX_SPEECH_SECONDS):
                 sound = await make_speech(words, spoken_language) or {}
         except TimeoutError:

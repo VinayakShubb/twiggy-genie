@@ -408,6 +408,7 @@ class VoiceTurn(BaseModel):
     """Sent with every message while the voice agent is open. Genie then also answers aloud."""
 
     last_language: Literal["en", "hi"] = "en"
+    spoken_language: Literal["en", "hi", "hinglish"] | None = Field(default=None, description="What the last recording was in")
     heard_reply: bool = Field(default=True, description="False if the user cut off Genie's last answer")
 
 
@@ -423,3 +424,6 @@ class VoiceResponse(BaseModel):
     """What the user said."""
 
     text: str
+    language: Literal["en", "hi", "hinglish"] | None = None
+    # The user's own words, if the text above is a translation of them.
+    shown_as: str | None = None

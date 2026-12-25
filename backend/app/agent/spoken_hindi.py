@@ -15,6 +15,8 @@ STATUS_SENTENCES = {
     "CANCELLED": "आपका order cancel हो गया है।",
 }
 
+LOOK_AT_SCREEN = "मैंने जवाब screen पर लिख दिया है, एक बार देख लीजिए।"
+
 # The English sentence from the chat, and what she says instead. A group in brackets is a value to copy.
 FIXED_SENTENCES = [
     (r"That's ₹(\d+), which is a large order\..*", "ये {0} rupees का बड़ा order है। पक्का कर दूँ? एक बार फिर हाँ बोल दीजिए।"),
@@ -29,6 +31,13 @@ FIXED_SENTENCES = [
     (r"Not yet, because I haven't placed it\..*", "अभी order नहीं किया है। आपके हाँ बोलते ही restaurant को चला जाएगा।"),
     (r"Done, I've started a fresh cart for you\..*", "हो गया, आपका cart अब खाली है। क्या खाने का मन है?"),
     (r"That preview is out of date.*", "कुछ बदल गया है, तो एक बार फिर सुन लीजिए।"),
+    (r"Great choice!", "बहुत बढ़िया!"),
+    (r"These are good picks for you:", "ये आपको पसंद आएँगे।"),
+    (r"Your cart is empty, so I'm not sure what to change\..*", "आपका cart खाली है। कौन सी dish चाहिए, और कितनी?"),
+    (r"Happy to help! Are you in the mood for something spicy.*", "ज़रूर! कुछ spicy चाहिए, कुछ हल्का, या कुछ मीठा?"),
+    (r"I can find food, fill your cart.*", "मैं खाना ढूँढ सकती हूँ, order कर सकती हूँ और उसे track कर सकती हूँ। क्या खाने का मन है?"),
+    (r"You can order 1 to 20 of a dish\..*", "एक dish 1 से 20 तक order कर सकते हैं। कितनी चाहिए?"),
+    (r"I can't take payments.*", "यहाँ payment, coupon या refund नहीं होता। जो total मैं बताती हूँ, वही पूरा दाम है।"),
     (r"Shall I empty your cart\?", "आपका cart खाली कर दूँ?"),
     (r"Your cart is empty\..*", "आपका cart खाली है। क्या खाने का मन है?"),
     (r"Shall I cancel your order from (.+) for ₹(\d+)\?", "{0} वाला {1} rupees का order cancel कर दूँ?"),

@@ -59,14 +59,18 @@ async def test_voice_moves_on_to_the_next_key(three_keys: None, monkeypatch: pyt
         async def __aexit__(self, *_: object) -> None:
             return None
 
-        async def create(self, **_: object) -> SimpleNamespace:
+        async def create(self, **options: object) -> SimpleNamespace:
+            if "language" not in options:
+                # Checking the language is a second question to the same key.
+                return SimpleNamespace(text="दो डोसा दे दो", language="Hindi")
             tried.append(self.key)
             if self.key != "g2":
                 raise GroqError("busy")
             return SimpleNamespace(text=" two dosas")
 
     monkeypatch.setattr(voice, "AsyncGroq", FakeGroq)
-    assert await voice.transcribe(b"sound", "audio/webm;codecs=opus") == "two dosas"
+    heard = await voice.transcribe(b"sound", "audio/webm;codecs=opus")
+    assert (heard.text, heard.language) == ("two dosas", "hi")
     assert tried == ["g1", "g2"]
 
 
@@ -86,3 +90,17 @@ async def test_voice_needs_a_login_and_a_short_recording(client: httpx.AsyncClie
     assert too_long.status_code == 413
     wrong_type = await client.post("/api/voice", content=b"x", headers={**headers, "Content-Type": "text/plain"})
     assert wrong_type.json()["error"]["code"] == "AUDIO_NOT_SUPPORTED"
+
+
+@pytest.mark.parametrize(
+    ("whisper_name", "words", "expected"),
+    [
+        ("Hindi", "नहीं, इसे हटा दो", "hi"),
+        ("Hindi", "Actually मुझे कुछ light चाहिए", "hinglish"),
+        ("Urdu", "مجھے کچھ کھانا ہے", "hi"),
+        ("English", "Order 2 masala dosa please", "en"),
+        ("Hindi", "पाव भाजी", None),
+    ],
+)
+def test_the_spoken_language_is_recognised(whisper_name: str, words: str, expected: str | None) -> None:
+    assert voice.name_language(whisper_name, words) == expected
