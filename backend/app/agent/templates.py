@@ -138,6 +138,7 @@ def build_ideas_note(restaurant_name: str) -> str:
 
 def build_missing_note(dish_name: str, city: str) -> str:
     """Be honest that nobody in the city sells a dish."""
+    dish_name = re.sub(r"^(?:the |a |an )?(?:cheapest |best )?", "", dish_name)
     return f"There's no {dish_name} on Twiggy in {city} yet."
 
 

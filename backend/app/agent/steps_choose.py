@@ -80,9 +80,9 @@ def read_choice(
         # "There's no chicken biryani" would be wrong next to a Hyderabadi Chicken Biryani.
         missing_dish = ""
     words = keep_checked_sentences(call["args"].get("say"), allowed_names, avoided=avoided)
-    if is_blocked and words:
-        # Code explains why the dish is left out. "We don't serve it" would be a wrong second reason.
-        words = " ".join(part for part in re.split(r"(?<=[.!?])\s+", words) if not DENIES.search(part)) or None
+    if is_blocked or missing_dish:
+        # Code explains why the dish is left out. "We don't serve it" could be a wrong second reason.
+        words = " ".join(part for part in re.split(r"(?<=[.!?])\s+", words or "") if not DENIES.search(part)) or None
     return Choice(dishes, words, missing_dish)
 
 
