@@ -10,7 +10,7 @@ from langgraph.graph.state import CompiledStateGraph
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
-from app.agent import steps_cart, steps_choose, steps_food, steps_order, steps_talk
+from app.agent import steps_cart, steps_choose, steps_food, steps_many, steps_order, steps_talk
 from app.agent.state import ChatContext, ChatState
 from app.config import get_settings
 
@@ -21,6 +21,7 @@ STEPS = {
     "find": steps_food.find,
     "choose": steps_choose.choose,
     "add_shown_dish": steps_choose.add_shown_dish,
+    "add_named_dishes": steps_many.add_named_dishes,
     "answer_question": steps_talk.answer_question,
     "change_cart": steps_cart.change_cart,
     "swap": steps_cart.swap,
@@ -40,6 +41,7 @@ ARROWS = {
     "decide": [
         "find",
         "add_shown_dish",
+        "add_named_dishes",
         "change_cart",
         "swap",
         "preview",
@@ -49,10 +51,11 @@ ARROWS = {
         "answer_question",
         "reply",
     ],
-    "find": ["choose", "reply"],
+    "find": ["choose", "preview", "reply"],
     "choose": ["preview", "reply"],
     "add_shown_dish": ["preview", "reply"],
-    "answer_question": ["track", "reply"],
+    "add_named_dishes": ["find", "preview", "reply"],
+    "answer_question": ["preview", "track", "reply"],
     "change_cart": ["preview", "reply"],
     "swap": ["preview", "reply"],
     "preview": ["reply"],

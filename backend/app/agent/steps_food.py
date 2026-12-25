@@ -7,10 +7,11 @@ from langgraph.runtime import Runtime
 
 from app.agent import templates
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question, has_food_words, is_too_vague
+from app.agent.dish_names import find_dish_names
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import UNDERSTAND_INSTRUCTIONS
-from app.agent.simple_parse import OPEN_NOW, correct_intent, find_stated_allergens, parse_without_model, read_bare_number
-from app.agent.state import ChatContext, ChatState, Intent
+from app.agent.simple_parse import ASKS_ABOUT_CART, OPEN_NOW, correct_intent, find_stated_allergens, parse_without_model, read_bare_number
+from app.agent.state import ChatContext, ChatState, Intent, WantedDish
 from app.agent.steps_order import build_refusal
 from app.agent.wording import HELP_TEXT, keep_checked_sentences
 from app.services.guardrails import DIETS_BY_STRICTNESS
@@ -49,6 +50,9 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
         intent = Intent(action="find_food", refers_to_item=picked)
         return {"intent": intent.model_dump(), "unanswered_intent": None, "next_step": "decide"}
 
+    if ASKS_ABOUT_CART.search(state["message"].lower()):
+        return {"intent": Intent(action="question").model_dump(), "unanswered_intent": None, "next_step": "decide"}
+
     number = read_bare_number(state["message"])
     if number is not None and state.get("unanswered_intent"):
         intent = {**state["unanswered_intent"], "quantity": number}
@@ -78,6 +82,18 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
     }
 
 
+def get_wanted_dishes(intent: Intent) -> list[WantedDish]:
+    """The dishes to add by name: several at once, or one more for the cart."""
+    if intent.just_browsing or intent.action not in {"find_food", "add"}:
+        return []
+    if len(intent.dishes) >= 2:
+        return intent.dishes
+    text = intent.dishes[0].name if intent.dishes else intent.search_text or intent.refers_to_item or ""
+    if intent.action == "add" and (names := find_dish_names(text)):
+        return [WantedDish(name=names[0], quantity=intent.quantity or None)]
+    return []
+
+
 async def decide(state: ChatState) -> ChatState:
     """Ask one question or act. The rules are in decide.py."""
     intent = Intent.model_validate(state["intent"])
@@ -96,11 +112,16 @@ async def decide(state: ChatState) -> ChatState:
         note = keep_checked_sentences(intent.reply, [], allow_questions=True) or HELP_TEXT
         return {"notes": [note], "next_step": "reply", "asked_question": False}
 
+    wanted_dishes = get_wanted_dishes(intent)
+    if len(wanted_dishes) >= 2:
+        return {"next_step": "add_named_dishes", "asked_question": False}
     shown_dishes = state.get("last_shown_dishes", [])
     for words in (intent.refers_to_item, intent.search_text):
         if not intent.just_browsing and find_matching_dishes(words, shown_dishes):
             named_intent = {**state["intent"], "refers_to_item": words}
             return {"intent": named_intent, "next_step": "add_shown_dish", "asked_question": False}
+    if wanted_dishes:
+        return {"next_step": "add_named_dishes", "asked_question": False}
     question = find_question(intent, state.get("asked_question", False))
     if question:
         if is_too_vague(intent) and "?" in (intent.reply or ""):
@@ -118,7 +139,11 @@ async def decide(state: ChatState) -> ChatState:
 
 
 async def search(
-    state: ChatState, runtime: Runtime[ChatContext], query: str, restaurant_name: str | None = None
+    state: ChatState,
+    runtime: Runtime[ChatContext],
+    query: str,
+    restaurant_name: str | None = None,
+    limit: int | None = None,
 ) -> dict[str, Any]:
     """Call our search tool. Code adds every limit, so the model can't forget one."""
     intent = Intent.model_validate(state["intent"])
@@ -134,6 +159,7 @@ async def search(
         exclude_allergens=state.get("stated_allergens"),
         extra_diet=state.get("stated_diet"),
         open_now=state.get("only_open") or None,
+        limit=limit,
     )
 
 
@@ -171,7 +197,8 @@ async def find(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
 
     if intent.action == "add" and restaurant_name:
         note = f"I couldn't find that at {restaurant_name} for you, so your cart is unchanged."
-        return {"notes": [note], "next_step": "reply"}
+        # Show the order again, because it may still be waiting for a yes.
+        return {"notes": [note], "next_step": "reply" if intent.restaurant_name else "preview"}
     if result["alternatives_kind"] == "blocked":
         return {"search_result": result, "next_step": "choose"}
     if intent.restaurant_name:

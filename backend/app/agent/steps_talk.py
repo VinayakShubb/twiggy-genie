@@ -12,6 +12,7 @@ from app.agent.decide import find_matching_dishes
 from app.agent.mcp_client import shorten_dishes_for_model
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import TALK_INSTRUCTIONS, describe_conversation
+from app.agent.simple_parse import ASKS_ABOUT_CART
 from app.agent.state import ChatContext, ChatState
 from app.agent.wording import keep_checked_sentences
 from app.services.search_text import ALLERGEN_WORDS, get_words
@@ -51,8 +52,20 @@ def build_facts(message: str, dishes: list[dict[str, Any]]) -> list[str]:
     return []
 
 
+async def describe_cart(runtime: Runtime[ChatContext]) -> ChatState:
+    """Read the real cart, then show the order again."""
+    cart = (await runtime.context.call_tool("view_cart"))["cart"]
+    if not cart["items"]:
+        return {"notes": ["Your cart is empty. What would you like to eat?"], "next_step": "reply"}
+    names = ", ".join(f"{item['quantity']} x {item['name']}" for item in cart["items"])
+    return {"notes": [f"Your cart has {names} from {cart['restaurant_name']}."], "next_step": "preview"}
+
+
 async def answer_question(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     """Let the model answer in its own words, and add exact facts from the data when the question needs them."""
+    if ASKS_ABOUT_CART.search(state["message"].lower()):
+        # What is in the cart is a fact, so the model never answers it.
+        return await describe_cart(runtime)
     paused = state.get("paused_confirmation")
     if ASKS_ABOUT_ORDER.search(state["message"].lower().replace("’", "'")):
         if paused is None:

@@ -8,9 +8,10 @@ from langgraph.runtime import Runtime
 
 from app.agent import templates
 from app.agent.decide import find_matching_dishes
+from app.agent.dish_names import DISH_NAMES
 from app.agent.mcp_client import shorten_dishes_for_model
 from app.agent.models import AllModelsFailedError, ask_models
-from app.agent.prompts import ADD_TASK, CHOOSE_INSTRUCTIONS, DISH_NAMES, SUGGEST_TASK, describe_conversation
+from app.agent.prompts import ADD_TASK, CHOOSE_INSTRUCTIONS, SUGGEST_TASK, describe_conversation
 from app.agent.state import ChatContext, ChatState
 from app.agent.steps_food import list_dishes, search, show_options
 from app.agent.steps_order import build_refusal

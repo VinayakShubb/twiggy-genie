@@ -6,13 +6,13 @@ sentence that mentions them is dropped. The templates add those facts instead.
 
 import re
 
-from app.agent.prompts import DISH_NAMES
+from app.agent.dish_names import DISH_NAMES
 
 HELP_TEXT = "I can find food, fill your cart, and track or cancel an order. What would you like to eat?"
 
 ONLY_CODE_MAY_SAY = re.compile(
     r"[\d₹%]|\b(rupees?|rs|hundred|thousand|minutes?|mins?|discounts?|coupons?"
-    r"|allerg\w*|\w+[- ]free|safe\w*|contains?|placed|ordered|cancelled|confirmed|your order|being \w+|prepar(?:ed|ing)|on (?:its|the|your) way|deliver\w*|arriv\w*"
+    r"|allerg\w*|\w+[- ]free|safe\w*|contains?|added|cart|placed|ordered|cancelled|confirmed|your order|being \w+|prepar(?:ed|ing)|on (?:its|the|your) way|deliver\w*|arriv\w*"
     r"|closed|(?:is|are) open|shall i|should i)\b",
     re.IGNORECASE,
 )

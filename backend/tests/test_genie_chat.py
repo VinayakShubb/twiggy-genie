@@ -340,6 +340,39 @@ async def test_dishes_from_an_earlier_chat_are_pointed_out(
     assert len(turn["preview"]["items"]) == 2
 
 
+async def test_several_dishes_one_after_another(create_token: CreateToken, say: Say) -> None:
+    # A real chat went wrong here: two dishes were searched as one, and Genie said a dish was not added when it was.
+    token = await create_token()
+    await say(token, "pav bhaji from Royal Darbar 61")
+    turn = await say(token, "add pav bhaji also and rasmalai also")
+    assert "is already in your cart" in turn["text"]
+    assert "Royal Darbar 61 doesn't have Rasmalai" in turn["text"]
+    assert len(turn["preview"]["items"]) == 1
+    turn = await say(token, "did u add pavbhaji")
+    assert "Your cart has 1 x Pav Bhaji" in turn["text"] and turn["preview"]["items"]
+    turn = await say(token, "add 2 dabeli and pani puri")
+    assert [item["quantity"] for item in turn["preview"]["items"]] == [1, 2, 1]
+    turn = await say(token, "add one more pav bhaji")
+    assert [item["quantity"] for item in turn["preview"]["items"]] == [2, 2, 1]
+
+
+async def test_several_dishes_in_the_first_message(
+    create_token: CreateToken, say: Say, client: httpx.AsyncClient
+) -> None:
+    token = await create_token()
+    turn = await say(token, "2 pav bhaji and a dabeli")
+    assert sorted((item["name"].partition(" (")[0], item["quantity"]) for item in turn["preview"]["items"]) == [
+        ("Dabeli", 1),
+        ("Pav Bhaji", 2),
+    ]
+    assert await count_orders(client, token) == 0
+
+
+async def test_several_dishes_are_still_checked_for_safety(create_token: CreateToken, say: Say) -> None:
+    turn = await say(await create_token("veg"), "pav bhaji and chicken kathi roll from Royal Darbar 61")
+    assert [item["name"].partition(" (")[0] for item in turn["preview"]["items"]] == ["Pav Bhaji"]
+
+
 async def test_the_next_suggestions_are_new(create_token: CreateToken, say: Say) -> None:
     # Without a model the best-rated dishes are offered, so only the code can prevent a repeat.
     token = await create_token("nonveg")

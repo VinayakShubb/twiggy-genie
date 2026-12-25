@@ -26,6 +26,13 @@ Action = Literal[
 ]
 
 
+class WantedDish(BaseModel):
+    """One of several dishes in a message."""
+
+    name: str = Field(max_length=80)
+    quantity: int | None = Field(default=None, ge=1, le=1000)
+
+
 class Intent(BaseModel):
     """What the user wants, as a form. The model fills it and code acts on it."""
 
@@ -33,6 +40,7 @@ class Intent(BaseModel):
     just_browsing: bool = Field(default=False, description="True only for 'show me', 'suggest', 'what do you have' and similar")
     search_text: str | None = Field(default=None, max_length=200, description="Food words, including light, veg or dessert")
     restaurant_name: str | None = Field(default=None, max_length=80)
+    dishes: list[WantedDish] = Field(default=[], max_length=10, description="Only if they want two or more named dishes")
     max_total: int | None = Field(default=None, gt=0, description="Budget in rupees")
     max_eta_minutes: int | None = Field(default=None, gt=0)
     spice: Literal["mild", "medium", "spicy"] | None = None

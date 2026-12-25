@@ -6,7 +6,8 @@ It also double-checks allergies, because missing one is dangerous.
 
 import re
 
-from app.agent.state import Action, Intent
+from app.agent.dish_names import find_dish_names
+from app.agent.state import Action, Intent, WantedDish
 from app.services.search_text import ALLERGEN_WORDS, DELIVERY_TIME, PRICE_LIMIT, get_words, split_query
 
 NUMBER_WORDS = {
@@ -30,6 +31,11 @@ STARTS_BROWSING = re.compile(r"^\s*(?:please\s+)?(?:show|list|browse|what|which|
 OPEN_NOW = re.compile(
     r"\b(?:open|available|serving)\b.{0,25}\b(?:now|night|midnight|time|late|hour|moment)\b"
     r"|\bstill open\b|\bopen restaurants?\b"
+)
+STARTS_ADDING = re.compile(r"^\s*(?:please\s+|and\s+|also\s+)*add\b")
+ASKS_ABOUT_CART = re.compile(
+    r"\b(?:did|have|has) (?:you|u|it)\b.{0,12}\badd|\bis (?:it|my|the)\b.*\bin (?:my|the) cart\b|\bwhat(?:'?s| is) in (?:my|the) cart\b"
+    r"|\b(?:show|see|view|check) (?:me )?(?:my|the) cart\b"
 )
 SURPRISE = re.compile(r"\b(?:surprise me(?: with)?|you (?:choose|decide|pick)|anything (?:is fine|works|will do))\b")
 
@@ -64,6 +70,21 @@ def find_stated_diet(message: str) -> str | None:
     return DIET_WORDS[match.group(1)] if match else None
 
 
+def find_several_dishes(message: str) -> list[WantedDish]:
+    """The dishes in "2 pav bhaji and a dabeli". "Dosa or idli" is a choice, so it doesn't count."""
+    text = message.lower()
+    names = find_dish_names(text)
+    is_list = re.search(r"\b(and|aur|also|plus|with)\b|[,&+]", text)
+    is_choice = re.search(r"\b(or|ya|not|no|instead)\b", text)
+    if len(names) < 2 or not is_list or is_choice:
+        return []
+    dishes = []
+    for name in names:
+        amount = re.search(rf"\b{NUMBER}\s+(?:x\s+)?{re.escape(name)}", text)
+        dishes.append(WantedDish(name=name, quantity=max(read_number(amount.group(1)), 1) if amount else None))
+    return dishes
+
+
 def restore_restaurant_number(name: str | None, message: str) -> str | None:
     """Put back the number a model dropped, or "Spice House 7" would find "Spice House 64"."""
     if not name:
@@ -84,8 +105,11 @@ def correct_intent(intent: Intent, message: str) -> Intent:
         # The diet word describes the dish, so search for it instead of remembering it for the whole chat.
         if not re.search(r"\b(veg|jain)", (search_text or "").lower()):
             search_text = f"{search_text or ''} {intent.stated_diet}".strip()
+    is_adding = intent.action == "find_food" and bool(STARTS_ADDING.search(message.lower()))
     return intent.model_copy(
         update={
+            "action": "add" if is_adding else intent.action,
+            "dishes": intent.dishes or find_several_dishes(message),
             "just_browsing": intent.just_browsing or bool(STARTS_BROWSING.search(message.lower())),
             "max_total": intent.max_total or rules.max_total,
             "max_eta_minutes": intent.max_eta_minutes or rules.max_eta_minutes,

@@ -72,6 +72,19 @@ def build_already_in_cart_note(items: list[dict[str, Any]]) -> str:
     return f"Your cart already had {names}, so the total includes that too. Tell me if you want it removed."
 
 
+def build_already_added_note(item: dict[str, Any]) -> str:
+    """The dish is there already, so nothing was added."""
+    return f"{item['name']} is already in your cart ({item['quantity']}). Say \"one more {item['name']}\" to add another."
+
+
+def build_not_sold_here_note(dish_name: str, restaurant_name: str, seller: str | None) -> str:
+    """Why a dish can't join this order, and how to get it."""
+    note = f"{restaurant_name} doesn't have {dish_name.title()}"
+    if seller is None:
+        return f"{note}, and I couldn't find it anywhere else for you."
+    return f"{note}. {seller} does, but one order can only come from one restaurant. You can order it separately after this."
+
+
 def build_missing_note(dish_name: str, city: str) -> str:
     """Be honest that nobody in the city sells a dish."""
     return f"There's no {dish_name} on Twiggy in {city} yet."
