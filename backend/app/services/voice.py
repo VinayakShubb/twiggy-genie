@@ -67,6 +67,8 @@ async def transcribe(audio: bytes, content_type: str) -> Heard:
             return await hear_with_google(audio)
         except GoogleHearingError as error:
             logger.warning("Hearing failed with Google, so Groq is next: %s", error)
+    else:
+        logger.warning("Hearing uses Groq, because GOOGLE_SPEECH_KEY is empty")
     return await hear_with_groq(audio, ending)
 
 

@@ -26,14 +26,15 @@ class GoogleHearingError(Exception):
 @lru_cache
 def get_credentials(key_file: str) -> service_account.Credentials:
     """Read the key file from the settings. Kept, because a login is valid for an hour."""
-    return service_account.Credentials.from_service_account_info(json.loads(key_file, strict=False), scopes=[SCOPE])
+    # Quotes are needed around the file in .env, and are easily pasted into Render too. So only { to } is read.
+    content = key_file[key_file.find("{") : key_file.rfind("}") + 1]
+    return service_account.Credentials.from_service_account_info(json.loads(content, strict=False), scopes=[SCOPE])
 
 
 async def ask_chirp(audio: bytes, languages: list[str]) -> tuple[str, str]:
     """Return the words and the language code, such as "hi". The words are empty if nobody spoke."""
     try:
-        # Quotes around the key are needed in .env, but not on Render.
-        credentials = get_credentials(get_settings().google_speech_key.strip().strip("'"))
+        credentials = get_credentials(get_settings().google_speech_key)
         if not credentials.valid:
             # Logging in is not async, so it gets its own thread.
             await asyncio.to_thread(credentials.refresh, Request())
