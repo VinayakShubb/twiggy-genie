@@ -105,6 +105,14 @@ async def test_eval_token_accepts_other_allergen_spellings(client: httpx.AsyncCl
     assert me.json()["profile"]["allergens"] == ["peanut", "tree_nut"]
 
 
+@pytest.mark.parametrize(("written", "meant"), [("Veg", "veg"), ("non-veg", "nonveg"), ("Vegetarian", "veg")])
+async def test_eval_token_accepts_other_diet_spellings(
+    client: httpx.AsyncClient, create_token: CreateToken, written: str, meant: str
+) -> None:
+    me = await client.get("/api/me", headers=build_auth_header(await create_token(written)))
+    assert me.json()["profile"]["diet"] == meant
+
+
 @pytest.mark.parametrize("wrong_field", [{"diet": "vegan"}, {"allergens": ["sesame"]}, {"city": "Kolkata"}])
 async def test_eval_token_refuses_unknown_values(client: httpx.AsyncClient, wrong_field: dict) -> None:
     body = {"diet": "veg", "allergens": [], "city": "Delhi", "budget": 500, **wrong_field}

@@ -7,7 +7,7 @@ from typing import Any
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langgraph.runtime import Runtime
 
-from app.agent import templates
+from app.agent import special_requests, templates
 from app.agent.decide import find_matching_dishes
 from app.agent.dish_names import DISH_NAMES
 from app.agent.mcp_client import shorten_dishes_for_model
@@ -25,6 +25,7 @@ MAX_CHOOSE_CALLS = 2
 MAX_SEARCHES_PER_CALL = 3
 MAX_SUGGESTIONS = 3
 
+WANTS_CHEAPEST = re.compile(r"\b(?:cheapest|lowest price|sabse sasta)\b")
 DENIES = re.compile(r"\b(?:no|not|\w+n['’]t|sorry|unfortunately)\b", re.IGNORECASE)
 
 SAY = {"type": "string", "description": "What you tell the user, one or two short sentences"}
@@ -74,6 +75,9 @@ def read_choice(
     missing_dish = str(call["args"].get("missing_dish") or "").strip()
     if not get_words(missing_dish) <= get_words(message):
         # The user never said this, so the model made it up.
+        missing_dish = ""
+    if any(get_words(missing_dish) <= get_words(dish["name"]) for dish in dishes):
+        # "There's no chicken biryani" would be wrong next to a Hyderabadi Chicken Biryani.
         missing_dish = ""
     words = keep_checked_sentences(call["args"].get("say"), allowed_names, avoided=avoided)
     if is_blocked and words:
@@ -164,6 +168,9 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     old_names = find_old_names(state) if wants_options else set()
     # If everything was suggested before, the old dishes are better than none.
     dishes = drop_old_dishes(dishes, old_names) or dishes
+    if WANTS_CHEAPEST.search(state["message"].lower()):
+        dishes = sorted(dishes, key=lambda dish: dish["price"])[:MAX_SUGGESTIONS]
+    limits = special_requests.list_limits(state["message"])
     profile = (await runtime.context.call_tool("get_profile"))["profile"]
     allergies = set(profile["allergens"])
     avoided = allergies | set(state.get("stated_allergens", []))
@@ -184,7 +191,7 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
             reason = f"{templates.build_late_note(profile['city'])} {reason}".strip()
         words = (choice and choice.words) or "These are good picks for you:"
         suggestions = choice.dishes if choice else dishes[:MAX_SUGGESTIONS]
-        offer = show_options(state, [f"{reason} {words}".strip()], suggestions, runtime)
+        offer = show_options(state, [" ".join([*limits, reason, words]).replace("  ", " ")], suggestions, runtime)
         new_names = [get_base_name(dish) for dish in suggestions]
         return {
             **offer,
@@ -195,12 +202,16 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     # Without a model the first dish wins. The list is already sorted by rating and delivery time.
     dish = choice.dishes[0] if choice else dishes[0]
     others = [other for other in dishes if other["id"] != dish["id"]]
-    words = choice.words if choice else None
+    # With "extra cheese" in the request, the model may promise it. The plain sentence can't.
+    words = choice.words if choice and not limits else None
+    if limits:
+        words = " ".join([*limits, templates.build_pick_note(dish)])
     if refused := find_wanted_allergens(state["message"]) & avoided:
         note = templates.build_no_allergen_note(refused, allergies, get_base_name(dish))
         words = f"{note} {words or ''}".strip()
     added = await add_dish(state, runtime, dish, words)
-    return {**added, "discussed_dishes": [dish, *others]}
+    # An older list has nothing to do with this dish.
+    return {**added, "discussed_dishes": [dish, *others], "offered_dishes": []}
 
 
 async def is_past_all_hours(state: ChatState, runtime: Runtime[ChatContext]) -> bool:

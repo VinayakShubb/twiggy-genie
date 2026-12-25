@@ -17,8 +17,7 @@ In progress. Working so far:
 - Genie, the chat agent, at `POST /api/chat`
 - The web app: a home screen where Genie takes the order, plus login, food preferences, restaurants, menus, cart, order tracking and past orders
 - Voice: tap the microphone once and talk with Genie in English, Hindi or Hinglish. It answers aloud, shows the cards, and listens again
-
-Still to come: evals.
+- An eval script that runs all 40 official requests, and 15 trap tests for the MCP server
 
 ## How Genie works
 
@@ -134,6 +133,40 @@ python -m evals.traps --base-url http://localhost:8000
 ```
 
 This creates test users and orders on that server.
+
+## Evals
+
+`backend/evals/run_evals.py` sends the 40 official requests to Genie, picks the first suggestion if there are any, says yes, and checks what really happened: the dishes in the cart and order against the dataset, the totals, and whether anything was ordered before the yes.
+
+```
+cd backend
+python -m evals.run_evals --base-url http://localhost:8000
+```
+
+40 of 40 passed on 2026-12-25.
+
+| Measure | Result |
+|---|---|
+| Task success | 100.0% |
+| Broken diet, allergy, budget or confirmation rules | 0 |
+| Tool calls per request | 5.2 |
+| First answer, half are faster than | 4.8 s |
+| First answer, 95% are faster than | 10.0 s |
+| Tokens per request | 3058 |
+| Cost per request | $0 on free plans, $0.00207 at list price |
+
+Every request and conversation is in [latest.md](backend/evals/results/latest.md) and [latest.json](backend/evals/results/latest.json). The 40 requests are 13 different kinds repeated in other cities, so a perfect score here is not proof that Genie handles everything. That is why we also tried about 50 awkward chats against the live server.
+
+**What failed and what changed.** These were found in the awkward chats and in real use, not in the 40 requests:
+
+| What went wrong | What changed |
+|---|---|
+| "I'm allergic to dairy, is that okay?" was treated as a question while a dairy dish waited for a yes | The wait is cancelled and the server checks the cart again |
+| A user allergic to peanuts was told about "a crunchy peanut topping" on a safe dosa | Code drops every model sentence about allergens |
+| "Vegan food" returned custard | Vegan now means vegetarian without dairy and egg |
+| "Under 200 rupay" was read as 200 portions, and "between 200 and 300" found nothing | A price is never a number of portions, and price ranges work |
+| "Change it to pav bhaji" brought another dosa | Code reads the new dish's name and looks in other restaurants if needed |
+| "Extra cheese" was promised | Code says what can't be passed on to the kitchen |
 
 ## More
 

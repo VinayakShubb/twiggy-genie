@@ -58,7 +58,7 @@ ARROWS = {
     "change_order": ["find", "preview", "reply"],
     "answer_question": ["preview", "track", "reply"],
     "change_cart": ["preview", "reply"],
-    "swap": ["preview", "reply"],
+    "swap": ["find", "preview", "reply"],
     "preview": ["reply"],
     "place": ["preview", "track", "start_next_order", "reply"],
     "start_next_order": ["preview", "reply"],

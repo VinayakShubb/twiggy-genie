@@ -12,7 +12,7 @@ from app.agent.decide import find_matching_dishes
 from app.agent.mcp_client import shorten_dishes_for_model
 from app.agent.models import AllModelsFailedError, ask_models
 from app.agent.prompts import TALK_INSTRUCTIONS, describe_conversation
-from app.agent.simple_parse import ASKS_ABOUT_CART
+from app.agent.simple_parse import ASKS_ABOUT_CART, SHOWN_ITEM
 from app.agent.state import ChatContext, ChatState
 from app.agent.wording import keep_checked_sentences
 from app.services.search_text import ALLERGEN_WORDS, get_words
@@ -37,7 +37,8 @@ ANSWER_TOOL = {
 def find_dishes_in_question(state: ChatState) -> list[dict[str, Any]]:
     """The dishes a question is about: the named one, else Genie's pick, else everything just shown."""
     dishes = state.get("discussed_dishes", [])
-    named = find_matching_dishes(state["intent"]["refers_to_item"], dishes)
+    position = SHOWN_ITEM.search(state["message"].lower())
+    named = find_matching_dishes(state["intent"]["refers_to_item"] or (position and position["item"]), dishes)
     picked = [dish for dish in dishes if dish["id"] == state.get("suggested_dish_id")]
     return named or picked or dishes[:3]
 
@@ -45,6 +46,9 @@ def find_dishes_in_question(state: ChatState) -> list[dict[str, Any]]:
 def build_facts(message: str, dishes: list[dict[str, Any]]) -> list[str]:
     """Answers that must be exact, taken straight from the data."""
     text = message.lower()
+    if re.search(r"\bsafe\b", text):
+        facts = [templates.describe_allergens(dish) for dish in dishes]
+        return [*facts, "I only show dishes that fit your saved diet and allergies."] if facts else []
     if "allerg" in text or get_words(text) & ALLERGEN_WORDS.keys():
         return [templates.describe_allergens(dish) for dish in dishes]
     if ASKS_FOR_NUMBERS.search(text):

@@ -20,6 +20,9 @@ ONLY_CODE_MAY_SAY = re.compile(
 ALLERGEN_TALK = re.compile(r"\b(?:peanuts?|nuts?|nutty|almonds?|cashews?|pistachios?|walnuts?|dairy|milk|gluten|wheat|soy|eggs?|shellfish|prawns?|crab)\b")
 # Fine for everybody else, but wrong for someone who avoids dairy.
 DAIRY_TALK = re.compile(r"\b(?:milky|creamy|cream|butter|buttery|cheese|cheesy|ghee|curd|yogh?urt|paneer)\b")
+# The same for someone who avoids shellfish: a dish without it doesn't taste of the sea.
+SEA_TALK = re.compile(r"\b(?:sea|seafood|ocean|coastal)\b")
+AVOIDED_TALK = {"dairy": DAIRY_TALK, "shellfish": SEA_TALK}
 ALL_DISH_NAMES = [name.lower() for name in DISH_NAMES.split(", ")]
 
 
@@ -34,7 +37,8 @@ def talks_about_allergens(sentence: str, avoided: set[str]) -> bool:
     rest = sentence.lower()
     for name in ALL_DISH_NAMES:
         rest = rest.replace(name, " ")
-    return bool(ALLERGEN_TALK.search(rest) or ("dairy" in avoided and DAIRY_TALK.search(rest)))
+    risky_words = [ALLERGEN_TALK, *(AVOIDED_TALK[name] for name in avoided & AVOIDED_TALK.keys())]
+    return any(words.search(rest) for words in risky_words)
 
 
 def keep_checked_sentences(

@@ -64,6 +64,14 @@ def name_allergens(allergens: set[str]) -> str:
     return " and ".join(ALLERGEN_NAMES.get(allergen, allergen) for allergen in sorted(allergens))
 
 
+def build_noted_note(allergens: set[str], diet: str | None) -> str:
+    """Tell the user that a new allergy or diet counts from now on."""
+    rules = [f"leave out {name_allergens(allergens)}"] if allergens else []
+    if diet:
+        rules.append(f"keep it {diet}")
+    return f"Got it, I'll {' and '.join(rules)} for this chat."
+
+
 def explain_avoided(allergens: set[str], profile_allergens: set[str]) -> str:
     """Say where the rule comes from: the saved allergies, or something the user said in this chat."""
     if allergens <= profile_allergens:

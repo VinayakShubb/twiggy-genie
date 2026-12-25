@@ -18,9 +18,11 @@ from app.agent.simple_parse import (
     parse_without_model,
     read_bare_number,
 )
+from app.agent.special_requests import list_limits
 from app.agent.state import CartChange, Intent
 from app.agent.wording import keep_checked_sentences
 from app.agent.yesno import is_goodbye, read_yes_or_no
+from app.services.search_text import split_query, understand_words
 from app.models import Profile
 from app.services.guardrails import make_stricter_profile
 
@@ -249,3 +251,31 @@ def test_a_model_never_talks_about_allergens() -> None:
     assert keep_checked_sentences(words, []) == "Crispy and golden. So buttery!"
     assert keep_checked_sentences(words, [], avoided={"dairy"}) == "Crispy and golden."
     assert keep_checked_sentences("Egg Fried Rice is smoky.", ["Egg Fried Rice"]) == "Egg Fried Rice is smoky."
+
+
+def test_everyday_words_become_filters() -> None:
+    vegan = split_query("vegan food")
+    assert vegan.unwanted_allergens == {"dairy", "egg"} and "veg" in vegan.words
+    price_range = split_query("something between 200 and 300 rupees")
+    assert (price_range.min_price, price_range.max_price) == (200, 300)
+    hinglish = split_query("bhai kuch teekha khila do 250 ke andar")
+    assert hinglish.max_price == 250 and understand_words(hinglish.words).spice_min == 3
+    assert understand_words(split_query("no onion no garlic food").words).jain_only
+
+
+def test_a_price_is_never_a_number_of_portions() -> None:
+    intent = correct_intent(Intent(action="find_food", quantity=200), "something between 200 and 300 rupees")
+    assert intent.quantity is None and intent.max_total == 300
+
+
+@pytest.mark.parametrize(
+    ("message", "words"),
+    [
+        ("masala dosa with less salt", "less salt"),
+        ("change my address to Mumbai", "profile"),
+        ("I have diabetes, what should I eat?", "medical advice"),
+    ],
+)
+def test_limits_are_explained(message: str, words: str) -> None:
+    assert words in " ".join(list_limits(message))
+    assert list_limits("order a masala dosa") == []

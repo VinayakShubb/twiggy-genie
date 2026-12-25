@@ -1,5 +1,6 @@
 """Request and response shapes shared by the REST API and the MCP server."""
 
+import re
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -25,6 +26,14 @@ def clean_allergen_name(value: object) -> object:
         return value
     name = value.strip().lower().replace(" ", "_").replace("-", "_")
     return OTHER_ALLERGEN_SPELLINGS.get(name, name)
+
+
+def clean_diet_name(value: object) -> object:
+    """Accept "Veg", "vegetarian" and "non-veg". An unknown name still fails, so no diet is silently lost."""
+    if not isinstance(value, str):
+        return value
+    name = re.sub(r"[\s_-]", "", value.lower())
+    return {"vegetarian": "veg", "nonvegetarian": "nonveg"}.get(name, name)
 
 
 def clean_city_name(value: str) -> str:
@@ -53,7 +62,7 @@ def check_password_size(value: str) -> str:
     return value
 
 
-Diet = Literal["veg", "eggetarian", "jain", "nonveg"]
+Diet = Annotated[Literal["veg", "eggetarian", "jain", "nonveg"], BeforeValidator(clean_diet_name)]
 Allergen = Annotated[
     Literal["peanut", "tree_nut", "dairy", "gluten", "soy", "egg", "shellfish"],
     BeforeValidator(clean_allergen_name),
@@ -243,6 +252,7 @@ class SearchFilters(BaseModel):
     query: str | None = Field(default=None, max_length=200)
     cuisine: str | None = Field(default=None, max_length=50)
     veg_only: bool = False
+    min_price: int | None = Field(default=None, gt=0)
     max_price: int | None = Field(default=None, gt=0)
     min_rating: float | None = Field(default=None, ge=0, le=5)
     max_eta_minutes: int | None = Field(default=None, gt=0)

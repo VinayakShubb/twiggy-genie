@@ -90,6 +90,8 @@ class ChatState(TypedDict, total=False):
     stated_allergens: list[str]
     stated_diet: str | None
     last_shown_dishes: list[dict[str, Any]]
+    # The same list, kept after the user picked from it, in case they prefer another one before saying yes.
+    offered_dishes: list[dict[str, Any]]
     # Names of dishes Genie already suggested in this chat, so it offers something new next time.
     suggested_names: list[str]
     # What the user asked for when that list was shown, so "ten portions" still counts after they pick.

@@ -6,7 +6,7 @@ from typing import Any
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langgraph.runtime import Runtime
 
-from app.agent import templates
+from app.agent import special_requests, templates
 from app.agent.decide import find_matching_dishes, find_picked_position, find_question, has_food_words, is_too_vague
 from app.agent.dish_names import keep_dish_only
 from app.agent.models import AllModelsFailedError, ask_models
@@ -24,9 +24,14 @@ from app.agent.state import CartChange, ChatContext, ChatState, Intent
 from app.agent.steps_order import build_refusal
 from app.agent.wording import HELP_TEXT, keep_checked_sentences
 from app.services.guardrails import DIETS_BY_STRICTNESS
+from app.services.search_text import find_price_range
 
 MAX_OPTIONS_FOR_MODEL = 8
 SPICE_LEVELS = {"mild": (0, 1), "medium": (2, 3), "spicy": (3, 5)}
+
+# "Not this, the first one" goes back to the list the dish was picked from.
+CHANGED_MIND = re.compile(r"\b(?:no|not (?:this|that|it)(?: one)?|actually|instead|rather|sorry|wait|i (?:want|meant|prefer))\b")
+ASKS_WHAT_IS_OPEN = re.compile(r"\b(?:restaurants?|places?|kitchens?)\b.{0,20}\bopen\b|\bopen (?:restaurants?|places?|kitchens?)\b")
 
 # These go with a meal, so they are suggested for the order in the cart and not as a new meal.
 GOES_WITH_A_MEAL = re.compile(r"\b(?:dessert|sweet|meetha|drink|beverage|starter|side)s?\b")
@@ -50,6 +55,13 @@ def build_conversation(state: ChatState) -> list[BaseMessage]:
     return [*messages, HumanMessage(state["message"])]
 
 
+def find_other_pick(state: ChatState) -> str | None:
+    """The dish the user prefers from the last list, while the one they picked first waits for a yes."""
+    if not state.get("paused_confirmation") or read_bare_number(state["message"]) is not None:
+        return None
+    return find_picked_position(CHANGED_MIND.sub(" ", state["message"].lower()), state.get("offered_dishes", []))
+
+
 def read_intent(message: AIMessage) -> Intent:
     """Check the form the model filled. A wrong form raises an error, and the next model is asked."""
     return Intent.model_validate(message.tool_calls[0]["args"])
@@ -61,6 +73,12 @@ async def understand(state: ChatState, runtime: Runtime[ChatContext]) -> ChatSta
     if picked:
         intent = Intent(action="find_food", refers_to_item=picked)
         return {"intent": intent.model_dump(), "unanswered_intent": None, "next_step": "decide"}
+
+    other_pick = find_other_pick(state)
+    if other_pick:
+        intent = Intent(action="find_food", refers_to_item=other_pick)
+        shown = state["offered_dishes"]
+        return {"intent": intent.model_dump(), "unanswered_intent": None, "last_shown_dishes": shown, "next_step": "decide"}
 
     if ASKS_ABOUT_CART.search(state["message"].lower()):
         return {"intent": Intent(action="question").model_dump(), "unanswered_intent": None, "next_step": "decide"}
@@ -111,6 +129,31 @@ def get_cart_changes(intent: Intent) -> list[CartChange]:
     return intent.changes or ([CartChange(do="add", dish=keep_dish_only(wish)[:80], quantity=intent.quantity)] if wish else [])
 
 
+def answer_without_food(state: ChatState, intent: Intent) -> ChatState | None:
+    """Messages about allergies, money, the profile or opening hours that don't ask for a dish."""
+    if intent.action not in {"smalltalk", "other", "question"}:
+        return None
+    message = state["message"]
+    allergens = find_stated_allergens(message) | set(intent.stated_allergens)
+    if allergens or intent.stated_diet:
+        note = templates.build_noted_note(allergens, intent.stated_diet)
+        if state.get("paused_confirmation"):
+            # The waiting order may contain it, so the server checks again before any yes counts.
+            return {"notes": [note], "next_step": "preview", "asked_question": False}
+        if intent.action != "question":
+            return {"notes": [note, "What would you like to eat?"], "next_step": "reply", "asked_question": False}
+    if ASKS_WHAT_IS_OPEN.search(message.lower()) and not state.get("paused_confirmation"):
+        ideas_wanted = {**Intent(action="find_food", just_browsing=True).model_dump()}
+        return {"intent": ideas_wanted, "next_step": "find", "asked_question": False}
+    notes = special_requests.list_limits(message)
+    if special_requests.MONEY.search(message.lower()):
+        notes.append(special_requests.MONEY_NOTE)
+    if not notes:
+        return None
+    # If an order was waiting, show it again so the next yes is clear.
+    return {"notes": notes, "next_step": "preview" if state.get("paused_confirmation") else "reply", "asked_question": False}
+
+
 async def decide(state: ChatState) -> ChatState:
     """Ask one question or act. The rules are in decide.py."""
     intent = Intent.model_validate(state["intent"])
@@ -120,6 +163,10 @@ async def decide(state: ChatState) -> ChatState:
         return {"pending_action": paused, "next_step": "run_action", "asked_question": False}
     if intent.action == "checkout" and state.get("paused_confirmation"):
         return {"notes": ["Say yes or place it, and I'll order this."], "next_step": "preview", "asked_question": False}
+    if special_requests.IMPOSSIBLE_AMOUNT.search(state["message"].lower()) and intent.action in {"find_food", "add"}:
+        return {"notes": [special_requests.ALLOWED_AMOUNTS_NOTE], "next_step": "reply", "asked_question": True}
+    if answer := answer_without_food(state, intent):
+        return answer
     changes = get_cart_changes(intent)
     if len(changes) >= 2:
         return {"next_step": "change_order", "asked_question": False}
@@ -139,7 +186,8 @@ async def decide(state: ChatState) -> ChatState:
             return {"intent": named_intent, "next_step": "add_shown_dish", "asked_question": False}
     if changes:
         return {"next_step": "change_order", "asked_question": False}
-    if is_too_vague(intent) and SUGGESTING.search(state["message"].lower()):
+    message = state["message"].lower()
+    if is_too_vague(intent) and (SUGGESTING.search(message) or ASKS_WHAT_IS_OPEN.search(message)):
         # "Suggest something nice" asks for ideas, so give some. The empty search returns the best dishes for this user.
         ideas_wanted = {**state["intent"], "search_text": None, "just_browsing": True}
         return {"intent": ideas_wanted, "next_step": "find", "asked_question": False}
@@ -168,10 +216,12 @@ async def search(
 ) -> dict[str, Any]:
     """Call our search tool. Code adds every limit, so the model can't forget one."""
     intent = Intent.model_validate(state["intent"])
+    price_range = find_price_range(state["message"])
     spice_min, spice_max = SPICE_LEVELS.get(intent.spice, (None, None))
     return await runtime.context.call_tool(
         "search_restaurants",
         query=f"{restaurant_name or ''} {query}".strip() or None,
+        min_price=price_range[0] if price_range and (intent.quantity or 1) == 1 else None,
         # The budget is for the whole order, so ten portions must each cost a tenth.
         max_price=max(intent.max_total // max(intent.quantity or 1, 1), 1) if intent.max_total else None,
         max_eta_minutes=intent.max_eta_minutes,
@@ -246,6 +296,7 @@ def show_options(
     return {
         "notes": notes,
         "last_shown_dishes": dishes,
+        "offered_dishes": dishes,
         "discussed_dishes": dishes,
         "offered_for": state["intent"],
         "stage": stage,

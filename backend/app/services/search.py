@@ -103,6 +103,7 @@ def matches_filters(match: DishMatch, filters: SearchFilters, meaning: QueryMean
         filters.cuisine is None or filters.cuisine.strip().lower() == restaurant.cuisine.lower(),
         dish.veg_type == "veg" or not (filters.veg_only or meaning.veg_only),
         dish.jain_friendly or not meaning.jain_only,
+        filters.min_price is None or dish.price >= filters.min_price,
         filters.max_price is None or dish.price <= filters.max_price,
         filters.min_rating is None or restaurant.rating >= filters.min_rating,
         filters.max_eta_minutes is None or eta_minutes is None or eta_minutes <= filters.max_eta_minutes,
@@ -246,7 +247,8 @@ async def search_restaurants(session: AsyncSession, user_id: UUID, filters: Sear
     unwanted_allergens = query.unwanted_allergens | set(filters.exclude_allergens)
     max_price = get_lower_limit(filters.max_price, query.max_price)
     max_eta_minutes = get_lower_limit(filters.max_eta_minutes, query.max_eta_minutes)
-    filters = filters.model_copy(update={"max_price": max_price, "max_eta_minutes": max_eta_minutes})
+    limits = {"max_price": max_price, "max_eta_minutes": max_eta_minutes, "min_price": filters.min_price or query.min_price}
+    filters = filters.model_copy(update=limits)
 
     named_ids, other_words = find_named_restaurants(query.words, [match.restaurant for match in all_dishes])
     meaning = understand_words(other_words)

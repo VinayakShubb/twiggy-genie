@@ -536,3 +536,48 @@ async def test_chats_are_private_and_answered_one_at_a_time(
 
 async def test_chat_needs_a_login(client: httpx.AsyncClient) -> None:
     assert (await client.post("/api/chat", json={"thread_id": "a", "message": "hi"})).status_code == 401
+
+
+async def test_a_new_allergy_stops_the_order_that_was_waiting(
+    client: httpx.AsyncClient, create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    for number, action in enumerate(("other", "question")):
+        token = await create_token()
+        await say(token, "rasmalai")
+        model_answers["understand"].append(fill_form(action=action))
+        turn = await say(token, "btw I'm allergic to dairy, is that okay?")
+        assert "leave out dairy" in turn["text"] and "preview" not in turn, number
+        await say(token, "yes")
+        assert await count_orders(client, token) == 0
+
+
+async def test_a_swap_brings_the_dish_that_was_named(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token()
+    await say(token, "masala dosa")
+    model_answers["understand"].append(fill_form(action="swap", refers_to_item="it", change_wanted="spicier"))
+    turn = await say(token, "change it to pav bhaji")
+    assert [item["name"].startswith("Pav Bhaji") for item in turn["preview"]["items"]] == [True]
+
+
+async def test_another_dish_from_the_list_replaces_the_first_pick(create_token: CreateToken, say: Say) -> None:
+    token = await create_token()
+    shown = (await say(token, "show me desserts"))["options"]["dishes"]
+    await say(token, "the second one")
+    turn = await say(token, "not this, the first one")
+    assert [item["dish_id"] for item in turn["preview"]["items"]] == [shown[0]["id"]]
+
+
+async def test_what_twiggy_cannot_do_is_said_honestly(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token()
+    assert "extra cheese" in (await say(token, "masala dosa with extra cheese"))["text"]
+    model_answers["understand"].append(fill_form(action="other", reply="Sure!"))
+    assert "payments" in (await say(token, "any coupons?", "money"))["text"]
+    assert "1 to 20" in (await say(token, "order 0 dosas", "zero"))["text"]
+
+
+async def test_vegan_and_price_ranges_are_respected(create_token: CreateToken, say: Say) -> None:
+    token = await create_token()
+    for dish in (await say(token, "show me vegan food"))["options"]["dishes"]:
+        assert not {"dairy", "egg"} & set(dish["allergens"])
+    for dish in (await say(token, "show me something between 200 and 300 rupees", "range"))["options"]["dishes"]:
+        assert 200 <= dish["price"] <= 300

@@ -24,3 +24,6 @@ Thumbs.db
 
 # Full-size originals (110 MB). The app uses the cropped copies in web/public.
 IMAGES FOR TWIGGY/
+
+# Eval runs of a few requests. Only the full run is kept.
+backend/evals/results/partial.*

@@ -12,6 +12,7 @@
 | 2026-12-24 | AI coding assistant | Rewrote how Genie talks: reasons for its picks, choices when a dish is missing, answers to questions, and the checks on the model's words. Tried it in real chats and fixed what sounded wrong. | Found that the replies sounded scripted and negative, and that a missing dish was swapped for an odd one. Asked for a real agent. |
 | 2026-12-25 | AI coding assistant | Made Genie handle several order changes at once, added the extra keys as fallbacks, and added voice. Tested voice with computer-made recordings. | Found that only one dish could be added at a time and asked for it to work with any dish. Chose to use several keys and to add voice. |
 | 2026-12-25 | AI coding assistant | Built the voice agent: the hands-free screen, the spoken answers in English and Hindi, and the voice fallbacks. Tested it with computer-made recordings in a real browser. | Chose the plan, and picked the voice from samples of all 14 female voices. |
+| 2026-12-25 | AI coding assistant | Wrote the eval script, attacked the live server with odd inputs, held about 50 awkward chats with Genie, and fixed what broke. | Asked for edge cases to be tested the way the judges would, and tried the chat and voice by hand on a phone. |
 
 ## Where I did not use AI
 

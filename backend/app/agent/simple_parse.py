@@ -8,7 +8,16 @@ import re
 
 from app.agent.dish_names import find_dish_names, fix_spelling, keep_dish_only
 from app.agent.state import Action, CartChange, Intent
-from app.services.search_text import ALLERGEN_WORDS, DELIVERY_TIME, PRICE_LIMIT, get_words, split_query
+from app.services.search_text import (
+    ALLERGEN_WORDS,
+    DELIVERY_TIME,
+    NO_ONION_GARLIC,
+    PRICE_LIMIT,
+    PRICE_RANGE,
+    find_price_range,
+    get_words,
+    split_query,
+)
 
 NUMBER_WORDS = {
     "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
@@ -39,8 +48,8 @@ NUMBERED_RESTAURANT = re.compile(
 ORDER_FOR_DISH = re.compile(
     r"\b(?:place|make|put in) (?:an|one) order (?:for|of) (?!me\b|us\b|it\b|this\b|that\b)(?:some |a |an )?([a-z ]+?)(?= from\b| under\b|[^a-z ]|$)"
 )
-OWN_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're|main|hum)\b.{0,20}?\b(veg|vegetarian|jain|eggetarian|shakahari)\b")
-DIET_WORDS = {"veg": "veg", "vegetarian": "veg", "shakahari": "veg", "jain": "jain", "eggetarian": "eggetarian"}
+OWN_DIET = re.compile(r"\b(?:i am|i'm|im|we are|we're|main|hum)\b.{0,20}?\b(veg|vegan|vegetarian|jain|eggetarian|shakahari)\b")
+DIET_WORDS = {"veg": "veg", "vegan": "veg", "vegetarian": "veg", "shakahari": "veg", "jain": "jain", "eggetarian": "eggetarian"}
 BROWSING = re.compile(r"\b(show|list|browse|what|which|menu|options)\b")
 
 STARTS_BROWSING = re.compile(r"^\s*(?:please\s+)?(?:show|list|browse|what|which|suggest|recommend)\b")
@@ -54,7 +63,7 @@ OPEN_NOW = re.compile(
 ADDING = re.compile(r"^\s*(?:please\s+|and\s+)*add\b|\b(?:also|as well|bhi|on the side)\b|\btoo\s*[.!]*$")
 ASKS_ABOUT_CART = re.compile(
     r"\b(?:did|have|has) (?:you|u|it)\b.{0,12}\badd|\bis (?:it|my|the)\b.*\bin (?:my|the) cart\b|\bwhat(?:'?s| is) in (?:my|the) cart\b"
-    r"|\b(?:show|see|view|check) (?:me )?(?:my|the) cart\b"
+    r"|\b(?:show|see|view|check) (?:me )?(?:my|the) cart\b|\bwhat(?:'?s| is) (?:my|the) (?:total|bill)\b"
 )
 SURPRISE = re.compile(r"\b(?:surprise me(?: with)?|you (?:choose|decide|pick)|anything (?:is fine|works|will do))\b")
 
@@ -152,8 +161,14 @@ def correct_intent(intent: Intent, message: str) -> Intent:
     if action == "checkout" and (ordered := ORDER_FOR_DISH.search(message.lower())):
         action = "find_food"
         search_text = search_text or ordered.group(1)
+    if NO_ONION_GARLIC.search(message.lower()) and "jain" not in (search_text or "").lower():
+        search_text = f"{search_text or ''} jain".strip()
     if search_text:
         search_text = fix_spelling(search_text)
+    change_wanted = intent.change_wanted
+    if action == "swap" and (dish := find_swap_dish(message)):
+        # "Change it to pav bhaji" names the new dish, so it is not a wish for something spicier.
+        search_text, change_wanted = dish, None
     is_adding = action == "find_food" and bool(ADDING.search(message.lower()))
     changes = intent.changes or find_several_dishes(message)
     changes = [change.model_copy(update={"dish": keep_dish_only(change.dish)}) for change in changes]
@@ -165,12 +180,13 @@ def correct_intent(intent: Intent, message: str) -> Intent:
         search_text = search_text or changes[0].dish
     # The steps for one removal or one new number read these fields.
     only = changes[0] if len(changes) == 1 and changes[0].do in {"remove", "set"} else None
-    max_total = intent.max_total or rules.max_total
+    price_range = find_price_range(message) or (None, None)
+    max_total = price_range[1] or intent.max_total or rules.max_total
     amounts = (intent.quantity, only.quantity if only else None, rules.quantity)
     # In "200 rupay ke andar" the number is the budget. Read as 200 portions, every dish would be too expensive.
     # The 13 in "from Spice Junction 13" is not 13 portions either.
     named = NUMBERED_RESTAURANT.search(message)
-    not_amounts = {None, max_total, int(named.group(2)) if named else None}
+    not_amounts = {None, max_total, *price_range, int(named.group(2)) if named else None}
     quantity = next((amount for amount in amounts if amount not in not_amounts), None)
     return intent.model_copy(
         update={
@@ -185,10 +201,18 @@ def correct_intent(intent: Intent, message: str) -> Intent:
             "stated_allergens": [name for name in intent.stated_allergens if name not in find_wanted_allergens(message)],
             "stated_diet": diet,
             "search_text": search_text,
+            "change_wanted": change_wanted,
             "restaurant_name": restore_restaurant_number(intent.restaurant_name, message),
             "surprise_me": surprise_me,
         }
     )
+
+
+def find_swap_dish(message: str) -> str | None:
+    """The new dish in "swap the dosa for pav bhaji"."""
+    match = SWAP.search(message.lower())
+    names = find_dish_names(fix_spelling(match["wanted"])) if match else []
+    return names[0] if names else None
 
 
 def read_bare_number(message: str) -> int | None:
@@ -232,7 +256,7 @@ def parse_without_model(message: str) -> Intent:
         return cart_change
 
     limits = split_query(text)
-    without_limits = PRICE_LIMIT.sub(" ", DELIVERY_TIME.sub(" ", text))
+    without_limits = PRICE_LIMIT.sub(" ", PRICE_RANGE.sub(" ", DELIVERY_TIME.sub(" ", text)))
     amount = AMOUNT.search(without_limits)
     shown_item = SHOWN_ITEM.search(text)
     return Intent(
