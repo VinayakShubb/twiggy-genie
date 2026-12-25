@@ -24,6 +24,9 @@ busy_chats: set[str] = set()
 # Python may drop a running task that nothing points to, so they are kept here.
 running_turns: set[asyncio.Task[None]] = set()
 
+# Enough for the first voice to fail and a backup to answer. After that the browser speaks.
+MAX_SPEECH_SECONDS = 12
+
 FAILURE_TEXT = "Sorry, something went wrong on my side. Please check your cart and orders, then try again."
 
 
@@ -56,7 +59,10 @@ def start_turn(
         words, spoken_language, sound = text, "en", {}
         try:
             words, spoken_language = await build_spoken_reply(sent, text, language, emit)
-            sound = await make_speech(words, spoken_language) or {}
+            async with asyncio.timeout(MAX_SPEECH_SECONDS):
+                sound = await make_speech(words, spoken_language) or {}
+        except TimeoutError:
+            logger.warning("The voice took too long, so the browser speaks.")
         except Exception:
             # The order may already be placed, so a voice problem must not look like a failed turn.
             logger.exception("The spoken answer failed.")

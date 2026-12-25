@@ -23,7 +23,7 @@ from app.models import Profile
 from app.services.guardrails import make_stricter_profile
 
 
-@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "theek hai", "YES YES", "हाँ", "go ahead 👍", "Place it if its taking orders"])
+@pytest.mark.parametrize("message", ["yes", "Yes!", "ok", "haan kar do", "Haan, kardo.", "Haa, kar do.", "Haanji", "Yes, do it.", "Haan, place it", "theek hai", "YES YES", "हाँ", "go ahead 👍", "Place it if its taking orders"])
 def test_clear_yes(message: str) -> None:
     assert read_yes_or_no(message) == "yes"
 
@@ -34,7 +34,7 @@ def test_clear_no(message: str) -> None:
 
 
 @pytest.mark.parametrize(
-    "message", ["yes but make it two", "place it if it is under 100", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
+    "message", ["yes but make it two", "yes no", "haan lekin do kar do", "place it if it is under 100", "ok what about dessert", "yesterday's order", "no, make it two", "sure?? how much", ""]
 )
 def test_everything_else_is_not_a_yes_or_no(message: str) -> None:
     assert read_yes_or_no(message) is None

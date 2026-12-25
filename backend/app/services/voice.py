@@ -15,7 +15,8 @@ logger = logging.getLogger(__name__)
 
 # About one minute of speech. Vercel and Render accept this size easily.
 MAX_AUDIO_BYTES = 1_000_000
-VOICE_TIMEOUT_SECONDS = 20
+# Groq usually needs half a second. When it stalls, the next key is faster than waiting.
+VOICE_TIMEOUT_SECONDS = 5
 # A little less exact with Hindi, but it has its own daily limit.
 BACKUP_MODEL = "whisper-large-v3-turbo"
 # Whisper invents these for silence. Groq's own silence score is always 0, so it can't be used.

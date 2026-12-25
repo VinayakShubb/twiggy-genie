@@ -1,5 +1,6 @@
 """Checks what Genie says aloud, which voice is used, and that an interrupted total can't be agreed to."""
 
+import asyncio
 import base64
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -9,7 +10,7 @@ import httpx2
 import pytest
 from langchain_core.messages import AIMessage
 
-from app.agent import spoken, steps_choose, steps_food, templates
+from app.agent import run, spoken, steps_choose, steps_food, templates
 from app.agent.models import AllModelsFailedError
 from app.config import get_settings
 from app.services import speech
@@ -186,3 +187,16 @@ async def test_typed_messages_make_no_sound(client: httpx.AsyncClient, create_to
     body = {"thread_id": "typed", "message": "yes"}
     response = await client.post("/api/chat", json=body, headers=build_auth_header(await create_token()))
     assert "event: speech" not in response.text
+
+
+async def test_a_voice_that_hangs_leaves_the_browser_to_speak(
+    create_token: CreateToken, speak: Callable[..., Awaitable[dict]], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def hang(text: str, language: str) -> None:
+        await asyncio.sleep(60)
+
+    monkeypatch.setattr(run, "make_speech", hang)
+    monkeypatch.setattr(run, "MAX_SPEECH_SECONDS", 0.01)
+    turn = await speak(await create_token(), "pav bhaji")
+    assert turn["speech"]["text"]
+    assert "audio" not in turn["speech"]
