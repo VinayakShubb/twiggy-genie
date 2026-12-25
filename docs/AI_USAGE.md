@@ -13,6 +13,7 @@
 | 2026-12-25 | AI coding assistant | Made Genie handle several order changes at once, added the extra keys as fallbacks, and added voice. Tested voice with computer-made recordings. | Found that only one dish could be added at a time and asked for it to work with any dish. Chose to use several keys and to add voice. |
 | 2026-12-25 | AI coding assistant | Built the voice agent: the hands-free screen, the spoken answers in English and Hindi, and the voice fallbacks. Tested it with computer-made recordings in a real browser. | Chose the plan, and picked the voice from samples of all 14 female voices. |
 | 2026-12-25 | AI coding assistant | Wrote the eval script, attacked the live server with odd inputs, held about 50 awkward chats with Genie, and fixed what broke. | Asked for edge cases to be tested the way the judges would, and tried the chat and voice by hand on a phone. |
+| 2026-12-25 | AI coding assistant | Made the voice agent answer in English, Hindi or Hinglish, and made Hindi allergy words work even when misheard. Tested with 15 computer-made recordings. | Noticed on a phone that spoken Hindi got an English answer. |
 
 ## Where I did not use AI
 
