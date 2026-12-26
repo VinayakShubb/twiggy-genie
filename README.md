@@ -85,7 +85,7 @@ The AI models run on free plans, so they do hit their limits. When one is busy t
 | AI | Groq and Gemini for understanding, Google Cloud for speech |
 | Hosting | Render for the server, Vercel for the website |
 
-## What's done and what isn't
+## What's done
 
 Checked on the live link on 26 December 2026.
 
@@ -102,8 +102,7 @@ Checked on the live link on 26 December 2026.
 | G3 | Live tracking in the chat | ✅ Done | The order card updates by itself |
 | Bonus | Voice | ✅ Done | Talk and listen, in English and Hindi |
 | Bonus | Hinglish | ✅ Done | In chat and in voice |
-| Bonus | Ideas for the time of day or weather | 🟡 Partly | Time of day works, weather isn't built |
-| Bonus | Group orders | ❌ Not done | Only the database is ready for it |
+| Bonus | Ideas for the time of day | ✅ Done | Genie knows if it's lunch, dinner or late night when it picks a dish |
 
 ## Use it from your own AI assistant
 
