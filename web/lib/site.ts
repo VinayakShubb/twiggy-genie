@@ -15,14 +15,14 @@ export const CITIES = ["Bengaluru", "Chennai", "Delhi", "Hyderabad", "Mumbai", "
 export const RESTAURANT_COUNT = 120;
 export const DISH_COUNT = 3000;
 export const CUISINES = [
-  { name: "South Indian", picture: "/dishes/mysore-masala-dosa.webp" },
-  { name: "Biryani", picture: "/dishes/veg-dum-biryani.webp" },
-  { name: "Street Food", picture: "/dishes/pani-puri.webp" },
-  { name: "North Indian", picture: "/dishes/paneer-butter-masala.webp" },
-  { name: "Chinese", picture: "/dishes/veg-manchurian.webp" },
-  { name: "Healthy", picture: "/dishes/paneer-tikka-salad.webp" },
-  { name: "Seafood", picture: "/dishes/prawn-curry.webp" },
-  { name: "Desserts", picture: "/dishes/chocolate-brownie.webp" },
+  { name: "South Indian", picture: "/cuisines/mysore-masala-dosa.webp" },
+  { name: "Biryani", picture: "/cuisines/veg-dum-biryani.webp" },
+  { name: "Street Food", picture: "/cuisines/pani-puri.webp" },
+  { name: "North Indian", picture: "/cuisines/paneer-butter-masala.webp" },
+  { name: "Chinese", picture: "/cuisines/veg-manchurian.webp" },
+  { name: "Healthy", picture: "/cuisines/paneer-tikka-salad.webp" },
+  { name: "Seafood", picture: "/cuisines/prawn-curry.webp" },
+  { name: "Desserts", picture: "/cuisines/chocolate-brownie.webp" },
 ];
 
 export const NAV_LINKS = [

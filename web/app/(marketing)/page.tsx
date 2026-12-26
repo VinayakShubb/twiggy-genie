@@ -1,13 +1,38 @@
-import { GenieButton } from "@/components/marketing/GenieButton";
-import { buildMetadata, TAGLINE } from "@/lib/site";
+import { preload } from "react-dom";
+import { Cities } from "@/components/marketing/Cities";
+import { Faq } from "@/components/marketing/Faq";
+import { FinalCall } from "@/components/marketing/FinalCall";
+import { Hero } from "@/components/marketing/Hero";
+import { HowItWorks } from "@/components/marketing/HowItWorks";
+import { MenuInNumbers } from "@/components/marketing/MenuInNumbers";
+import { PeopleAsk } from "@/components/marketing/PeopleAsk";
+import { SafetyPromise } from "@/components/marketing/SafetyPromise";
+import { Specialities } from "@/components/marketing/Specialities";
+import { VoiceShowcase } from "@/components/marketing/VoiceShowcase";
+import { MOODS } from "@/lib/moods";
+import { buildMetadata } from "@/lib/site";
 
-export const metadata = buildMetadata("Twiggy: tell Genie what you feel like eating", TAGLINE, "/");
+export const metadata = buildMetadata(
+  "Twiggy: tell Genie what you feel like eating",
+  "Say what you feel like, in your own words. Genie finds dishes that fit your taste, diet and budget, and orders once you say yes.",
+  "/",
+);
 
+/** The home page of the public site. People who are logged in see it too, with a button that takes them back to Genie. */
 export default function LandingPage() {
+  preload(MOODS[0].body, { as: "image", fetchPriority: "high" });
   return (
-    <section className="site-width flex flex-col items-start gap-6 py-24">
-      <h1 className="font-display text-4xl font-bold">Hungry? Just tell Genie.</h1>
-      <GenieButton />
-    </section>
+    <>
+      <Hero />
+      <MenuInNumbers />
+      <HowItWorks />
+      <Specialities />
+      <VoiceShowcase />
+      <SafetyPromise />
+      <PeopleAsk />
+      <Cities />
+      <Faq />
+      <FinalCall />
+    </>
   );
 }
