@@ -7,16 +7,16 @@ import { formatItemCount, formatPrice } from "@/lib/format";
 import { FoodIcon } from "./Icons";
 
 const TABS = [
-  { href: "/", icon: "home", text: "Genie" },
+  { href: "/genie", icon: "home", text: "Genie" },
   { href: "/restaurants", icon: "restaurants", text: "Restaurants" },
   { href: "/orders", icon: "orders", text: "Orders" },
   { href: "/cart", icon: "cart", text: "Cart" },
   { href: "/preferences", icon: "profile", text: "Profile" },
 ] as const;
 
-/** Whether a link points to the screen that is open. Every path starts with "/", so home needs an exact match. */
+/** Whether a link points to the screen that is open, or to a page inside it such as one restaurant. */
 export function isOpen(href: string, pathname: string): boolean {
-  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  return pathname.startsWith(href);
 }
 
 /** Phone navigation, with a shortcut to the cart while browsing. */

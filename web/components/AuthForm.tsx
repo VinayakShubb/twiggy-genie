@@ -19,7 +19,7 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
 
   // Runs after logging in, and also when someone who is already logged in opens this page.
   useEffect(() => {
-    if (session.status === "logged-in") router.replace("/");
+    if (session.status === "logged-in") router.replace("/genie");
   }, [session, router]);
 
   function submit(event: React.FormEvent<HTMLFormElement>) {

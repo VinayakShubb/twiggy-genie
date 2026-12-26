@@ -14,7 +14,7 @@ export function Header({ profile }: { profile: Profile | null }) {
   const pathname = usePathname();
   const { itemCount } = useCart();
   const links = [
-    { href: "/", text: "Genie" },
+    { href: "/genie", text: "Genie" },
     { href: "/restaurants", text: "Restaurants" },
     { href: "/orders", text: "Orders" },
     { href: "/cart", text: itemCount ? `Cart · ${formatItemCount(itemCount)}` : "Cart" },
@@ -24,7 +24,7 @@ export function Header({ profile }: { profile: Profile | null }) {
   return (
     <header className="sticky top-0 z-20 border-b border-white/8 bg-page/35 backdrop-blur-xl">
       <div className="page flex h-15 items-center gap-3 md:h-18 md:gap-5">
-        <Link href="/" className="shrink-0">
+        <Link href="/genie" className="shrink-0">
           <Brand />
         </Link>
         {profile && (

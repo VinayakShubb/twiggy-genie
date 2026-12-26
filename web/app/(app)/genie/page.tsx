@@ -19,11 +19,11 @@ import { getPlace, goToPlace } from "@/lib/slides";
 import { useVoiceAgent } from "@/lib/voiceAgent";
 
 /**
- * The home screen is Genie. It opens on the moods. Tapping the message box slides them away and leaves a short hello
+ * The main screen is Genie. It opens on the moods. Tapping the message box slides them away and leaves a short hello
  * in the middle. The first message sends Genie to the end of the chat, where it stays.
  * The message box is the same one all along, so it keeps its focus.
  */
-export default function HomePage() {
+export default function GeniePage() {
   const { messages, progress, send, startOver } = useChat();
   const { mood, moodIndex, setMoodIndex } = useMood();
   const [isChatOpen, setIsChatOpen] = useState(messages.length > 0);

@@ -17,13 +17,13 @@ function getGlow(pathname: string): number {
 }
 
 /**
- * The moving background of every screen except home, which has its own with more colours. This one glows in
+ * The moving background of every screen of the app except Genie, which has its own with more colours. This one glows in
  * the colour of the Genie the user picked.
  * It stays in place while the user goes from page to page, so the movement never starts over.
  */
 export function PageBackground() {
   const pathname = usePathname();
   const { mood } = useMood();
-  if (pathname === "/") return null;
+  if (pathname === "/genie") return null;
   return <FluidBackground colors={getReadingBackground(mood)} strength={getGlow(pathname)} />;
 }

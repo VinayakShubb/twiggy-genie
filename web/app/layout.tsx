@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Hanken_Grotesk, Unbounded } from "next/font/google";
-import { PageBackground } from "@/components/PageBackground";
 import { MoodProvider } from "@/lib/mood";
 import { SessionProvider } from "@/lib/session";
+import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 /** Wide and round like Genie, for headings only. */
@@ -11,6 +11,7 @@ const unbounded = Unbounded({ subsets: ["latin", "latin-ext"], variable: "--font
 const hanken = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--font-hanken" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Twiggy",
   description: "Tell Genie what you feel like eating. It finds dishes that fit your budget, diet and allergies.",
   icons: { icon: "/logo.png" },
@@ -22,10 +23,10 @@ export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 /** The outer page. Every screen can read who is logged in. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${unbounded.variable} ${hanken.variable}`}>
+    // The attribute lets Next.js jump to the top of a new page at once, although links inside a page scroll smoothly.
+    <html lang="en" data-scroll-behavior="smooth" className={`${unbounded.variable} ${hanken.variable}`}>
       <body>
         <MoodProvider>
-          <PageBackground />
           <SessionProvider>{children}</SessionProvider>
         </MoodProvider>
       </body>

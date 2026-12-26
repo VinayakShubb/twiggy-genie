@@ -75,7 +75,7 @@ export function PreferencesForm({ profile }: { profile: Profile | null }) {
         await reload();
         setReply("Saved.");
       } else {
-        router.push("/");
+        router.push("/genie");
       }
     } catch (error) {
       setReply(getErrorMessage(error));

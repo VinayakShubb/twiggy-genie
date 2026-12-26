@@ -12,6 +12,9 @@ const SHAPES = {
   mic: "M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3",
   stop: "M7 7h10v10H7z",
   close: "M6 6l12 12M18 6L6 18",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  mail: "M4 6h16v12H4zM4 7l8 6 8-6",
 };
 
 type Props = { name: keyof typeof SHAPES; size?: number; strokeWidth?: number };

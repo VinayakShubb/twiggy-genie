@@ -4,14 +4,25 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { CartNotice } from "@/components/CartNotice";
 import { Header } from "@/components/Header";
+import { PageBackground } from "@/components/PageBackground";
 import { PhoneTabs } from "@/components/PhoneTabs";
 import { Loading, Problem } from "@/components/Status";
 import { CartProvider } from "@/lib/cart";
 import { ChatProvider } from "@/lib/chat";
 import { useSession } from "@/lib/session";
 
-/** Everything behind the login. New users fill in their food preferences first, because we can't know what is safe without them. */
+/** Everything behind the login. The background stays in place while the user goes from screen to screen. */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <>
+      <PageBackground />
+      <SignedInOnly>{children}</SignedInOnly>
+    </>
+  );
+}
+
+/** New users fill in their food preferences first, because we can't know what is safe without them. */
+function SignedInOnly({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { session, refresh } = useSession();
