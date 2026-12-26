@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useCallback, useRef } from "react";
 import { formatPrice } from "@/lib/format";
 import { MOODS } from "@/lib/moods";
-import { BIG_SCREEN, useScrollStory, type BuildStory } from "@/lib/scroll";
+import { BIG_SCREEN, useScrollStory, waitUntilNear, type BuildStory } from "@/lib/scroll";
 import { LiveGenie } from "./LiveGenie";
 
 type Panel = {
@@ -35,6 +35,9 @@ export function Moods() {
   const section = useRef<HTMLElement>(null);
 
   const build = useCallback<BuildStory>((gsap, root) => {
+    // The strip moves sideways, so the browser would only fetch a photo once its edge is already on the screen.
+    waitUntilNear(root).then(() => root.querySelectorAll("img").forEach((photo) => (photo.loading = "eager")));
+
     const track = root.querySelector<HTMLElement>(".moods-track")!;
     const getDistance = () => track.scrollWidth - window.innerWidth;
     const slide = gsap.to(track, {

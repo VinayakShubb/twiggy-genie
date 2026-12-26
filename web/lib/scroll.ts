@@ -34,7 +34,7 @@ export const inRoom = (section: HTMLElement) => ({ trigger: section.parentElemen
 export type BuildStory = (gsap: Gsap, section: HTMLElement) => void;
 
 /** Waits until `element` is less than one and a half screens away. */
-function waitUntilNear(element: Element): Promise<void> {
+export function waitUntilNear(element: Element): Promise<void> {
   return new Promise((resolve) => {
     const observer = new IntersectionObserver(
       ([entry]) => {
