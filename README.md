@@ -237,7 +237,7 @@ The website passes `/api`, `/mcp` and `/health` on to the backend at `http://loc
 | `web/lib` | Calls to the backend, the login, the cart, the chat stream and the data types |
 | `web/public/dishes`, `web/public/restaurants` | Pictures of the food and the restaurants, because the dataset has none |
 
-Genie's face and shape come from `web/lib/genieFace.ts` and `web/lib/moods.ts`, and `web/components/Genie.tsx` draws them on a picture of the body. The photos, icons and bodies were made with Gemini, and `PROMPTS.md` has the prompts for the last round. The ingredients in `web/lib/dishes.ts` are typical ones we wrote, because the dataset has none. They were checked against its allergens, and the safety rules use only the dataset.
+Genie's face and shape come from `web/lib/genieFace.ts` and `web/lib/moods.ts`, and `web/components/Genie.tsx` draws them on a picture of the body. The photos, icons and bodies were made with Gemini. The ingredients in `web/lib/dishes.ts` are typical ones we wrote, because the dataset has none. They were checked against its allergens, and the safety rules use only the dataset.
 
 ### The tests
 
