@@ -461,21 +461,20 @@
 .hero-bubbles {
   position: absolute;
   top: 19%;
-  right: 5%;
-  left: 5%;
-  @media (width >= 64rem) {
-    right: -16%;
-  }
+  /* The same side space as the buttons on the phone: its edge and the padding of the chat. */
+  inset-inline: 1.6rem;
+  /* The text gets smaller with the phone, so the messages keep their lines and Genie never stands on them. */
+  font-size: clamp(0.8rem, var(--phone) / 24, 1rem);
 }
 .hero-reply {
   min-height: 3.25rem;
   margin-top: 0.9rem;
-  max-width: 78%;
+  max-width: 88%;
 }
 .hero-genie {
   position: absolute;
-  top: 34%;
-  left: 0;
+  top: 36%;
+  left: 4%;
   width: 40%;
 }
 .mouse-glow {

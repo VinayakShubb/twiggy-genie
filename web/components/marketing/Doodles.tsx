@@ -32,3 +32,19 @@ export function Underline({ className = "" }: Props) {
     </svg>
   );
 }
+
+/**
+ * The headline font draws "j" as a straight bar, which looks unfinished in huge letters. So the real letter stays as text,
+ * but invisible, and the same letter with a curl is drawn over it. The numbers are font units: 1000 is the text size.
+ */
+export function CurledJ() {
+  return (
+    <span className="relative text-transparent">
+      j
+      <svg viewBox="0 -995 317 1240" fill="currentColor" aria-hidden="true" className="absolute top-0 left-0 h-[1.24em] w-[0.317em] overflow-visible text-ink">
+        <path d="M56-580 159-560 261-580V10Q261 95 211 142 161 190 70 190-10 190-95 165V50Q-25 74 5 74 56 74 56 20Z" />
+        <ellipse cx="159" cy="-726" rx="119" ry="99" />
+      </svg>
+    </span>
+  );
+}

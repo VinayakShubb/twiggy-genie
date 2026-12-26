@@ -28,7 +28,7 @@ const POP = { type: "spring", stiffness: 420, damping: 24 } as const;
 
 /**
  * Short chats with Genie, one after another. Every chat brings its own plate of food.
- * It is drawn over the phone and not inside it, so that the bubble can reach out over the plate.
+ * It is drawn over the phone and not inside it, so that the plate can lie half on the phone and half next to it.
  */
 export function HeroChat() {
   const box = useRef<HTMLDivElement>(null);

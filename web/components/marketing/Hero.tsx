@@ -1,12 +1,19 @@
 import { Suspense } from "react";
-import { Underline } from "./Doodles";
+import { CurledJ, Underline } from "./Doodles";
 import { GenieButton } from "./GenieButton";
 import { HeroChat } from "./HeroChat";
 import { Magnetic } from "./Magnetic";
 import { MouseGlow } from "./MouseGlow";
 import { ChatScreen, Phone } from "./Phone";
 
-const WORDS = ["Aaj", "kya", "khaoge?"];
+const WORDS = [
+  <>
+    Aa
+    <CurledJ />
+  </>,
+  "kya",
+  "khaoge?",
+];
 
 /** The first screen: one question in huge letters, and the app already answering it on a phone. */
 export function Hero() {
@@ -16,7 +23,7 @@ export function Hero() {
       {/* Every word waits behind its own edge and slides up, one after another. */}
       <h1 lang="hi-Latn" className="hero-title">
         {WORDS.map((word, index) => (
-          <span key={word} className="relative">
+          <span key={index} className="relative">
             <span className="hero-word">
               <span style={{ animationDelay: `${index * 0.13}s` }}>{word}</span>
             </span>{" "}
