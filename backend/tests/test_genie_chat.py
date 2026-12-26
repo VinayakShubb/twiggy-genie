@@ -195,6 +195,35 @@ async def test_a_turn_that_hangs_ends_and_frees_the_chat(
     assert (await say(token, "hello"))["text"]
 
 
+async def test_a_lost_answer_can_be_fetched_again(
+    client: httpx.AsyncClient, create_token: CreateToken, say: Say, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(run, "SECONDS_BETWEEN_PINGS", 0.01)
+    token, other_token = await create_token(), await create_token()
+    await say(token, "masala dosa")
+    body = {"thread_id": "chat", "message": "yes", "turn_id": "turn-1"}
+    # The second request arrives while the first one is still running, and the third one later.
+    first, second = await asyncio.gather(*(client.post("/api/chat", json=body, headers=build_auth_header(token)) for _ in range(2)))
+    third = await client.post("/api/chat", json=body, headers=build_auth_header(token))
+    ping = "event: ping\ndata: {}\n\n"
+    assert ping in first.text
+    assert first.text.replace(ping, "") == second.text.replace(ping, "") == third.text
+    assert read_turn(third.text)["order"]["status"] == "PLACED"
+    assert await count_orders(client, token) == 1
+    # Someone else's turn can't be read with the same ids.
+    stranger = await client.post("/api/chat", json=body, headers=build_auth_header(other_token))
+    assert "order" not in read_turn(stranger.text)
+
+
+async def test_a_vague_wish_is_not_called_a_missing_dish(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token()
+    model_answers["understand"].append(fill_form(action="find_food", search_text="cold"))
+    model_answers["choose"].append(
+        {"name": "suggest_dishes", "args": {"missing_dish": "anything cold", "dish_ids": ["D2718"], "say": "Fresh and sweet."}}
+    )
+    assert "no anything cold" not in (await say(token, "anything cold"))["text"].lower()
+
+
 async def test_an_allergic_user_hears_why_there_are_no_peanuts(create_token: CreateToken, say: Say, model_answers: dict) -> None:
     token = await create_token("veg", ["peanut"], "Bengaluru")
     model_answers["understand"].append(fill_form(action="find_food", search_text="masala dosa"))

@@ -26,6 +26,8 @@ MAX_SEARCHES_PER_CALL = 3
 MAX_SUGGESTIONS = 3
 
 WANTS_CHEAPEST = re.compile(r"\b(?:cheapest|lowest price|sabse sasta)\b")
+# "Anything cold" is a wish, not the name of a dish.
+IS_A_WISH = re.compile(r"\b(?:something|anything|some|any|kuch)\b", re.IGNORECASE)
 DENIES = re.compile(r"\b(?:no|not|\w+n['’]t|sorry|unfortunately)\b", re.IGNORECASE)
 
 SAY = {"type": "string", "description": "What you tell the user, one or two short sentences"}
@@ -73,8 +75,8 @@ def read_choice(
     dishes = dishes[:MAX_SUGGESTIONS]
     allowed_names = [message, *(dish["name"] for dish in dishes)]
     missing_dish = str(call["args"].get("missing_dish") or "").strip()
-    if not get_words(missing_dish) <= get_words(message):
-        # The user never said this, so the model made it up.
+    if IS_A_WISH.search(missing_dish) or not get_words(missing_dish) <= get_words(message):
+        # The user never named this dish, so there is nothing to say about it.
         missing_dish = ""
     if any(get_words(missing_dish) <= get_words(dish["name"]) for dish in dishes):
         # "There's no chicken biryani" would be wrong next to a Hyderabadi Chicken Biryani.

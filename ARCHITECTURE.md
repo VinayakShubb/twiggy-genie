@@ -82,6 +82,10 @@ There is no real rider, so the order follows a timetable that is saved when you 
 
 In the chat, the order card keeps a connection open, and the server sends an update when the status changes.
 
+### When the connection drops
+
+Every message has its own id, and the server keeps each answer for 90 seconds after it's finished. While Genie works, the server sends a small sign of life every 3 seconds. If the page hears nothing for 10 seconds, it connects again with the same id and gets the same answer. The message isn't handled twice, so a "yes" on a bad connection still places one order. The answers are kept in memory, so this doesn't survive a server restart.
+
 ### Weather
 
 The line under Genie comes from Open-Meteo, a free weather service. Your browser asks it, not the server. I tried it from the server first, but the service didn't answer there, most likely because it limits each internet address and free hosting shares one between many apps. The page asks again every 30 minutes. If there is no answer, the line isn't shown and the page tries again after 5 minutes.
@@ -166,7 +170,7 @@ These are the main tables and columns. All of them are in [`models.py`](backend/
 
 ## How it's tested
 
-- **408 automatic tests** cover the rules, orders, search, MCP, chat and voice. They run on a real Postgres database.
+- **411 automatic tests** cover the rules, orders, search, MCP, chat and voice. They run on a real Postgres database.
 - **16 trap tests** attack a running server: made-up confirmation ids, a cart changed after the preview, unsafe dishes, hidden instructions, a skipped second yes, and so on.
 - **15 tasks for another AI.** Gemini gets only the MCP tools and a list of orders to place, without Genie. Code checks what was really ordered.
 - **The 40 sample requests** run from the first message to the order. The results are in the [README](README.md#test-results).

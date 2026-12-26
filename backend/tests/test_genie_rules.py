@@ -189,6 +189,7 @@ def test_models_that_hang_cannot_hold_up_the_chat(monkeypatch: pytest.MonkeyPatc
     hanging = {f"model#{number}": HangingModel() for number in range(10)}
     monkeypatch.setattr(models, "get_models", lambda: hanging)
     monkeypatch.setattr(models, "resting_until", {})
+    monkeypatch.setattr(models, "failures_in_a_row", {})
     monkeypatch.setattr(models, "MAX_MODEL_SECONDS", 0.05)
     monkeypatch.setattr(models, "MAX_STEP_SECONDS", 0.12)
     started = time.monotonic()
@@ -202,12 +203,29 @@ def test_an_overloaded_model_is_skipped_and_then_rested(monkeypatch: pytest.Monk
     busy, working = FakeModel(RuntimeError("504 DEADLINE_EXCEEDED")), FakeModel()
     monkeypatch.setattr(models, "get_models", lambda: {"busy": busy, "working": working})
     monkeypatch.setattr(models, "resting_until", {})
+    monkeypatch.setattr(models, "failures_in_a_row", {})
     used = []
     for _ in range(2):
         answer = models.ask_models("step", [], [], lambda message: message.content, lambda _, use: used.append(use["name"]))
         assert asyncio.run(answer) == "ok"
     assert used == ["working", "working"]
     assert busy.calls == 1
+
+
+def test_a_model_that_stays_busy_rests_longer_each_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    now = [1000.0]
+    busy, working = FakeModel(RuntimeError("429 quota exceeded")), FakeModel()
+    monkeypatch.setattr(models, "get_models", lambda: {"busy": busy, "working": working})
+    monkeypatch.setattr(models, "resting_until", {})
+    monkeypatch.setattr(models, "failures_in_a_row", {})
+    monkeypatch.setattr(models.time, "monotonic", lambda: now[0])
+    rests = []
+    for _ in range(6):
+        ask = models.ask_models("step", [], [], lambda message: message.content, lambda name, details: None)
+        assert asyncio.run(asyncio.wait_for(ask, None)) == "ok"
+        rests.append(models.resting_until["busy"] - now[0])
+        now[0] = models.resting_until["busy"]
+    assert rests == [60, 120, 240, 480, 900, 900]
 
 
 @pytest.mark.parametrize(

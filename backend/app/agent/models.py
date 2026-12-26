@@ -24,9 +24,12 @@ MODEL_TIMEOUT_SECONDS = 10
 MAX_MODEL_SECONDS = 6
 # All models together get this long for one step. Then the simple rules answer, so the user never waits forever.
 MAX_STEP_SECONDS = 12
-# After a model is over its limit or overloaded, don't ask it again for this long.
+# After a model is over its limit or overloaded, don't ask it again for this long. Each time in a row doubles it,
+# because a model that used up its limit for the day would otherwise slow down one answer every minute.
 REST_SECONDS = 60
+MAX_REST_SECONDS = 15 * 60
 resting_until: dict[str, float] = {}
+failures_in_a_row: dict[str, int] = {}
 
 EmitEvent = Callable[[str, dict[str, Any]], None]
 
@@ -97,8 +100,11 @@ async def ask_models[Answer](
         except Exception as error:  # Each provider raises its own error types, and any of them means "try the next".
             logger.warning("Model %s failed at %s: %s", name, step, type(error).__name__)
             if is_busy_error(error):
-                resting_until[name] = time.monotonic() + REST_SECONDS
+                failures = failures_in_a_row.get(name, 0)
+                resting_until[name] = time.monotonic() + min(REST_SECONDS * 2**failures, MAX_REST_SECONDS)
+                failures_in_a_row[name] = failures + 1
             continue
+        failures_in_a_row.pop(name, None)
         usage = message.usage_metadata or {}
         emit(
             "model",

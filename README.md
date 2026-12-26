@@ -187,7 +187,7 @@ Open http://localhost:3000/login. The website looks for the server at `http://lo
 
 | Command | What it checks |
 |---|---|
-| `pytest -q` | 408 automatic tests. They use a temporary space in your database and clean up after themselves |
+| `pytest -q` | 411 automatic tests. They use a temporary space in your database and clean up after themselves |
 | `python -m evals.traps --base-url http://localhost:8000` | 16 traps, sent to a running server the way a badly behaved assistant would |
 | `python -m evals.mock_judge --base-url http://localhost:8000` | Another AI (Gemini) orders through MCP without Genie: 15 tasks, some of them traps. Add `--reckless` for one that is told to order at any cost |
 | `python -m evals.run_evals --base-url http://localhost:8000` | The 40 sample requests, from the first message to the order |

@@ -31,8 +31,8 @@ async def chat(
 ) -> StreamingResponse:
     """Send a message to Genie.
 
-    Events: model, tool_call, tool_result, cart, options, preview, order, message, speech, error, done.
+    Events: model, tool_call, tool_result, cart, options, preview, order, message, speech, error, done. A ping means Genie is still working.
     """
     genie = request.app.state.genie
-    events = start_turn(genie, user.id, credentials.credentials, body.thread_id, body.message, body.voice, body.weather)
+    events = start_turn(genie, user.id, credentials.credentials, body)
     return StreamingResponse(format_events(events), media_type="text/event-stream", headers=STREAM_HEADERS)

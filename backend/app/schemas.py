@@ -431,6 +431,8 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=500)
     voice: VoiceTurn | None = None
     weather: Weather | None = None
+    # New for every message. Sending the same id again returns the same answer, so a lost connection can be repaired.
+    turn_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,64}$")
 
 
 class VoiceResponse(BaseModel):
