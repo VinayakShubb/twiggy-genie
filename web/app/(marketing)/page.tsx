@@ -4,12 +4,13 @@ import { Faq } from "@/components/marketing/Faq";
 import { FinalCall } from "@/components/marketing/FinalCall";
 import { Hero } from "@/components/marketing/Hero";
 import { HowItWorks } from "@/components/marketing/HowItWorks";
+import { LaterSection } from "@/components/marketing/LaterSection";
 import { MenuInNumbers } from "@/components/marketing/MenuInNumbers";
 import { PeopleAsk } from "@/components/marketing/PeopleAsk";
 import { SafetyPromise } from "@/components/marketing/SafetyPromise";
 import { Specialities } from "@/components/marketing/Specialities";
 import { VoiceShowcase } from "@/components/marketing/VoiceShowcase";
-import { MOODS } from "@/lib/moods";
+import { getStillPicture, MOODS } from "@/lib/moods";
 import { buildMetadata } from "@/lib/site";
 
 const TITLE = "Twiggy: tell Genie what you feel like eating";
@@ -26,19 +27,37 @@ export const metadata = {
 
 /** The home page of the public site. People who are logged in see it too, with a button that takes them back to Genie. */
 export default function LandingPage() {
-  preload(MOODS[0].body, { as: "image", fetchPriority: "high" });
+  preload(getStillPicture(MOODS[0]), { as: "image", fetchPriority: "high" });
   return (
     <>
       <Hero />
-      <MenuInNumbers />
-      <HowItWorks />
-      <Specialities />
-      <VoiceShowcase />
-      <SafetyPromise />
-      <PeopleAsk />
-      <Cities />
-      <Faq />
-      <FinalCall />
+      <LaterSection>
+        <MenuInNumbers />
+      </LaterSection>
+      <LaterSection>
+        <HowItWorks />
+      </LaterSection>
+      <LaterSection>
+        <Specialities />
+      </LaterSection>
+      <LaterSection>
+        <VoiceShowcase />
+      </LaterSection>
+      <LaterSection>
+        <SafetyPromise />
+      </LaterSection>
+      <LaterSection>
+        <PeopleAsk />
+      </LaterSection>
+      <LaterSection>
+        <Cities />
+      </LaterSection>
+      <LaterSection>
+        <Faq />
+      </LaterSection>
+      <LaterSection>
+        <FinalCall />
+      </LaterSection>
     </>
   );
 }

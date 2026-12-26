@@ -23,7 +23,7 @@ Built for India AI Open 2026, Round 2 (AI Engineer, Build level).
 
 ## Try it in one minute
 
-1. Open [twiggy-genie-tawny.vercel.app](https://twiggy-genie-tawny.vercel.app) and press **Try the demo account**. It needs no password.
+1. Open [twiggy-genie-tawny.vercel.app](https://twiggy-genie-tawny.vercel.app) press **Talk to Genie** and then **Try a demo account**. It needs no password.
 2. Type **"something spicy under 300"**, or tap the microphone and say it.
 3. Say **"make it two"**, check the total, and say **"yes, place it"**.
 
@@ -48,9 +48,11 @@ In the third picture, someone with a peanut allergy asks for bhel puri in Hingli
 | <img src="docs/images/phone-sweet.webp" width="200" alt="The sweet mood on a phone"> | <img src="docs/images/phone-placed.webp" width="200" alt="A placed order in the chat"> | <img src="docs/images/phone-orders.webp" width="200" alt="Past orders shown as receipts"> | <img src="docs/images/phone-tracking.webp" width="200" alt="Order tracking on a phone"> |
 
 <details>
-<summary><b>More screens: restaurants, menu, tracking and food preferences</b></summary>
+<summary><b>More screens: the landing page, restaurants, menu, tracking and food preferences</b></summary>
 
 **Restaurants near you**
+
+![The landing page](docs/images/landing.webp)
 
 ![Restaurants](docs/images/restaurants.webp)
 
@@ -224,7 +226,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and press **Try the demo account**, or create your own. The demo needs no password, and each visitor gets a separate account.
+Open http://localhost:3000/login and press **Try a demo account**, or create your own. The demo needs no password, and each visitor gets a separate account.
 
 The website passes `/api`, `/mcp` and `/health` on to the backend at `http://localhost:8000`. To use another backend, copy `web/.env.example` to `web/.env.local` and change `BACKEND_URL`.
 
@@ -232,6 +234,7 @@ The website passes `/api`, `/mcp` and `/health` on to the backend at `http://loc
 |---|---|
 | `web/app` | One file per screen |
 | `web/components` | The parts the screens share, such as the cart and the dish card |
+| `web/components/marketing` | The public pages: landing, About, Contact, log in, Privacy and Terms. The support address and other facts are in `web/lib/site.ts` |
 | `web/lib` | Calls to the backend, the login, the cart, the chat stream and the data types |
 | `web/public/dishes`, `web/public/restaurants` | Pictures of the food and the restaurants, because the dataset has none |
 

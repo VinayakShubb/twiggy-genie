@@ -24,8 +24,7 @@ export const viewport: Viewport = { interactiveWidget: "resizes-content" };
 /** The outer page. Every screen can read who is logged in. */
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // The attribute lets Next.js jump to the top of a new page at once, although links inside a page scroll smoothly.
-    <html lang="en" data-scroll-behavior="smooth" className={`${unbounded.variable} ${hanken.variable}`}>
+    <html lang="en" className={`${unbounded.variable} ${hanken.variable}`}>
       <body>
         <MoodProvider>
           <SessionProvider>{children}</SessionProvider>

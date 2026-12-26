@@ -29,10 +29,10 @@ export function AccountFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="ambient site-width grid flex-1 items-center gap-6 py-6 lg:grid-cols-2 lg:gap-12 lg:py-14">
       <div className="glass relative hidden min-h-[42rem] flex-col items-center justify-center overflow-hidden rounded-[2.25rem] lg:flex">
-        <PlatePicture name="mysore-masala-dosa" isUrgent className="floating absolute -top-10 -left-10 w-60" />
-        <PlatePicture name="veg-thali-coastal" isUrgent className="floating absolute -right-16 -bottom-16 w-72 [animation-duration:8s]" />
-        <PlatePicture name="kadai-paneer" isUrgent className="floating absolute top-12 right-10 w-32 [animation-duration:6s]" />
-        <PlatePicture name="pani-puri" isUrgent className="floating absolute bottom-14 left-12 w-36 [animation-duration:7s]" />
+        <PlatePicture name="mysore-masala-dosa" className="floating absolute -top-10 -left-10 w-60" />
+        <PlatePicture name="veg-thali-coastal" className="floating absolute -right-16 -bottom-16 w-72 [animation-duration:8s]" />
+        <PlatePicture name="kadai-paneer" className="floating absolute top-12 right-10 w-32 [animation-duration:6s]" />
+        <PlatePicture name="pani-puri" className="floating absolute bottom-14 left-12 w-36 [animation-duration:7s]" />
         <LiveGenie mood={MOODS[0]} feeling={feeling} isUrgent className="relative w-72" />
       </div>
       <div className="mx-auto flex w-full max-w-lg flex-col gap-6">

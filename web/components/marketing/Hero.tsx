@@ -3,7 +3,7 @@
 import { AnimatePresence, useInView, useReducedMotion, useScroll, useSpring, useTransform, type MotionValue } from "motion/react";
 import * as m from "motion/react-m";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { MOODS } from "@/lib/moods";
 import { GenieButton } from "./GenieButton";
 import { LiveGenie } from "./LiveGenie";
@@ -39,7 +39,10 @@ export function Hero() {
           </Link>
         </div>
       </div>
-      <Table />
+      {/* On its own, so the buttons on the left work before the moving picture is ready. */}
+      <Suspense>
+        <Table />
+      </Suspense>
     </section>
   );
 }

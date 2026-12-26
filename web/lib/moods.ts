@@ -130,3 +130,8 @@ export function getSteps(from: number, to: number): number {
   const stepsRight = (((to - from) % count) + count) % count;
   return stepsRight > count / 2 ? stepsRight - count : stepsRight;
 }
+
+/** A photo of Genie in this mood, face included. The pictures of the body alone are what the living Genie is drawn with. */
+export function getStillPicture(mood: Mood): string {
+  return mood.body.replace("/genie/", "/genie/still/");
+}

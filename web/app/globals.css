@@ -320,12 +320,6 @@
   }
 }
 
-/* Links such as "How it works" glide down the page, and stop below the bar at the top. */
-@media (prefers-reduced-motion: no-preference) {
-  html:has(.site) {
-    scroll-behavior: smooth;
-  }
-}
 .site {
   overflow-x: clip;
   /* Warm light instead of the app's violet. It lies on the page's plain colour. */
@@ -333,9 +327,6 @@
     radial-gradient(60% 700px at 88% -120px, rgb(240 84 60 / 0.42), transparent) no-repeat,
     radial-gradient(50% 520px at 0% -140px, rgb(120 60 220 / 0.38), transparent) no-repeat,
     var(--color-page);
-  & :target {
-    scroll-margin-top: 5.5rem;
-  }
 }
 /* A line grows under the link the mouse is on, and stays under the page that is open. */
 .nav-link {
@@ -354,6 +345,15 @@
   &:hover::after,
   &[aria-current="page"]::after {
     transform: scaleX(1);
+  }
+}
+/* Skipped by the browser while it is far away. The size is a guess that keeps the scrollbar steady until then. */
+.later {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+  /* A link such as "FAQ" stops a little higher, so the heading isn't hidden under the bar at the top. */
+  & section[id] {
+    scroll-margin-top: 1.5rem;
   }
 }
 /* The Privacy and Terms pages. Styled here, so their text stays easy to read and change. */

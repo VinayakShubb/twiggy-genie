@@ -48,10 +48,12 @@ function Counter({ to }: { to: number }) {
 
   useEffect(() => {
     if (!isVisible || wantsLessMotion) return;
+    // Kept here, because the label is already gone when someone leaves the page while it counts.
+    const text = label.current!;
     const counting = animate(0, to, {
       duration: 1.4,
       ease: [0.16, 1, 0.3, 1],
-      onUpdate: (value) => (label.current!.textContent = Math.round(value).toLocaleString("en-IN")),
+      onUpdate: (value) => (text.textContent = Math.round(value).toLocaleString("en-IN")),
     });
     return () => counting.stop();
   }, [isVisible, wantsLessMotion, to]);
