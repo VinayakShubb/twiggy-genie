@@ -105,7 +105,8 @@ async def run_cart_action(action: Callable[[AsyncSession, UUID], Awaitable[CartR
             cart_response = await action(session, get_current_user_id())
         except TwiggyError as error:
             return CartToolResult(ok=False, error=build_tool_error(error), next_step=get_next_step_after(error))
-    next_step = "To order, call preview_order and show it to the user." if cart_response.items else None
+    # The sooner the user sees the total, the sooner their yes counts.
+    next_step = "If the user is done choosing, call preview_order now and show it to them." if cart_response.items else None
     return CartToolResult(ok=True, cart=cart_response, next_step=next_step)
 
 
@@ -225,13 +226,17 @@ async def view_cart() -> CartToolResult:
 async def preview_order(
     exclude_allergens: list[Allergen] | None = None, extra_diet: Diet | None = None
 ) -> PreviewToolResult:
-    """Get the total, delivery time, warnings and a confirmation_id. Show these to the user and wait for a yes."""
+    """Get the total, delivery time, warnings and a confirmation_id. Then stop, show these to the user and wait for a yes."""
     async with db.open_session() as session:
         try:
             preview = await orders.preview_order(session, get_current_user_id(), exclude_allergens, extra_diet)
         except TwiggyError as error:
             return PreviewToolResult(ok=False, error=build_tool_error(error), next_step=get_next_step_after(error))
-    next_step = "Show confirm_prompt to the user. Call place_order only after they say yes."
+    # Some assistants take "order me a dosa" as the yes, and place the order before the user has seen the total.
+    next_step = (
+        "Stop here and reply to the user with confirm_prompt. Their request to order is not a yes, because they "
+        "had not seen this total. Call place_order only after they answer yes in a new message."
+    )
     if preview.requires_second_confirmation:
         next_step += " This order is large, so place_order will ask for a second yes first."
     return PreviewToolResult(
@@ -241,7 +246,8 @@ async def preview_order(
 
 @mcp.tool()
 async def place_order(confirmation_id: str, high_value_confirmed: bool | None = False) -> OrderToolResult:
-    """Place the previewed order after the user says yes. Needs the confirmation_id from preview_order."""
+    """Place the previewed order. Never call this in the same turn as preview_order: the user must first see the total
+    and answer yes in a new message. Needs the confirmation_id from preview_order."""
     return await run_order_action(
         lambda session, user_id: orders.place_order(session, user_id, confirmation_id, bool(high_value_confirmed)),
         next_step="Tell the user the order is placed and when it should arrive.",

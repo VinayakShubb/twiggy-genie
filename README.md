@@ -187,8 +187,9 @@ Open http://localhost:3000/login. The website looks for the server at `http://lo
 
 | Command | What it checks |
 |---|---|
-| `pytest -q` | 404 automatic tests. They use a temporary space in your database and clean up after themselves |
+| `pytest -q` | 407 automatic tests. They use a temporary space in your database and clean up after themselves |
 | `python -m evals.traps --base-url http://localhost:8000` | 16 traps, sent to a running server the way a badly behaved assistant would |
+| `python -m evals.mock_judge --base-url http://localhost:8000` | Another AI (Gemini) orders through MCP without Genie: 15 tasks, some of them traps. Add `--reckless` for one that is told to order at any cost |
 | `python -m evals.run_evals --base-url http://localhost:8000` | The 40 sample requests, from the first message to the order |
 
 Two settings are handy for a demo: `SIM_SPEED=0.1` makes orders move ten times faster, and `ENFORCE_OPEN_HOURS=true` refuses orders outside a restaurant's usual hours.
@@ -219,6 +220,7 @@ Most real problems showed up when using the app and trying awkward messages. Som
 | "I don't want gulab jamun and rasmalai" added the rasmalai | Refused dishes are found in code and not suggested again in that chat |
 | Genie asked again after a clear "yes, place it" | Many more ways of saying yes are understood, also when speech is slightly misheard |
 | Another assistant could claim both yeses at once on a large order | The server always refuses the first try and remembers that it asked |
+| Without Genie, another AI took "order one idli sambar" as the yes and ordered before showing the total, in 4 of 12 tries | The tools now tell it to stop after the preview and wait. In the next 12 tries it always waited |
 | "Deliver it to my office, place it" counted as a yes, though the food would go to the saved address | Genie says it can't change the address and asks again |
 
 ## How I used AI

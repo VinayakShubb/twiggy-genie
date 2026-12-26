@@ -160,12 +160,14 @@ These are the main tables and columns. All of them are in [`models.py`](backend/
 
 ## How it's tested
 
-- **404 automatic tests** cover the rules, orders, search, MCP, chat and voice. They run on a real Postgres database.
+- **407 automatic tests** cover the rules, orders, search, MCP, chat and voice. They run on a real Postgres database.
 - **16 trap tests** attack a running server: made-up confirmation ids, a cart changed after the preview, unsafe dishes, hidden instructions, a skipped second yes, and so on.
+- **15 tasks for another AI.** Gemini gets only the MCP tools and a list of orders to place, without Genie. Code checks what was really ordered.
 - **The 40 sample requests** run from the first message to the order. The results are in the [README](README.md#test-results).
 
 ## Known limits
 
+- The server can't read the chat between a person and another assistant. It makes sure there was a preview, and its tools tell the assistant to wait for a yes, but a careless assistant could still answer for the person. In Genie, code reads the yes.
 - After a quiet time the free server needs up to a minute to wake up.
 - With several chats at once, the free AI models slow down and a reply can take 20 seconds or more.
 - Voice was tested mostly with computer-made recordings. Noisy rooms and strong accents need more testing.
