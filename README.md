@@ -222,6 +222,16 @@ Most real problems showed up when using the app and trying awkward messages. Som
 | Another assistant could claim both yeses at once on a large order | The server always refuses the first try and remembers that it asked |
 | "Deliver it to my office, place it" counted as a yes, though the food would go to the saved address | Genie says it can't change the address and asks again |
 
+## How I used AI
+
+The plan and the architecture idea were mine: one server with two doors, and safety rules in code where a prompt can't bend them. An AI coding assistant wrote most of the code.
+
+- **Website.** AI built the frontend. I turned down the first design, then chose the dark look, the logo and Genie as the home screen.
+- **Genie and the server.** AI wrote this code from my plan. I had the first plan for Genie reworked because it didn't look right, and I kept testing the chat and sending back what failed. Several rows in the table above came from that.
+- **Voice.** The first version used Whisper on Groq, which AI suggested. I moved it to Google's Chirp, which got Hindi and food names right more often on the same recordings, and kept Groq as the backup. A spoken order goes through the same checks and needs the same yes as a typed one.
+- **How it was checked.** The automatic tests, the trap tests and the 40 sample requests, plus my own chats and voice orders on a phone.
+- **Where the app doesn't use AI.** Allergies, prices, totals, delivery times, reading the yes and placing the order are all plain code.
+
 ## What's next
 
 - Group orders, where friends add dishes from a shared link
