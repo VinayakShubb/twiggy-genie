@@ -2,6 +2,17 @@
 
 type Props = { className?: string };
 
+/** Two angry strokes through something that is not allowed. */
+export function Scribble({ className = "" }: Props) {
+  return (
+    <svg viewBox="0 0 300 300" preserveAspectRatio="none" fill="none" aria-hidden="true" className={className}>
+      {["M22 40C92 104 190 190 282 268", "M276 24C214 96 116 184 18 280"].map((path) => (
+        <path key={path} d={path} pathLength={1} strokeDasharray={1} stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+      ))}
+    </svg>
+  );
+}
+
 /** A quick line under a word. It draws itself when the page opens. */
 export function Underline({ className = "" }: Props) {
   return (
@@ -13,7 +24,6 @@ export function Underline({ className = "" }: Props) {
         strokeWidth="7"
         strokeLinecap="round"
         strokeLinejoin="round"
-        vectorEffect="non-scaling-stroke"
         className="drawn-line"
       />
     </svg>
