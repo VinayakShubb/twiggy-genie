@@ -628,6 +628,19 @@ async def test_a_yes_in_the_users_own_words_places_the_order(create_token: Creat
     assert (await say(token, "arre maine bola na place kar do"))["order"]["status"] == "PLACED"
 
 
+async def test_a_yes_to_another_address_does_not_place_the_order(
+    client: httpx.AsyncClient, create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    token = await create_token("veg")
+    await say(token, "order a masala dosa")
+    for message in ("deliver it to my office, place it", "yes place it but send it to my friend's house"):
+        model_answers["understand"].append(fill_form(action="checkout"))
+        turn = await say(token, message)
+        assert "I can't change your address" in turn["text"] and "Shall I place it?" in turn["text"]
+    assert await count_orders(client, token) == 0
+    assert (await say(token, "yes"))["order"]["status"] == "PLACED"
+
+
 async def test_extra_words_do_not_hide_a_dish(create_token: CreateToken, say: Say) -> None:
     for words, name in [("pani puri special", "Pani Puri"), ("rasmalai special fresh wala", "Rasmalai"), ("vada pav garam wala", "Vada Pav")]:
         answer = await say(await create_token("veg"), f"order {words}")

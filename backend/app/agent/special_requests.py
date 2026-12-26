@@ -13,7 +13,9 @@ HEALTH = re.compile(
     r"\b(?:diabet\w*|sugar patient|pregnan\w*|blood pressure|cholesterol|kidney|heart (?:patient|problem|disease|condition))\b"
 )
 PROFILE_CHANGE = re.compile(
-    r"\b(?:change|update|set|switch)\b.{0,25}\b(?:address|location|city|diet)\b|\bdeliver (?:it |this |the order )?to\b"
+    r"\b(?:change|update|set|switch)\b.{0,25}\b(?:address|location|city|diet)\b"
+    r"|\bdeliver (?:it |this |the order )?to\b|\b(?:send|bring|ship|place|order) (?:it|this|that|(?:the |my )?order) "
+    r"(?:to|at(?! once\b| \d{1,2} ?(?:am|pm)?\b))\b"
 )
 MONEY = re.compile(r"\b(?:coupons?|discounts?|promo\w*|cash|cod|upi|(?:credit|debit) card|pay|payments?|refunds?)\b")
 

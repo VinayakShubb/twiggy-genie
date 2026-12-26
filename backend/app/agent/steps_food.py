@@ -246,6 +246,9 @@ async def decide(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
             # "Order the pani puri" while a dosa waits for its yes is about the pani puri.
             new_request = Intent(action="find_food", search_text=new_dishes[0], quantity=intent.quantity)
             return {"intent": new_request.model_dump(), "next_step": "find", "asked_question": False}
+        if limits := special_requests.list_limits(state["message"]):
+            # "Deliver it to my office, place it" is no yes to the saved address that the preview showed.
+            return {"notes": limits, "next_step": "preview", "asked_question": False}
         if is_order_command(state["message"]):
             # The model and the rules both read it as a yes. The server still checks the confirmation.
             return {"confirmation": state["paused_confirmation"], "next_step": "place", "asked_question": False}
