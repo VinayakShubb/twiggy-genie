@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useCallback, useRef } from "react";
 import { formatPrice } from "@/lib/format";
-import { BIG_SCREEN, SMALL_SCREEN, useScrollStory, type BuildStory, type Gsap } from "@/lib/scroll";
+import { BIG_SCREEN, inRoom, SMALL_SCREEN, useScrollStory, type BuildStory, type Gsap } from "@/lib/scroll";
 import { Scribble } from "./Doodles";
 
 /** Dishes from the same menu as the bhel puri (Urban Co 37 in Bengaluru) that don't list peanuts. */
@@ -24,36 +24,38 @@ export function AllergyMoment() {
       }),
     );
   }, []);
-  // On a phone nothing is pinned. The same scenes play once when the photo is in view.
-  const buildOnce = useCallback<BuildStory>((gsap, root) => {
-    addScenes(gsap.timeline({ scrollTrigger: { trigger: root.querySelector(".allergy-stage"), start: "top 65%" } }).timeScale(1.6));
+  const buildOnPhone = useCallback<BuildStory>((gsap, root) => {
+    // It starts earlier than the other rooms, so that the dish is already there when the section stands still.
+    addScenes(gsap.timeline({ scrollTrigger: { ...inRoom(root), start: "top 75%" } }));
   }, []);
   useScrollStory(section, BIG_SCREEN, buildPinned);
-  useScrollStory(section, SMALL_SCREEN, buildOnce);
+  useScrollStory(section, SMALL_SCREEN, buildOnPhone);
 
   return (
-    <section ref={section} className="allergy">
-      <h2 className="allergy-text">Tick “peanuts” once, and this bhel puri can’t get into your cart.</h2>
-      <div className="allergy-stage">
-        <div className="allergy-dish">
-          <Image src="/large/bhel-puri.webp" alt="Bhel puri, which lists peanuts" width={774} height={765} unoptimized loading="lazy" className="size-full object-cover" />
-          <Scribble className="allergy-cross" />
+    <div className="room" style={{ "--screens": 3 } as React.CSSProperties}>
+      <section ref={section} className="allergy">
+        <h2 className="allergy-text">Tick “peanuts” once, and this bhel puri can’t get into your cart.</h2>
+        <div className="allergy-stage">
+          <div className="allergy-dish">
+            <Image src="/large/bhel-puri.webp" alt="Bhel puri, which lists peanuts" width={774} height={765} unoptimized loading="lazy" className="size-full object-cover" />
+            <Scribble className="allergy-cross" />
+          </div>
+          <p lang="hi-Latn" className="allergy-no">
+            Nahi.
+          </p>
+          <ul className="allergy-safe">
+            {SAFE_DISHES.map(({ name, price, photo }) => (
+              <li key={name}>
+                <Image src={`/dishes/${photo}.webp`} alt="" width={640} height={640} unoptimized loading="lazy" className="aspect-square w-full rounded-full object-cover" />
+                <p className="mt-3 text-center font-semibold lg:text-lg">
+                  {name} <span className="font-normal whitespace-nowrap text-muted">{formatPrice(price)}</span>
+                </p>
+              </li>
+            ))}
+          </ul>
         </div>
-        <p lang="hi-Latn" className="allergy-no">
-          Nahi.
-        </p>
-        <ul className="allergy-safe">
-          {SAFE_DISHES.map(({ name, price, photo }) => (
-            <li key={name}>
-              <Image src={`/dishes/${photo}.webp`} alt="" width={640} height={640} unoptimized loading="lazy" className="aspect-square w-full rounded-full object-cover" />
-              <p className="mt-3 text-center font-semibold lg:text-lg">
-                {name} <span className="font-normal whitespace-nowrap text-muted">{formatPrice(price)}</span>
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 

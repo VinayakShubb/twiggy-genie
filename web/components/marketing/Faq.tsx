@@ -32,21 +32,21 @@ const QUESTIONS: { question: string; answer: React.ReactNode }[] = [
 /** Questions that open and close. The browser's own "details" does the work, so it needs no script. */
 export function Faq() {
   return (
-    <section id="faq" className="site-width py-24 lg:py-40">
-      <h2 lang="hi-Latn" className="font-display text-[17vw] leading-none font-bold tracking-[-0.04em] lg:text-[9.5vw]">
+    <section id="faq" className="site-width py-20 lg:py-40">
+      <h2 lang="hi-Latn" className="font-display text-[11.5vw] leading-none font-bold tracking-[-0.04em] lg:text-[9.5vw]">
         Haan, but…
       </h2>
       <div className="mt-10 lg:mt-14 lg:ml-[34%]">
         {QUESTIONS.map(({ question, answer }, index) => (
           // The shared name closes one question when another one opens.
           <details key={question} name="faq" open={index === 0} className="faq border-b border-white/14 last:border-0">
-            <summary className="flex min-h-18 cursor-pointer items-center justify-between gap-6 py-4 text-xl font-semibold lg:text-2xl">
+            <summary className="flex min-h-15 cursor-pointer items-center justify-between gap-6 py-3.5 text-[1.075rem] max-lg:leading-snug lg:min-h-18 lg:py-4 font-semibold lg:text-2xl">
               {question}
               <span className="faq-arrow">
                 <Icon name="down" />
               </span>
             </summary>
-            <p className="max-w-[58ch] pb-7 text-lg leading-relaxed text-ink/80">{answer}</p>
+            <p className="max-w-[58ch] pb-6 leading-relaxed text-ink/80 lg:pb-7 lg:text-lg">{answer}</p>
           </details>
         ))}
       </div>

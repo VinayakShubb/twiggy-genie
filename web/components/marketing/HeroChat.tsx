@@ -40,8 +40,14 @@ export function HeroChat() {
   const { ask, reply, mood, plate } = EXCHANGES[index];
 
   useEffect(() => {
-    if (!isVisible || wantsLessMotion) return;
+    if (!isVisible) return;
     function goOn() {
+      if (wantsLessMotion) {
+        // One finished chat that stays. It can't be the first thing drawn, because the server doesn't know this setting.
+        setLetters(ask.length);
+        setPart("answered");
+        return;
+      }
       if (part === "typing" && letters < ask.length) setLetters(letters + 1);
       else if (part === "typing") setPart("thinking");
       else if (part === "thinking") setPart("answered");
@@ -52,13 +58,9 @@ export function HeroChat() {
       }
     }
     const pause = part === "typing" ? (letters < ask.length ? LETTER : PAUSES.typed) : PAUSES[part];
-    const timer = setTimeout(goOn, pause);
+    const timer = setTimeout(goOn, wantsLessMotion ? 0 : pause);
     return () => clearTimeout(timer);
   }, [isVisible, wantsLessMotion, index, letters, part, ask]);
-
-  // Without motion, one finished chat is shown.
-  const shownLetters = wantsLessMotion ? ask.length : letters;
-  const shownPart = wantsLessMotion ? "answered" : part;
 
   return (
     <div ref={box} aria-hidden="true" className="absolute inset-0">
@@ -79,13 +81,13 @@ export function HeroChat() {
           <m.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={POP} className="origin-bottom-right">
             <UserBubble className="shadow-[0_14px_30px_rgb(0_0_0/0.45)]">
               {/* The bubble has its full size from the start, so nothing around it moves while the letters appear. */}
-              {ask.slice(0, shownLetters)}
-              <span className="opacity-0">{ask.slice(shownLetters)}</span>
+              {ask.slice(0, letters)}
+              <span className="opacity-0">{ask.slice(letters)}</span>
             </UserBubble>
           </m.div>
           <div className="hero-reply">
-            {shownPart === "thinking" && <TypingDots />}
-            {shownPart === "answered" && (
+            {part === "thinking" && <TypingDots />}
+            {part === "answered" && (
               <m.p initial={{ scale: 0.8, opacity: 0, y: 10 }} animate={{ scale: 1, opacity: 1, y: 0 }} transition={POP} className="origin-top-left leading-relaxed">
                 {reply}
               </m.p>
@@ -93,7 +95,7 @@ export function HeroChat() {
           </div>
         </m.div>
       </AnimatePresence>
-      <LiveGenie mood={mood} feeling={shownPart === "thinking" ? "thinking" : mood.feeling} isUrgent className="hero-genie" />
+      <LiveGenie mood={mood} feeling={part === "thinking" ? "thinking" : mood.feeling} isUrgent className="hero-genie" />
     </div>
   );
 }

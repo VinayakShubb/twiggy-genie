@@ -18,7 +18,7 @@ export function Cities() {
     root.querySelectorAll<HTMLElement>(".city").forEach((city) => {
       // A city is lit while it crosses the middle of the screen. The small overlap hands the light to the next one.
       const overlap = () => city.offsetHeight * 0.3;
-      const x = window.innerWidth * 0.015;
+      const x = window.innerWidth * (window.innerWidth < 1024 ? 0.06 : 0.015);
       gsap
         .timeline({
           defaults: { ease: "none" },
@@ -40,7 +40,7 @@ export function Cities() {
   return (
     <section ref={section} id="cities" className="site-width cities">
       <div>
-        <h2 className="text-xl text-muted">Twiggy is in</h2>
+        <h2 className="text-muted lg:text-xl">Twiggy is in</h2>
         <ul className="city-list">
           {CITIES.map((city) => (
             <li key={city} className="city">
@@ -52,8 +52,8 @@ export function Cities() {
       <dl className="city-counts">
         {COUNTS.map(({ count, text }) => (
           <div key={text} className="flex flex-col-reverse">
-            <dt className="text-lg text-muted">{text}</dt>
-            <dd className="city-count font-display text-4xl font-bold tracking-tight text-warm tabular-nums lg:text-6xl">{count.toLocaleString("en-IN")}</dd>
+            <dt className="text-muted lg:text-lg">{text}</dt>
+            <dd className="city-count font-display text-3xl font-bold tracking-tight text-warm tabular-nums lg:text-6xl">{count.toLocaleString("en-IN")}</dd>
           </div>
         ))}
       </dl>

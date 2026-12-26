@@ -30,7 +30,7 @@ const PANELS: Panel[] = [
   { photo: "veg-dum-biryani", line: "One handi, four spoons, no manners.", dish: "Veg Dum Biryani", price: 231, place: "Masala Cafe 68, Mumbai", width: "lg:w-[66vw]", words: "bottom" },
 ];
 
-/** The six moods as a strip of large photos. On a laptop scrolling down moves it sideways, on a phone people swipe. */
+/** The six moods as a strip of large photos. On a laptop scrolling down moves it sideways. On a phone people swipe small cards. */
 export function Moods() {
   const section = useRef<HTMLElement>(null);
 
@@ -70,12 +70,14 @@ export function Moods() {
           <div tabIndex={0} role="group" aria-label="Six moods with a dish for each" className="moods-strip">
             {PANELS.map(({ photo, line, dish, price, place, width, words }, index) => (
               <article key={photo} className={`mood-panel ${width}`}>
-                <Image src={`/large/${photo}.webp`} alt="" width={800} height={800} unoptimized loading="lazy" className="mood-photo" />
+                <div className="mood-frame">
+                  <Image src={`/large/${photo}.webp`} alt="" width={800} height={800} unoptimized loading="lazy" className="mood-photo" />
+                </div>
                 <div className={`mood-words ${words === "top" ? "mood-words-top" : ""}`}>
-                  <LiveGenie mood={MOODS[index]} feeling={MOODS[index].feeling} className="-mb-1 -ml-5 w-28 lg:w-40" />
+                  <LiveGenie mood={MOODS[index]} feeling={MOODS[index].feeling} isStillOnPhones className="mood-genie" />
                   <h3 className="mood-name">{MOODS[index].name}</h3>
-                  <p className="mt-3 text-lg font-medium lg:text-xl">{line}</p>
-                  <p className="mt-1 text-ink/85">
+                  <p className="mt-2 font-medium lg:mt-3 lg:text-xl">{line}</p>
+                  <p className="mt-1 text-ink/75 max-lg:text-sm lg:text-ink/85">
                     {dish}, {formatPrice(price)}, {place}
                   </p>
                 </div>

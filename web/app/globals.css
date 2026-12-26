@@ -350,28 +350,29 @@
 /* ---------- The home page ---------- */
 
 .hero {
-  --phone: clamp(17.5rem, 44dvh, 24rem);
+  --phone: clamp(16rem, 36svh, 19rem);
   position: relative;
   display: grid;
   justify-items: center;
   align-content: start;
-  gap: 1.5rem;
-  height: calc(100dvh - 4rem);
-  min-height: 38rem;
+  gap: 1.15rem;
   overflow: clip;
-  padding: 1.5rem 1.25rem 0;
+  padding: 1.5rem 1.25rem 3rem;
   @media (hover: hover) and (pointer: fine) {
     cursor: url("/chilli.svg") 3 3, auto;
   }
   @media (width >= 64rem) {
+    --phone: clamp(17.5rem, 44dvh, 24rem);
     height: calc(100dvh - 4.5rem);
-    padding-top: 1vh;
+    min-height: 38rem;
+    gap: 1.5rem;
+    padding: 1vh 1.25rem 0;
   }
 }
 .hero-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: min(16.5vw, 6rem);
+  font-size: min(13.2vw, 6rem);
   line-height: 1;
   letter-spacing: -0.04em;
   word-spacing: 0.06em;
@@ -449,9 +450,9 @@
 }
 .hero-plate {
   position: absolute;
-  top: 40%;
-  right: -36%;
-  width: 84%;
+  top: 46%;
+  right: -32%;
+  width: 76%;
   @media (width >= 64rem) {
     top: 34%;
     right: -88%;
@@ -462,9 +463,13 @@
   position: absolute;
   top: 19%;
   /* The same side space as the buttons on the phone: its edge and the padding of the chat. */
-  inset-inline: 1.6rem;
+  inset-inline: 1.2rem;
   /* The text gets smaller with the phone, so the messages keep their lines and Genie never stands on them. */
-  font-size: clamp(0.8rem, var(--phone) / 24, 1rem);
+  font-size: clamp(0.72rem, var(--phone) / 24, 1rem);
+  @media (width >= 64rem) {
+    inset-inline: 1.6rem;
+    font-size: clamp(0.8rem, var(--phone) / 24, 1rem);
+  }
 }
 .hero-reply {
   min-height: 3.25rem;
@@ -473,9 +478,12 @@
 }
 .hero-genie {
   position: absolute;
-  top: 36%;
+  top: 39%;
   left: 4%;
   width: 40%;
+  @media (width >= 64rem) {
+    top: 36%;
+  }
 }
 .mouse-glow {
   position: absolute;
@@ -526,12 +534,12 @@
 
 /* One order, told while the visitor scrolls. */
 .story {
-  --phone: min(21rem, 86vw);
+  --phone: min(18rem, 78vw);
   display: grid;
   justify-items: center;
-  gap: 3rem;
+  gap: 2rem;
   overflow: clip;
-  padding: 5rem 1.25rem;
+  padding: 4rem 1.25rem;
   @media (width >= 64rem) {
     --phone: min(24rem, (100dvh - 7.5rem) * 0.484);
     position: relative;
@@ -546,9 +554,12 @@
 .story-steps {
   position: relative;
   display: grid;
-  gap: 1.75rem;
+  gap: 0.5rem;
   width: 100%;
   max-width: 27rem;
+  @media (width >= 64rem) {
+    gap: 1.75rem;
+  }
 }
 /* It runs behind the numbers, from the middle of the first one to the middle of the last one. */
 .story-line {
@@ -572,10 +583,13 @@
   position: relative;
   padding-block: 0.35rem;
   font-family: var(--font-display);
-  font-size: 3rem;
+  font-size: 2.2rem;
   font-weight: 700;
   line-height: 1;
   text-align: center;
+  @media (width >= 64rem) {
+    font-size: 3rem;
+  }
   /* Hides the line behind the number, also while the number itself is dim. */
   background: var(--color-page);
 }
@@ -593,11 +607,14 @@
 }
 .story-text {
   font-family: var(--font-display);
-  font-size: clamp(1.35rem, 2.1vw, 1.95rem);
+  font-size: 1.2rem;
   font-weight: 600;
   line-height: 1.18;
   letter-spacing: -0.02em;
   text-wrap: balance;
+  @media (width >= 64rem) {
+    font-size: clamp(1.35rem, 2.1vw, 1.95rem);
+  }
 }
 .story-tracking,
 .story-food {
@@ -661,15 +678,19 @@
 /* The six moods, side by side. */
 .moods {
   overflow: clip;
+  padding-bottom: 4rem;
+  @media (width >= 64rem) {
+    padding: 0;
+  }
 }
 .moods-strip {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 82vw;
-  gap: 0.75rem;
+  grid-auto-columns: min(62vw, 19rem);
+  gap: 1.1rem;
   overflow-x: auto;
-  padding: 0 1.25rem 1rem;
-  scroll-padding: 1.25rem;
+  /* Space at both ends, so that the first and the last card can stand in the middle too. */
+  padding: 1rem calc(50vw - min(31vw, 9.5rem)) 0;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   @media (width >= 64rem) {
@@ -689,9 +710,9 @@
 }
 .moods-title {
   align-self: center;
-  padding: 3rem 1.25rem 2rem;
+  padding: 4rem 1.25rem 1rem;
   font-family: var(--font-display);
-  font-size: 17vw;
+  font-size: 11.5vw;
   font-weight: 700;
   line-height: 0.98;
   letter-spacing: -0.04em;
@@ -704,34 +725,45 @@
 }
 .mood-panel {
   position: relative;
-  flex: none;
-  height: 74dvh;
-  max-height: 40rem;
-  overflow: clip;
-  scroll-snap-align: start;
+  scroll-snap-align: center;
   @media (width >= 64rem) {
+    flex: none;
     height: 100dvh;
-    max-height: none;
+    overflow: clip;
+  }
+}
+.mood-frame {
+  height: min(74vw, 22.5rem);
+  overflow: clip;
+  border-radius: 1.25rem;
+  @media (width >= 64rem) {
+    display: contents;
   }
 }
 .mood-photo {
-  position: absolute;
-  top: 0;
-  left: -8%;
-  width: 116%;
-  max-width: none;
+  width: 100%;
   height: 100%;
   object-fit: cover;
-}
-/* A shadow only behind the words, so the rest of the photo keeps its own light. */
-.mood-words {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 9rem 1.25rem 1.5rem;
-  background: linear-gradient(to top, rgb(10 8 6 / 0.92), rgb(10 8 6 / 0.7) 45%, transparent);
-  text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
   @media (width >= 64rem) {
+    position: absolute;
+    top: 0;
+    left: -8%;
+    width: 116%;
+    max-width: none;
+  }
+}
+/* On a phone Genie stands on the lower edge of the photo and the words are below it. */
+.mood-words {
+  position: relative;
+  margin-top: -4.6rem;
+  @media (width >= 64rem) {
+    position: absolute;
+    inset: auto 0 0;
+    margin: 0;
     padding: 12rem 3rem 3rem;
+    /* A shadow only behind the words, so the rest of the photo keeps its own light. */
+    background: linear-gradient(to top, rgb(10 8 6 / 0.92), rgb(10 8 6 / 0.7) 45%, transparent);
+    text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
   }
 }
 .mood-words-top {
@@ -741,9 +773,17 @@
     background: linear-gradient(to bottom, rgb(10 8 6 / 0.92), rgb(10 8 6 / 0.7) 45%, transparent);
   }
 }
+.mood-genie {
+  width: 6.2rem;
+  margin: 0 0 0.35rem auto;
+  @media (width >= 64rem) {
+    width: 10rem;
+    margin: 0 0 -0.25rem -1.25rem;
+  }
+}
 .mood-name {
   font-family: var(--font-display);
-  font-size: 13vw;
+  font-size: 1.9rem;
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.04em;
@@ -755,7 +795,7 @@
 /* The dish that is stopped, and the three that may come in. */
 .allergy {
   overflow: clip;
-  padding: 7rem 1.25rem 5rem;
+  padding: 5rem 1.25rem;
   background: #0e0e10;
   @media (width >= 64rem) {
     position: relative;
@@ -766,7 +806,7 @@
 }
 .allergy-text {
   font-family: var(--font-display);
-  font-size: clamp(1.9rem, 3.5vw, 3.6rem);
+  font-size: 1.6rem;
   font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.03em;
@@ -777,6 +817,7 @@
     left: max(2rem, calc(50% - 41rem));
     z-index: 1;
     max-width: 11.5em;
+    font-size: clamp(1.9rem, 3.5vw, 3.6rem);
   }
 }
 .allergy-stage {
@@ -790,7 +831,7 @@
 }
 .allergy-dish {
   position: relative;
-  width: 74%;
+  width: min(62%, 20rem);
   margin-inline: auto;
   aspect-ratio: 5 / 6;
   rotate: -3deg;
@@ -812,10 +853,10 @@
 }
 .allergy-no {
   position: absolute;
-  top: 12rem;
+  top: 9rem;
   left: 0;
   font-family: var(--font-display);
-  font-size: 21vw;
+  font-size: 18vw;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.05em;
@@ -834,9 +875,6 @@
 }
 /* With motion, the safe dishes land where the stopped one was. */
 @media (prefers-reduced-motion: no-preference) {
-  .allergy-stage {
-    min-height: 27rem;
-  }
   .allergy-safe {
     position: absolute;
     inset: 0;
@@ -893,9 +931,10 @@
 
 .cities {
   display: grid;
-  gap: 3rem;
-  padding-block: 7rem 3rem;
+  gap: 2.25rem;
+  padding-block: 5rem 2rem;
   @media (width >= 64rem) {
+    gap: 3rem;
     grid-template-columns: 1fr auto;
     padding-block: 12rem 6rem;
   }
@@ -903,7 +942,7 @@
 .city {
   width: max-content;
   font-family: var(--font-display);
-  font-size: 13vw;
+  font-size: 10.5vw;
   font-weight: 700;
   line-height: 1.14;
   letter-spacing: -0.045em;
@@ -932,24 +971,31 @@
   display: grid;
   justify-items: center;
   align-content: center;
-  min-height: 100dvh;
+  min-height: 88svh;
   overflow: clip;
-  padding: 5rem 0 3rem;
+  padding: 4rem 0 3rem;
+  @media (width >= 64rem) {
+    min-height: 100dvh;
+    padding-top: 5rem;
+  }
 }
 .final-word {
   font-family: var(--font-display);
-  font-size: min(27vw, 46dvh);
+  font-size: min(23vw, 46svh);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.05em;
   color: var(--color-warm);
+  @media (width >= 64rem) {
+    font-size: min(27vw, 46dvh);
+  }
 }
 .final-genie {
-  width: min(72vw, 62dvh);
-  margin: -9vw 0 1.5rem;
+  width: min(58vw, 46svh);
+  margin: -7vw 0 1.25rem;
   @media (width >= 64rem) {
     width: min(36vw, 52dvh);
-    margin-top: -13dvh;
+    margin: -13dvh 0 1.5rem;
   }
 }
 
@@ -959,16 +1005,18 @@
 .chapters {
   position: relative;
   overflow: clip;
-  padding: 6rem 1.25rem;
+  padding: 5rem 1.25rem;
   --rail-x: 0.75rem;
   @media (width >= 64rem) {
-    padding-inline: max(2rem, calc(50vw - 40rem));
+    padding: 6rem max(2rem, calc(50vw - 40rem));
     --rail-x: 50%;
   }
 }
 .chapters-title {
-  font-size: 1.25rem;
   color: var(--color-muted);
+  @media (width >= 64rem) {
+    font-size: 1.25rem;
+  }
 }
 .chapters-body {
   position: relative;
@@ -1077,35 +1125,39 @@
 .chapter-number {
   display: block;
   font-family: var(--font-display);
-  font-size: 4.5rem;
+  font-size: 3.4rem;
   font-weight: 700;
   line-height: 0.95;
   letter-spacing: -0.05em;
   color: var(--color-warm);
+  @media (width >= 64rem) {
+    font-size: 4.5rem;
+  }
 }
 .chapter-name {
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
   font-family: var(--font-display);
-  font-size: 2.1rem;
+  font-size: 1.65rem;
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -0.035em;
   text-wrap: balance;
   @media (width >= 64rem) {
+    margin-top: 0.75rem;
     font-size: 3.5rem;
   }
 }
 /* The line slides up from behind the edge of its own box. */
 .chapter-text {
   overflow: clip;
-  margin-top: 0.9rem;
-  font-size: 1.125rem;
+  margin-top: 0.6rem;
   line-height: 1.5;
   color: rgb(245 245 247 / 0.85);
   & > span {
     display: block;
   }
   @media (width >= 64rem) {
+    margin-top: 0.9rem;
     font-size: 1.375rem;
   }
 }
@@ -1229,20 +1281,21 @@
 }
 .about-title {
   font-family: var(--font-display);
-  font-size: 12.5vw;
+  font-size: 10vw;
   font-weight: 700;
-  line-height: 0.98;
+  line-height: 1;
   letter-spacing: -0.045em;
   text-shadow: 0 2px 30px rgb(0 0 0 / 0.55);
   @media (width >= 64rem) {
     max-width: 9.5em;
+    line-height: 0.98;
     font-size: min(7.4vw, 14dvh);
   }
 }
 /* One long sentence in large letters, with small pictures between the words. */
 .about-friend {
   font-family: var(--font-display);
-  font-size: clamp(1.7rem, 4.3vw, 4rem);
+  font-size: clamp(1.4rem, 4.3vw, 4rem);
   font-weight: 600;
   line-height: 1.28;
   letter-spacing: -0.03em;
@@ -1271,9 +1324,336 @@
 /* The big heading of the smaller pages. */
 .page-title {
   font-family: var(--font-display);
-  font-size: clamp(3rem, 8.4vw, 7.5rem);
+  font-size: clamp(2.5rem, 8.4vw, 7.5rem);
   font-weight: 700;
   line-height: 0.96;
   letter-spacing: -0.045em;
   text-wrap: balance;
+}
+
+/* ---------- The public website on phones ---------- */
+
+@media (width < 64rem) {
+  .site {
+    /* Grain over the whole screen, and glass that blurs what scrolls under it, are the two slowest things for a phone to draw. */
+    &::after {
+      display: none;
+    }
+    & .site-bar {
+      background: var(--color-page);
+      backdrop-filter: none;
+    }
+  }
+}
+
+/*
+ * Scenes that follow the finger. The section stands still inside a room that is several screens high, and the scripts
+ * play the scene while the room passes by. The browser itself holds the section, so nothing can shake.
+ * The same conditions are in SMALL_SCREEN in lib/scroll.ts.
+ */
+@media (width < 64rem) and (height >= 540px) and (prefers-reduced-motion: no-preference) {
+  .room {
+    height: calc(var(--screens) * 100svh);
+    & > section {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+    }
+  }
+
+  /* The order. The chat fills the screen, so the drawn phone around it goes away. */
+  .story {
+    --phone: min(24rem, 100vw - 1.5rem, (100svh - 11rem) * 0.76);
+    grid-template-rows: 4.4rem 1fr;
+    gap: 1rem;
+    padding: 4.75rem 0.75rem 1rem;
+    & .phone {
+      width: 100%;
+      max-width: 34rem;
+      height: 100%;
+      aspect-ratio: auto;
+      padding: 0;
+      border-radius: 1.75rem;
+      background: none;
+      box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+    }
+    & .phone-screen {
+      border-radius: inherit;
+    }
+    & :is(.phone-status, .phone-buttons, .phone-input) {
+      display: none;
+    }
+  }
+  .story-chat {
+    padding: 0 calc(var(--spacing) * 5);
+  }
+  .story-steps {
+    display: block;
+    max-width: 34rem;
+    padding: 0;
+    box-shadow: inset 0 -3px rgb(255 255 255 / 0.12);
+  }
+  .story-line {
+    inset: auto 0 0;
+    width: auto;
+    height: 3px;
+    transform-origin: left;
+  }
+  .story-step {
+    position: absolute;
+    inset: 0 0 0.8rem;
+    grid-template-columns: 2.6rem 1fr;
+    gap: 0.6rem;
+    min-height: 0;
+    /* Until the scripts are there, only the first step shows. */
+    &:not(:nth-child(2)) {
+      opacity: 0;
+    }
+  }
+  .story-tracking {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 4);
+    padding: calc(var(--spacing) * 5);
+    opacity: 0;
+    /* On a short phone the map gives up some height, so that all five steps fit. */
+    & > svg {
+      flex-shrink: 0;
+      height: clamp(3rem, 100% - 21.5rem, 34%);
+    }
+  }
+  .story-food {
+    position: absolute;
+    inset: 0;
+    display: block;
+    pointer-events: none;
+    & > * {
+      position: absolute;
+    }
+  }
+  .story-plate {
+    right: -14vw;
+    bottom: -3rem;
+    width: min(48vw, 28svh);
+    border-radius: 50%;
+  }
+  .story-price,
+  .story-haan {
+    right: 5vw;
+    bottom: 2.6rem;
+    opacity: 0;
+    font-family: var(--font-display);
+    font-size: 15vw;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    text-shadow: 0 4px 24px rgb(0 0 0 / 0.7);
+  }
+  .story-haan {
+    color: var(--color-warm);
+  }
+  .story-scooter {
+    right: 0;
+    bottom: 2.25rem;
+    width: min(42vw, 26svh);
+    opacity: 0;
+  }
+
+  .allergy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 5rem 1.25rem 1.5rem;
+  }
+  .allergy-stage {
+    width: 100%;
+    max-width: 30rem;
+    height: min(27rem, 62svh);
+    margin: 1.75rem auto 0;
+  }
+  .allergy-dish {
+    width: auto;
+    height: 86%;
+  }
+
+  /* The chapters: the picture above, the words below, and the line next to both. */
+  .chapters {
+    padding: 0;
+  }
+  .chapters-title {
+    position: absolute;
+    top: 5.25rem;
+    left: 3.25rem;
+    z-index: 1;
+  }
+  .chapters-body,
+  .chapter {
+    display: contents;
+  }
+  .chapters-list {
+    display: block;
+  }
+  .chapters-light {
+    top: 5%;
+    right: -40%;
+    width: 170%;
+    height: 75%;
+  }
+  .chapters-rail {
+    top: 5.75rem;
+    bottom: 2.5rem;
+    left: 1.5rem;
+  }
+  .chapter-dot {
+    position: absolute;
+    top: calc(5.75rem + var(--place) * (100svh - 8.25rem));
+    left: 1.5rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    margin: -0.4rem;
+  }
+  .chapter-picture {
+    position: absolute;
+    top: 7.25rem;
+    left: 3.25rem;
+    display: grid;
+    align-items: center;
+    justify-self: center;
+    width: min(100vw - 4.75rem, 46svh);
+    height: calc(100svh - 21rem);
+    max-width: none;
+  }
+  .food-tiles,
+  .face-genie {
+    /* Smaller on short phones, so that the picture never reaches the words. */
+    width: min(100%, 100svh - 25rem);
+    margin-inline: auto;
+  }
+  .chapter-words {
+    position: absolute;
+    bottom: 0;
+    left: 3.25rem;
+    width: min(100vw - 4.75rem, 30rem);
+    height: 12.5rem;
+    /* The scripts move it up by half its height, as on a laptop. */
+    margin-bottom: -5rem;
+    transform-origin: left;
+  }
+  .chapters-counter {
+    position: absolute;
+    top: 5.25rem;
+    right: 1.25rem;
+    display: flex;
+    font-weight: 600;
+    line-height: 1.5rem;
+    white-space: pre;
+    font-variant-numeric: tabular-nums;
+  }
+  .chapters-window {
+    height: 1.5rem;
+    overflow: clip;
+  }
+  .chapters-digits {
+    display: grid;
+    color: var(--color-warm);
+  }
+
+  /* These follow the finger without any script, in browsers that can do that. Others show them standing still. */
+  @supports (animation-timeline: scroll()) {
+    .hero-title,
+    .hero-button {
+      animation: hero-leave linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 70svh;
+    }
+    .hero-phone {
+      animation:
+        phone-up 1.1s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both,
+        phone-leave linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range: normal, 15svh 110svh;
+    }
+    .hero-plate img {
+      animation: plate-roll linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 110svh;
+    }
+    .moods-strip {
+      animation: strip-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    /* Swiping: the card in the middle stands up straight, and the others lean away from it. */
+    .mood-frame,
+    .mood-photo,
+    .mood-words {
+      animation: card-pass linear both;
+      animation-timeline: view(inline);
+    }
+    .mood-photo {
+      animation-name: photo-pass;
+    }
+    .mood-words {
+      animation-name: words-pass;
+    }
+  }
+}
+@keyframes hero-leave {
+  to {
+    translate: 0 -5rem;
+    opacity: 0;
+  }
+}
+@keyframes phone-leave {
+  to {
+    translate: 0 -3rem;
+    rotate: -9deg;
+    scale: 0.86;
+  }
+}
+@keyframes plate-roll {
+  to {
+    translate: 65% -10%;
+    rotate: 260deg;
+  }
+}
+@keyframes strip-enter {
+  from {
+    translate: 60vw 0;
+  }
+}
+@keyframes card-pass {
+  from {
+    rotate: 7deg;
+    scale: 0.84;
+  }
+  50% {
+    rotate: 0deg;
+    scale: 1;
+  }
+  to {
+    rotate: -7deg;
+    scale: 0.84;
+  }
+}
+@keyframes photo-pass {
+  from {
+    translate: -8% 0;
+    scale: 1.2;
+  }
+  to {
+    translate: 8% 0;
+    scale: 1.2;
+  }
+}
+@keyframes words-pass {
+  from,
+  to {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
+  }
 }

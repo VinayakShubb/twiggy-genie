@@ -18,6 +18,7 @@
 | 2026-12-26 | AI coding assistant | Made Genie understand and remember refused dishes. Wrote ARCHITECTURE.md and the new README from the code, with live screenshots and a drawn diagram. | Found in a real chat that refused desserts were still added. Asked for simple words, screenshots and a diagram in the app's theme. |
 | 2026-12-26 | AI coding assistant | Designed, wrote and tested the public pages: landing, About, log in and sign up, Contact, Privacy and Terms. | Wrote the brief for every page, approved the plan, asked for the glass look, and asked for the whole path from the landing page to tracking to be tested. |
 | 2026-12-26 | AI coding assistant | Designed and wrote the public pages again: the pinned order, the moods, the allergy scene, the cities, the About story and the smaller pages. Checked them with screenshots at two sizes and Lighthouse. | Found that the first version looked generic. Wrote the brief: the order of the sections, how each one moves, the rules for the copy, and what to remove. |
+| 2026-12-26 | AI coding assistant | Wrote the phone version of the public pages, with scenes that follow the finger. Checked it at eight phone sizes, and compared every element on laptops with the version before. | Tried the pages on a phone: no scroll animation, lag, and text and photos that were too big. |
 
 ## Where I did not use AI
 

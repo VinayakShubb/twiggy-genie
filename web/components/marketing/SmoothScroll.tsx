@@ -16,7 +16,7 @@ export function SmoothScroll() {
     let undo = () => {};
     async function start() {
       const hasMouse = window.matchMedia(HAS_MOUSE).matches;
-      // On a phone there is nothing to do: no mouse, and no pinned sections.
+      // On a phone there is nothing to do: no mouse, and nothing that GSAP pins.
       if (!hasMouse && !window.matchMedia(BIG_SCREEN).matches) return;
       const { gsap, ScrollTrigger } = await loadScrollTools();
       // A link such as "/#faq" was followed before the pinned sections made the page longer, so go there again.

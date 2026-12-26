@@ -40,7 +40,7 @@ export function SiteNav() {
     <header className="sticky top-0 z-30">
       <div
         aria-hidden="true"
-        className={`absolute inset-0 border-b border-white/10 bg-page/70 backdrop-blur-xl transition-opacity duration-300 ${isScrolled ? "" : "opacity-0"}`}
+        className={`site-bar absolute inset-0 border-b border-white/10 bg-page/70 backdrop-blur-xl transition-opacity duration-300 ${isScrolled ? "" : "opacity-0"}`}
       />
       <div className="site-width relative flex h-16 items-center gap-6 lg:h-18">
         <LogoWithGenie />

@@ -2,9 +2,12 @@
 
 import { useEffect, type RefObject } from "react";
 
-/** Only big screens get pinned sections, and never for people who asked their device for less motion. */
+/**
+ * Both are off for people who asked their device for less motion. On big screens GSAP holds a section in place.
+ * On phones the styles do that ("room" in globals.css), because it stays smooth there. A phone held sideways, or a very short one, is too low for it.
+ */
 export const BIG_SCREEN = "(min-width: 1024px) and (prefers-reduced-motion: no-preference)";
-export const SMALL_SCREEN = "(max-width: 1023.9px) and (prefers-reduced-motion: no-preference)";
+export const SMALL_SCREEN = "(max-width: 1023.9px) and (min-height: 540px) and (prefers-reduced-motion: no-preference)";
 
 /** Waits until the page has finished loading. */
 export function waitForPage(): Promise<unknown> {
@@ -21,6 +24,12 @@ export async function loadScrollTools() {
 }
 
 export type Gsap = Awaited<ReturnType<typeof loadScrollTools>>["gsap"];
+/**
+ * On phones: runs a story while its room passes by. It follows the finger with a tiny delay, which hides small jumps.
+ * It already begins while the section is on its way up, so that no scene arrives empty.
+ */
+export const inRoom = (section: HTMLElement) => ({ trigger: section.parentElement, start: "top 45%", end: "bottom bottom", scrub: 0.4 });
+
 /** Sets up the animations of one section. Text such as ".phone" only finds elements inside that section. */
 export type BuildStory = (gsap: Gsap, section: HTMLElement) => void;
 
@@ -42,7 +51,7 @@ function waitUntilNear(element: Element): Promise<void> {
 /**
  * Runs `build` while the screen matches `query`. GSAP undoes everything when it stops matching or the page closes.
  * On a big screen all sections are set up at once, because pinning one makes the page longer for the ones below it.
- * Phones have no pinned sections, so there each one waits until it is near, and the page opens faster.
+ * On phones the styles already give every section its final height, so each one waits until it is near, and the page opens faster.
  */
 export function useScrollStory(section: RefObject<HTMLElement | null>, query: string, build: BuildStory) {
   useEffect(() => {

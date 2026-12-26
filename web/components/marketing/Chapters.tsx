@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useCallback, useRef, useState } from "react";
 import { formatPrice } from "@/lib/format";
 import { MOODS } from "@/lib/moods";
-import { BIG_SCREEN, SMALL_SCREEN, useScrollStory, type BuildStory, type Gsap } from "@/lib/scroll";
+import { BIG_SCREEN, inRoom, SMALL_SCREEN, useScrollStory, type BuildStory, type Gsap } from "@/lib/scroll";
 import { CITIES, DISH_COUNT, RESTAURANT_COUNT } from "@/lib/site";
 import { Scribble } from "./Doodles";
 import { LiveGenie } from "./LiveGenie";
@@ -29,143 +29,137 @@ const DOSA_PRICE = 272;
 const WAVE_BARS = Array.from({ length: 25 }, (_, index) => index);
 
 /**
- * How Genie came to be, in five chapters. On a laptop the section stays in place while the chapters pass by.
- * On a phone they stand below each other and every picture plays once. Without motion everything is simply there.
+ * How Genie came to be, in five chapters. The section stays in place while the chapters pass by, and the scrollbar is the clock.
+ * Without motion the chapters simply stand below each other.
  */
 export function Chapters() {
   const section = useRef<HTMLElement>(null);
   const [moodIndex, setMoodIndex] = useState(0);
 
   const buildPinned = useCallback<BuildStory>((gsap, root) => {
-    const find = gsap.utils.selector(root);
-    const words = find(".chapter-words");
-    const pictures = find(".chapter-picture");
-    const lights = find(".chapters-light");
-    const story = gsap.timeline({
-      defaults: { duration: 0.28, ease: "power2.inOut" },
-      scrollTrigger: { trigger: root, start: "top top", end: "+=520%", pin: true, pinSpacing: true, scrub: true, invalidateOnRefresh: true },
-    });
-    const last = CHAPTERS.length - 1;
-
-    // The list of titles slides up. The active one is large, its neighbours are small and dim, and the rest is hidden.
-    const getPlace = (index: number, active: number) => {
-      const steps = index - active;
-      if (steps === 0) return { yPercent: -50, scale: 1, opacity: 1 };
-      return { yPercent: -50 + (steps < 0 ? steps * 68 : steps * 78), scale: 0.4, opacity: Math.abs(steps) === 1 ? 0.45 : 0 };
-    };
-    words.forEach((element, index) => {
-      gsap.set(element, getPlace(index, 0));
-      for (let active = 1; active <= last; active++) story.to(element, getPlace(index, active), active - 0.14);
-      const line = element.querySelector(".chapter-text > span");
-      if (index > 0) story.from(line, { yPercent: 110, duration: 0.2, ease: "power3.out" }, index + 0.12);
-      if (index < last) story.to(line, { yPercent: -110, duration: 0.12 }, index + 0.86);
-    });
-
-    // The pictures: each one shrinks away while the next one grows out of the same spot.
-    const addScene = [addFood, addRules, addChat, addVoice, addFace];
-    pictures.forEach((picture, index) => {
-      if (index > 0) story.from(picture, { opacity: 0, scale: index === 1 ? 0.33 : 0.7, duration: 0.2 }, index - 0.08);
-      const scene = addScene[index](gsap, picture, setMoodIndex);
-      if (index > 0) story.add(scene.timeScale(scene.duration() / 0.7), index + 0.1);
-      // The first dishes already come in while the section is on its way up. Otherwise it would arrive half empty.
-      else gsap.timeline({ scrollTrigger: { trigger: root, start: "top 60%", end: "+=95%", scrub: true } }).add(scene);
-      if (index < last) story.to(picture, { opacity: 0, scale: index === 0 ? 1.1 : 0.7, duration: 0.14 }, index + 0.88);
-    });
-
-    // The line between them, the counter in the corner and the light behind everything.
-    story.fromTo(".chapters-line line", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: last, ease: "none" }, 0);
-    story.fromTo(".chapters-head", { y: 0 }, { y: () => find(".chapters-rail")[0].offsetHeight, duration: last, ease: "none" }, 0);
-    find(".chapter-dot").forEach((dot, index) => {
-      addPulse(gsap, story, dot, index);
-      if (index > 0) story.to(".chapters-digits", { yPercent: -20 * index, duration: 0.16 }, index - 0.08);
-    });
-    lights.forEach((light, index) => {
-      if (index > 0) story.from(light, { opacity: 0, x: 260 }, index - 0.14);
-      if (index < last) story.to(light, { opacity: 0, x: -260 }, index + 0.86);
-    });
-    story.to({}, { duration: 0.1 }, last + 0.9);
+    const pinned = { trigger: root, start: "top top", end: "+=520%", pin: true, pinSpacing: true, scrub: true };
+    addChapters(gsap, root, pinned, setMoodIndex);
   }, []);
-
-  const buildStacked = useCallback<BuildStory>((gsap, root) => {
-    const list = root.querySelector<HTMLElement>(".chapters-list")!;
-    const scrub = { trigger: list, start: "top 55%", end: "bottom 75%", scrub: true };
-    gsap.fromTo(".chapters-line line", { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none", scrollTrigger: scrub });
-    gsap.fromTo(".chapters-head", { y: 0 }, { y: () => list.offsetHeight, ease: "none", scrollTrigger: { ...scrub, invalidateOnRefresh: true } });
-    const addScene = [addFood, addRules, addChat, addVoice, addFace];
-    root.querySelectorAll<HTMLElement>(".chapter").forEach((chapter, index) => {
-      const picture = chapter.querySelector<HTMLElement>(".chapter-picture")!;
-      gsap.timeline({ scrollTrigger: { trigger: picture, start: "top 65%" } }).add(addScene[index](gsap, picture, setMoodIndex));
-      const words = gsap.timeline({ scrollTrigger: { trigger: chapter.querySelector(".chapter-words"), start: "top 60%" } });
-      words.from(chapter.querySelector(".chapter-text > span"), { yPercent: 110, duration: 0.7, ease: "power3.out" });
-      addPulse(gsap, words, chapter.querySelector<HTMLElement>(".chapter-dot")!, 0, 4);
-    });
-  }, []);
-
+  const buildOnPhone = useCallback<BuildStory>((gsap, root) => addChapters(gsap, root, inRoom(root), setMoodIndex), []);
   useScrollStory(section, BIG_SCREEN, buildPinned);
-  useScrollStory(section, SMALL_SCREEN, buildStacked);
+  useScrollStory(section, SMALL_SCREEN, buildOnPhone);
   const mood = MOODS[moodIndex];
 
   return (
-    <section ref={section} className="chapters">
-      <div aria-hidden="true" className="chapters-lights">
-        {CHAPTERS.map(({ title, glow }, index) => (
-          // The last light takes the colour of the mood that Genie is in.
-          <span key={title} style={{ ...getPlaceStyle(index), color: glow || `rgb(${mood.glow.join(" ")})` }} className="chapters-light" />
-        ))}
-      </div>
-      <h2 className="chapters-title">How Genie came to be</h2>
-      <div className="chapters-body">
-        <div aria-hidden="true" className="chapters-rail">
-          <svg viewBox="0 0 4 100" preserveAspectRatio="none" className="chapters-line">
-            <line x1="2" y1="0" x2="2" y2="100" pathLength={1} strokeDasharray={1} stroke="currentColor" strokeWidth="2" />
-          </svg>
-          <span className="chapters-head" />
-        </div>
-        <ol className="chapters-list">
-          {CHAPTERS.map(({ title, text }, index) => (
-            <li key={title} className="chapter">
-              <span aria-hidden="true" style={getPlaceStyle(index)} className="chapter-dot">
-                <span className="chapter-fill" />
-                <span className="chapter-ring" />
-              </span>
-              <div className="chapter-picture">
-                {index === 0 && <FoodPictures />}
-                {index === 1 && <RulesPicture />}
-                {index === 2 && <ChatPicture />}
-                {index === 3 && <VoicePicture />}
-                {index === 4 && (
-                  <div aria-hidden="true" className="grid justify-items-center">
-                    <LiveGenie mood={mood} feeling={mood.feeling} className="w-full" />
-                    <p className="mt-2 font-display text-3xl font-semibold tracking-tight lg:text-5xl">{mood.name}</p>
-                  </div>
-                )}
-              </div>
-              <div className="chapter-words">
-                <span aria-hidden="true" className="chapter-number">
-                  0{index + 1}
-                </span>
-                <h3 className="chapter-name">{title}</h3>
-                <p className="chapter-text">
-                  <span>{text}</span>
-                </p>
-              </div>
-            </li>
+    <div className="room" style={{ "--screens": 5.4 } as React.CSSProperties}>
+      <section ref={section} className="chapters">
+        <div aria-hidden="true" className="chapters-lights">
+          {CHAPTERS.map(({ title, glow }, index) => (
+            // The last light takes the colour of the mood that Genie is in.
+            <span key={title} style={{ ...getPlaceStyle(index), color: glow || `rgb(${mood.glow.join(" ")})` }} className="chapters-light" />
           ))}
-        </ol>
-      </div>
-      <p aria-hidden="true" className="chapters-counter">
-        0
-        <span className="chapters-window">
-          <span className="chapters-digits">
-            {CHAPTERS.map((chapter, index) => (
-              <span key={chapter.title}>{index + 1}</span>
+        </div>
+        <h2 className="chapters-title">How Genie came to be</h2>
+        <div className="chapters-body">
+          <div aria-hidden="true" className="chapters-rail">
+            <svg viewBox="0 0 4 100" preserveAspectRatio="none" className="chapters-line">
+              <line x1="2" y1="0" x2="2" y2="100" pathLength={1} strokeDasharray={1} stroke="currentColor" strokeWidth="2" />
+            </svg>
+            <span className="chapters-head" />
+          </div>
+          <ol className="chapters-list">
+            {CHAPTERS.map(({ title, text }, index) => (
+              <li key={title} className="chapter">
+                <span aria-hidden="true" style={getPlaceStyle(index)} className="chapter-dot">
+                  <span className="chapter-fill" />
+                  <span className="chapter-ring" />
+                </span>
+                <div className="chapter-picture">
+                  {index === 0 && <FoodPictures />}
+                  {index === 1 && <RulesPicture />}
+                  {index === 2 && <ChatPicture />}
+                  {index === 3 && <VoicePicture />}
+                  {index === 4 && (
+                    <div aria-hidden="true" className="grid justify-items-center">
+                      <LiveGenie mood={mood} feeling={mood.feeling} className="face-genie w-full" />
+                      <p className="mt-2 font-display text-2xl font-semibold tracking-tight lg:text-5xl">{mood.name}</p>
+                    </div>
+                  )}
+                </div>
+                <div className="chapter-words">
+                  <span aria-hidden="true" className="chapter-number">
+                    0{index + 1}
+                  </span>
+                  <h3 className="chapter-name">{title}</h3>
+                  <p className="chapter-text">
+                    <span>{text}</span>
+                  </p>
+                </div>
+              </li>
             ))}
+          </ol>
+        </div>
+        <p aria-hidden="true" className="chapters-counter">
+          0
+          <span className="chapters-window">
+            <span className="chapters-digits">
+              {CHAPTERS.map((chapter, index) => (
+                <span key={chapter.title}>{index + 1}</span>
+              ))}
+            </span>
           </span>
-        </span>
-        {" / "}0{CHAPTERS.length}
-      </p>
-    </section>
+          {" / "}0{CHAPTERS.length}
+        </p>
+      </section>
+    </div>
   );
+}
+
+/** The whole story as one timeline. Every chapter takes one second of it. */
+function addChapters(gsap: Gsap, root: HTMLElement, scrollTrigger: ScrollTrigger.Vars, showMood: (index: number) => void) {
+  const find = gsap.utils.selector(root);
+  const words = find(".chapter-words");
+  const pictures = find(".chapter-picture");
+  const lights = find(".chapters-light");
+  const story = gsap.timeline({
+    defaults: { duration: 0.28, ease: "power2.inOut" },
+    scrollTrigger: { ...scrollTrigger, invalidateOnRefresh: true },
+  });
+  const last = CHAPTERS.length - 1;
+  const hasNeighbours = window.matchMedia(BIG_SCREEN).matches;
+
+  // The list of titles slides up. The active one is large. On a laptop its neighbours are there too, small and dim.
+  const getPlace = (index: number, active: number) => {
+    const steps = index - active;
+    if (steps === 0) return { yPercent: -50, scale: 1, opacity: 1 };
+    return { yPercent: -50 + (steps < 0 ? steps * 68 : steps * 78), scale: 0.4, opacity: hasNeighbours && Math.abs(steps) === 1 ? 0.45 : 0 };
+  };
+  words.forEach((element, index) => {
+    gsap.set(element, getPlace(index, 0));
+    for (let active = 1; active <= last; active++) story.to(element, getPlace(index, active), active - 0.14);
+    const line = element.querySelector(".chapter-text > span");
+    if (index > 0) story.from(line, { yPercent: 110, duration: 0.2, ease: "power3.out" }, index + 0.12);
+    if (index < last) story.to(line, { yPercent: -110, duration: 0.12 }, index + 0.86);
+  });
+
+  // The pictures: each one shrinks away while the next one grows out of the same spot.
+  const addScene = [addFood, addRules, addChat, addVoice, addFace];
+  pictures.forEach((picture, index) => {
+    if (index > 0) story.from(picture, { opacity: 0, scale: index === 1 ? 0.33 : 0.7, duration: 0.2 }, index - 0.08);
+    const scene = addScene[index](gsap, picture, showMood);
+    if (index > 0) story.add(scene.timeScale(scene.duration() / 0.7), index + 0.1);
+    // The first dishes already come in while the section is on its way up. Otherwise it would arrive half empty.
+    else gsap.timeline({ scrollTrigger: { trigger: root.parentElement, start: "top 60%", end: "+=95%", scrub: true } }).add(scene);
+    if (index < last) story.to(picture, { opacity: 0, scale: index === 0 ? 1.1 : 0.7, duration: 0.14 }, index + 0.88);
+  });
+
+  // The line between them, the counter in the corner and the light behind everything.
+  story.fromTo(".chapters-line line", { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: last, ease: "none" }, 0);
+  story.fromTo(".chapters-head", { y: 0 }, { y: () => find(".chapters-rail")[0].offsetHeight, duration: last, ease: "none" }, 0);
+  find(".chapter-dot").forEach((dot, index) => {
+    addPulse(gsap, story, dot, index);
+    if (index > 0) story.to(".chapters-digits", { yPercent: -20 * index, duration: 0.16 }, index - 0.08);
+  });
+  lights.forEach((light, index) => {
+    if (index > 0) story.from(light, { opacity: 0, x: 260 }, index - 0.14);
+    if (index < last) story.to(light, { opacity: 0, x: -260 }, index + 0.86);
+  });
+  story.to({}, { duration: 0.1 }, last + 0.9);
 }
 
 /** How far down the line a chapter stands, from 0 to 1. The styles read it. */
@@ -176,12 +170,12 @@ function getPlaceStyle(index: number) {
 function FoodPictures() {
   return (
     <div>
-      <div className="grid grid-cols-3 gap-2 lg:gap-3">
+      <div className="food-tiles grid grid-cols-3 gap-2 lg:gap-3">
         {DISHES.map((dish) => (
           <Image key={dish} src={`/dishes/${dish}.webp`} alt="" width={640} height={640} unoptimized loading="lazy" className="food-tile aspect-square object-cover" />
         ))}
       </div>
-      <p className="mt-5 text-center font-semibold tabular-nums lg:text-xl">
+      <p className="mt-4 text-center text-sm font-semibold lg:mt-5 tabular-nums lg:text-xl">
         {COUNTS.map(({ count, text }, index) => (
           <span key={text} className="whitespace-nowrap">
             {index > 0 && " · "}
@@ -195,12 +189,12 @@ function FoodPictures() {
 
 function RulesPicture() {
   return (
-    <div className="grid justify-items-center gap-6">
-      <div className="rules-dish relative w-4/5">
+    <div className="grid justify-items-center gap-4 lg:gap-6">
+      <div className="rules-dish relative w-3/5 lg:w-4/5">
         <Image src="/large/bhel-puri.webp" alt="Bhel puri with peanuts, crossed out" width={774} height={765} unoptimized loading="lazy" className="aspect-square w-full object-cover" />
         <Scribble className="rules-cross absolute inset-[8%] size-[84%] overflow-visible text-[#ff4a3d]" />
       </div>
-      <span aria-hidden="true" className="rules-yes rounded-full bg-brand px-9 py-3.5 text-2xl font-bold text-white">
+      <span aria-hidden="true" className="rules-yes rounded-full bg-brand px-6 py-2.5 text-lg font-bold lg:px-9 lg:py-3.5 lg:text-2xl text-white">
         yes?
       </span>
     </div>
@@ -209,7 +203,7 @@ function RulesPicture() {
 
 function ChatPicture() {
   return (
-    <div aria-hidden="true" className="flex w-full flex-col gap-4 text-lg lg:text-2xl">
+    <div aria-hidden="true" className="flex w-full flex-col gap-4 lg:text-2xl">
       {["something crispy for breakfast", "arre, dosa hi de do"].map((text) => (
         <UserBubble key={text} className="chat-bubble lg:px-6 lg:py-3.5">
           {[...text].map((letter, index) => (
@@ -220,7 +214,7 @@ function ChatPicture() {
         </UserBubble>
       ))}
       <div className="chat-dish flex items-center gap-5">
-        <Image src="/plates/mysore-masala-dosa.webp" alt="" width={420} height={420} unoptimized loading="lazy" className="size-24 rounded-full lg:size-32" />
+        <Image src="/plates/mysore-masala-dosa.webp" alt="" width={420} height={420} unoptimized loading="lazy" className="size-20 rounded-full lg:size-32" />
         <span className="font-semibold">
           Mysore Masala Dosa
           <span className="mt-1 grid overflow-clip text-warm tabular-nums">
@@ -245,7 +239,7 @@ function ChatPicture() {
 
 function VoicePicture() {
   return (
-    <div aria-hidden="true" className="flex h-56 items-center justify-between lg:h-80">
+    <div aria-hidden="true" className="flex h-44 items-center justify-between lg:h-80">
       {WAVE_BARS.map((bar) => (
         <span key={bar} style={{ transform: `scaleY(${getWave(bar, 0.3)})` }} className="wave-bar relative h-full w-[2.2%] rounded-full bg-accent">
           <span className="wave-user absolute inset-0 rounded-full bg-warm opacity-0" />
@@ -265,7 +259,7 @@ function getWave(bar: number, moment: number): number {
   return 0.05 + 0.95 * shape * (0.25 + 0.75 * wobble) * loudness;
 }
 
-/** What happens in each picture. The numbers are seconds on a phone. On a laptop the scrollbar decides the speed. */
+/** What happens in each picture. The numbers only say how long the parts are compared to each other: the scrollbar decides the speed. */
 type AddScene = (gsap: Gsap, picture: HTMLElement, showMood: (index: number) => void) => ReturnType<Gsap["timeline"]>;
 
 const addFood: AddScene = (gsap, picture) => {
@@ -339,8 +333,8 @@ const addFace: AddScene = (gsap, _picture, showMood) => {
 };
 
 /** A milestone: its dot fills, grows, and sends out one ring. */
-function addPulse(gsap: Gsap, story: ReturnType<Gsap["timeline"]>, dot: HTMLElement, at: number, slower = 1) {
-  const duration = 0.12 * slower;
+function addPulse(gsap: Gsap, story: ReturnType<Gsap["timeline"]>, dot: HTMLElement, at: number) {
+  const duration = 0.12;
   story
     .from(dot.querySelector(".chapter-fill"), { opacity: 0, scale: 0.2, duration }, at)
     .fromTo(dot, { scale: 0.7 }, { scale: 1, duration }, at)
