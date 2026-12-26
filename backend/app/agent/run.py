@@ -13,7 +13,7 @@ from app.agent.spoken import build_spoken_reply, find_language
 from app.agent.state import ChatContext
 from app.agent.yesno import is_goodbye
 from app.errors import TwiggyError
-from app.schemas import VoiceTurn
+from app.schemas import VoiceTurn, Weather
 from app.services.hindi_letters import has_hindi_letters, write_in_english_letters
 from app.services.speech import make_speech
 
@@ -36,7 +36,13 @@ FAILURE_TEXT = "Sorry, something went wrong on my side. Please check your cart a
 
 
 def start_turn(
-    graph: CompiledStateGraph, user_id: UUID, token: str, thread_id: str, message: str, voice: VoiceTurn | None = None
+    graph: CompiledStateGraph,
+    user_id: UUID,
+    token: str,
+    thread_id: str,
+    message: str,
+    voice: VoiceTurn | None = None,
+    weather: Weather | None = None,
 ) -> AsyncIterator[Event]:
     """Begin a turn and return its events. The turn finishes even if the user closes the page."""
     # The user id is part of the key, so nobody can open another person's chat by guessing its id.
@@ -76,7 +82,7 @@ def start_turn(
     async def run() -> None:
         """Walk through the graph once."""
         try:
-            context = ChatContext(call_tool=build_tool_caller(token, emit), emit=emit)
+            context = ChatContext(call_tool=build_tool_caller(token, emit), emit=emit, weather=weather)
             settings = {"configurable": {"thread_id": chat_key}}
             # The model also reads the Hindi itself, whether it was spoken or typed.
             original = (voice and voice.original_words) or message

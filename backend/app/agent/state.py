@@ -7,7 +7,7 @@ from typing import Any, Literal, TypedDict
 from pydantic import BaseModel, Field
 
 from app.agent.mcp_client import ToolCaller
-from app.schemas import Allergen
+from app.schemas import Allergen, Weather
 
 Action = Literal[
     "find_food",
@@ -118,3 +118,4 @@ class ChatContext:
 
     call_tool: ToolCaller
     emit: Callable[[str, dict[str, Any]], None]
+    weather: Weather | None = None

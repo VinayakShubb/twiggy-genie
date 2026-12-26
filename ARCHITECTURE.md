@@ -84,7 +84,9 @@ In the chat, the order card keeps a connection open, and the server sends an upd
 
 ### Weather
 
-The line under Genie comes from Open-Meteo, a free weather service. One request covers all six cities, and the server keeps the answer for 30 minutes. If the service is down, the line isn't shown and the server tries again after 5 minutes. Genie only reads the saved answer, so a chat never waits for the weather. Only the city centres are sent, never your address.
+The line under Genie comes from Open-Meteo, a free weather service. Your browser asks it, not the server. I tried it from the server first, but the service didn't answer there, most likely because it limits each internet address and free hosting shares one between many apps. The page asks again every 30 minutes. If there is no answer, the line isn't shown and the page tries again after 5 minutes.
+
+The page sends one word with each message, such as "rainy", so Genie can suggest food that suits it. The server accepts only four words, so nobody can hide instructions there. Only the city centre is sent to the service, never your address.
 
 ## What is stored
 
@@ -164,7 +166,7 @@ These are the main tables and columns. All of them are in [`models.py`](backend/
 
 ## How it's tested
 
-- **416 automatic tests** cover the rules, orders, search, MCP, chat and voice. They run on a real Postgres database.
+- **408 automatic tests** cover the rules, orders, search, MCP, chat and voice. They run on a real Postgres database.
 - **16 trap tests** attack a running server: made-up confirmation ids, a cart changed after the preview, unsafe dishes, hidden instructions, a skipped second yes, and so on.
 - **15 tasks for another AI.** Gemini gets only the MCP tools and a list of orders to place, without Genie. Code checks what was really ordered.
 - **The 40 sample requests** run from the first message to the order. The results are in the [README](README.md#test-results).

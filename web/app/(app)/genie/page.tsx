@@ -15,6 +15,7 @@ import { changeWithMotion } from "@/lib/changeWithMotion";
 import { useChat } from "@/lib/chat";
 import { useMood } from "@/lib/mood";
 import { getReadingBackground, getSteps } from "@/lib/moods";
+import { useSession } from "@/lib/session";
 import { getPlace, goToPlace } from "@/lib/slides";
 import { useVoiceAgent } from "@/lib/voiceAgent";
 import { useWeatherLine } from "@/lib/weather";
@@ -26,11 +27,12 @@ import { useWeatherLine } from "@/lib/weather";
  */
 export default function GeniePage() {
   const { messages, progress, steps, send, startOver } = useChat();
+  const { session } = useSession();
   const { mood, moodIndex, setMoodIndex } = useMood();
   const [isChatOpen, setIsChatOpen] = useState(messages.length > 0);
   const [isTyping, setIsTyping] = useState(false);
   const voice = useVoiceAgent();
-  const weatherLine = useWeatherLine();
+  const weatherLine = useWeatherLine(session.status === "logged-in" ? session.me.profile?.city : undefined);
   const isTalking = voice.phase !== "off";
   const slides = useRef<HTMLDivElement>(null);
   const hasMessages = messages.length > 0;

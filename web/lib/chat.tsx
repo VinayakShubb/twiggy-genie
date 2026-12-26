@@ -7,6 +7,7 @@ import { readEvents, type StreamEvent } from "./sse";
 import type { Speech } from "./sound";
 import { finishStep, startStep, type ToolAnswer, type ToolCall, type ToolStep } from "./toolSteps";
 import type { Cart, DishSummary, Order, Preview } from "./types";
+import { getSavedWeather } from "./weather";
 
 /** One bubble in the chat, with the cards that belong to it. */
 export type ChatMessage = {
@@ -132,8 +133,9 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       const stopWaiting = () => connection.abort();
       let quietTimer = setTimeout(stopWaiting, MAX_QUIET_SECONDS * 1000);
       let isAnswered = false;
+      const request = { thread_id: threadId, message: text, voice, weather: getSavedWeather() };
       try {
-        const response = await sendRequest("/api/chat", "POST", { thread_id: threadId, message: text, voice }, connection.signal);
+        const response = await sendRequest("/api/chat", "POST", request, connection.signal);
         const cards: Cards = {};
         for await (const event of readEvents(response)) {
           clearTimeout(quietTimer);

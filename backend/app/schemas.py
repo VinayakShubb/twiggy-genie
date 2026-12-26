@@ -162,14 +162,6 @@ class MeResponse(BaseModel):
     profile: ProfileResponse | None
 
 
-class WeatherResponse(BaseModel):
-    """The weather in a city, in one word that says what food suits it."""
-
-    city: str
-    kind: Literal["rainy", "hot", "cool", "pleasant"]
-    temperature: int
-
-
 class HealthResponse(BaseModel):
     """Shows that the app and its database are both reachable."""
 
@@ -428,12 +420,17 @@ class VoiceTurn(BaseModel):
     original_words: str | None = Field(default=None, max_length=1000, description="The recording in the user's own language")
 
 
+# The page finds out the weather. Only these words are accepted, so nothing else can reach the model this way.
+Weather = Literal["rainy", "hot", "cool", "pleasant"]
+
+
 class ChatRequest(BaseModel):
     """A message for Genie. The page makes up a thread id for each new chat."""
 
     thread_id: str = Field(pattern=r"^[A-Za-z0-9_-]{1,64}$")
     message: str = Field(min_length=1, max_length=500)
     voice: VoiceTurn | None = None
+    weather: Weather | None = None
 
 
 class VoiceResponse(BaseModel):

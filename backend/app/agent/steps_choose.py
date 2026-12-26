@@ -18,9 +18,7 @@ from app.agent.state import ChatContext, ChatState
 from app.agent.steps_food import list_dishes, search, show_options
 from app.agent.steps_order import build_refusal
 from app.agent.wording import keep_checked_sentences
-from app.schemas import WeatherResponse
 from app.services.search_text import get_words
-from app.services.weather import get_saved_weather
 
 # One more search and one pick. More calls rarely help and use up the free daily limit.
 MAX_CHOOSE_CALLS = 2
@@ -97,7 +95,6 @@ async def let_model_choose(
     old_names: set[str],
     avoided: set[str],
     usual_names: list[str],
-    weather: WeatherResponse | None,
 ) -> Choice | None:
     """The tool loop: the model picks from real dishes or searches again. None means no usable answer."""
     known_dishes = {dish["id"]: dish for dish in dishes}
@@ -106,8 +103,9 @@ async def let_model_choose(
     findings = (
         f"The user is in {profile['city']} and eats {profile['diet']} food.\n{title}: {shorten_dishes_for_model(dishes)}"
     )
-    if weather:
-        findings += f"\nThe weather there is {weather.kind} right now."
+    # The weather only helps when the user is still choosing.
+    if runtime.context.weather and pick_tool is SUGGEST_TOOL:
+        findings += f"\nThe weather there is {runtime.context.weather} right now."
     if usual_names:
         findings += f"\nThey ordered these before: {', '.join(usual_names)}. Use it only if it helps."
     task = ADD_TASK if pick_tool is ADD_TOOL else SUGGEST_TASK
@@ -215,9 +213,7 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     avoided = allergies | set(state.get("stated_allergens", []))
     refused_allergens = find_wanted_allergens(state["message"]) & avoided
     pick_tool = SUGGEST_TOOL if wants_options else ADD_TOOL
-    # The weather only helps when the user is still choosing.
-    weather = get_saved_weather(profile["city"]) if wants_options else None
-    choice = await let_model_choose(state, runtime, dishes, pick_tool, profile, old_names, avoided, usual_names, weather)
+    choice = await let_model_choose(state, runtime, dishes, pick_tool, profile, old_names, avoided, usual_names)
 
     if wants_options:
         # The reason a dish is missing is a fact, so code says it. The model says why its picks are good.

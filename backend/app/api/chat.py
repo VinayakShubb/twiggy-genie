@@ -33,5 +33,6 @@ async def chat(
 
     Events: model, tool_call, tool_result, cart, options, preview, order, message, speech, error, done.
     """
-    events = start_turn(request.app.state.genie, user.id, credentials.credentials, body.thread_id, body.message, body.voice)
+    genie = request.app.state.genie
+    events = start_turn(genie, user.id, credentials.credentials, body.thread_id, body.message, body.voice, body.weather)
     return StreamingResponse(format_events(events), media_type="text/event-stream", headers=STREAM_HEADERS)
