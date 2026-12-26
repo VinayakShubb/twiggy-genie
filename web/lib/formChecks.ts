@@ -16,6 +16,10 @@ export const checkPassword: Check = (answer) => (answer ? "" : "Enter your passw
 
 export const checkNewPassword: Check = (answer) => (answer.length >= 8 ? "" : "Use at least 8 characters.");
 
+export const checkTopic: Check = (answer) => (answer ? "" : "Choose a topic.");
+
+export const checkMessage: Check = (answer) => (answer.trim().length >= 10 ? "" : "Tell us a little more, at least 10 letters.");
+
 /**
  * Remembers what is wrong with each field of a form. `checks` has one check for every field name.
  * Give the form `onBlur` and `onChange` from here, and call `findProblems` before sending.
