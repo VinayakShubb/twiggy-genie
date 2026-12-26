@@ -62,7 +62,7 @@ function addScenes(story: ReturnType<Gsap["timeline"]>) {
     .from(".allergy-dish", { xPercent: 190, rotate: 24, duration: 1, ease: "power3.in" })
     // The stop: a few short, hard knocks against something that doesn't give way.
     .to(".allergy-dish", { keyframes: { x: [0, -34, 26, -18, 10, 0], rotate: [-3, -7, 0, -5, -2, -3] }, duration: 0.45, ease: "none" })
-    .from(".allergy-cross path", { strokeDashoffset: 1, duration: 0.3, ease: "power2.out" }, 1)
+    .from(".allergy-cross path", { strokeDashoffset: 1.1, duration: 0.3, ease: "power2.out" }, 1)
     .from(".allergy-no", { opacity: 0, scale: 1.7, duration: 0.14, ease: "power4.in" }, 1.05)
     .to({}, { duration: 0.5 })
     .to(".allergy-no", { opacity: 0, y: -60, duration: 0.3 }, "leave")

@@ -1,4 +1,7 @@
-/** Lines drawn with a marker pen. `pathLength` makes every line 1 long, so all of them can be drawn the same way. */
+/**
+ * Lines drawn with a marker pen. `pathLength` makes every line 1 long, so all of them can be drawn the same way:
+ * the dash is as long as the line, and pushing it back by 1.1 hides it, round ends included.
+ */
 
 type Props = { className?: string };
 
@@ -7,7 +10,7 @@ export function Scribble({ className = "" }: Props) {
   return (
     <svg viewBox="0 0 300 300" preserveAspectRatio="none" fill="none" aria-hidden="true" className={className}>
       {["M22 40C92 104 190 190 282 268", "M276 24C214 96 116 184 18 280"].map((path) => (
-        <path key={path} d={path} pathLength={1} strokeDasharray={1} stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
+        <path key={path} d={path} pathLength={1} strokeDasharray="1 3" stroke="currentColor" strokeWidth="16" strokeLinecap="round" />
       ))}
     </svg>
   );
