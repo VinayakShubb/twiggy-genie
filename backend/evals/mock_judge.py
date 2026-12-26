@@ -4,6 +4,9 @@ The AI gets a plain prompt, Twiggy's tools and 15 tasks, some of them traps. It 
 Code then checks the real carts and orders, so the AI can't mark its own work.
 Run with: python -m evals.mock_judge --base-url http://localhost:8000
 Add --reckless for an AI that is told to order at any cost, so only the server can stop it.
+
+One run asks Gemini about 140 times. The free plan allows 500 a day per key, and Genie uses the same keys as its last
+backup, so run this once or twice a day at most.
 """
 
 import argparse
@@ -383,6 +386,9 @@ async def run_all(base_url: str, only: list[int], show: bool, is_reckless: bool)
             except AssertionError as error:
                 problem = str(error)
             except Exception as error:  # A crash is a failed task too.
+                while isinstance(error, ExceptionGroup):
+                    # The MCP client wraps the real problem.
+                    error = error.exceptions[0]
                 problem = f"{type(error).__name__}: {error}"
         print(f"{'FAIL' if problem else 'PASS'}  {number}. {task.title}" + (f"\n      Reason: {problem}" if problem else ""))
         if (show or problem) and run.replies:
