@@ -278,5 +278,3 @@ Two connections go to Neon: a pooled one for the app, which handles many short r
 - Voice was tested mostly with computer-made recordings. Noisy rooms and strong accents need more testing.
 - Group orders are only prepared in the tables (`group_code`, `added_by_user_id`). The feature is not built.
 - Genie's sentence arrives in one piece and not word by word, because code checks every sentence before it is shown. The steps before it are streamed.
-
-Every decision, with its date and the alternatives, is in [docs/DECISIONS.md](docs/DECISIONS.md).

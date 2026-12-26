@@ -314,4 +314,3 @@ Every request and conversation is in [latest.md](backend/evals/results/latest.md
 ## More to read
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): diagrams, database tables, security and trade-offs
-- [docs/DECISIONS.md](docs/DECISIONS.md): every decision, with the reason
