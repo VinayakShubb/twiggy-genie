@@ -69,6 +69,12 @@ NUMBERED_RESTAURANT = re.compile(
     r"(?!\s*(?:rs|rupees|rupay|mins?|minutes)\b)",
     re.IGNORECASE,
 )
+# "The menu of Dosa Junction 7" and "what does Dosa Junction 7 serve" ask for a menu. The "Dosa" in the name is no dish.
+ASKS_FOR_MENU = re.compile(r"\b(?:menu|serves?|sells?)\b", re.IGNORECASE)
+RESTAURANT_WITH_NUMBER = re.compile(
+    r"\b(?!menu\b)[a-z]+\s+(?!under\b|below\b|within\b|than\b|for\b|around\b)[a-z]+\s+\d{1,3}\b(?!\s*(?:rs|rupees|mins?|minutes)\b)",
+    re.IGNORECASE,
+)
 # "Place an order for jeera rice" names a dish, so it is a new request and not a checkout.
 ORDER_FOR_DISH = re.compile(
     r"\b(?:place|make|put in) (?:an|one) order (?:for|of) (?!me\b|us\b|it\b|this\b|that\b)(?:some |a |an )?([a-z ]+?)(?= from\b| under\b|[^a-z ]|$)"
@@ -102,7 +108,7 @@ SIMPLE_COMMANDS: list[tuple[Action, re.Pattern[str]]] = [
     ("track", re.compile(r"\b(track|status|where is|where's|kahan hai|kahan)\b")),
     ("clear_cart", re.compile(r"\b(clear|empty)\b.*\bcart\b|\bstart over\b")),
     ("checkout", re.compile(r"\b(checkout|check out|place (my|the) order|order now)\b")),
-    ("reorder_usual", re.compile(r"\bmy usual\b|\bthe usual\b")),
+    ("reorder_usual", re.compile(r"\b(?:my|the) usual\b|\bsame as (?:last time|before)\b")),
     ("question", re.compile(r"^\s*(?:is (?:it|this|that)|does (?:it|this|that)|why|how (?:much|spicy|big))\b")),
     ("smalltalk", re.compile(r"^\s*(hi|hello|hey|namaste|thanks|thank you)\b[\s!.]*$")),
 ]
@@ -182,8 +188,23 @@ def restore_restaurant_number(name: str | None, message: str) -> str | None:
     return match.group() if match else name
 
 
+def find_menu_wanted(message: str) -> str | None:
+    """The restaurant whose menu the user wants to see."""
+    named = RESTAURANT_WITH_NUMBER.search(message) if ASKS_FOR_MENU.search(message) else None
+    return named.group() if named else None
+
+
 def correct_intent(intent: Intent, message: str) -> Intent:
     """Fix the mistakes models make most: a missed budget, time limit or "show me", and an invented diet."""
+    if (restaurant_name := find_menu_wanted(message)) and not find_dish_names(message):
+        return Intent(
+            action="find_food",
+            just_browsing=True,
+            restaurant_name=restaurant_name,
+            max_total=intent.max_total,
+            stated_diet=find_stated_diet(message),
+            stated_allergens=intent.stated_allergens,
+        )
     rules = parse_without_model(message)
     diet = find_stated_diet(message)
     search_text = intent.search_text

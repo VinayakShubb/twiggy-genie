@@ -15,6 +15,7 @@ from app.agent.simple_parse import (
     ONLY_THIS,
     WANTS_ANOTHER,
     correct_intent,
+    find_menu_wanted,
     find_named_pick,
     find_several_dishes,
     find_stated_allergens,
@@ -455,3 +456,17 @@ def test_a_refusal_is_remembered_until_the_dish_is_wanted_again() -> None:
     refused = update_refused_dishes([], "i don't want rasmalai and gulab jamun")
     assert refused == update_refused_dishes(refused, "something else") == ["Gulab Jamun", "Rasmalai"]
     assert update_refused_dishes(refused, "okay, get the rasmalai") == ["Gulab Jamun"]
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    [
+        ("show me the menu of Dosa Junction 7", "Dosa Junction 7"),
+        ("what does dosa junction 7 serve?", "dosa junction 7"),
+        ("Dosa Junction 7 ka menu dikhao", "Dosa Junction 7"),
+        ("show me the menu under 300", None),
+        ("order 2 masala dosa from Dosa Junction 7", None),
+    ],
+)
+def test_a_menu_request_names_the_restaurant(message: str, expected: str | None) -> None:
+    assert find_menu_wanted(message) == expected

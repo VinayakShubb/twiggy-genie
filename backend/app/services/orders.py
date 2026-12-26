@@ -3,14 +3,14 @@
 from datetime import datetime
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.agent.templates import build_confirm_prompt, build_second_confirm_message
 from app.config import get_settings
 from app.errors import TwiggyError
-from app.models import CartItem, Order, OrderItem, Profile, Restaurant
-from app.schemas import OrderLine, OrderResponse, PreviewResponse, TimelineStep
+from app.models import CartItem, Dish, Order, OrderItem, Profile, Restaurant
+from app.schemas import OrderLine, OrderResponse, PreviewResponse, TimelineStep, UsualDish
 from app.services import clock
 from app.services.cart import (
     CartContents,
@@ -22,9 +22,10 @@ from app.services.cart import (
     load_contents,
     lock_cart,
 )
-from app.services.catalog import get_profile
+from app.services.catalog import build_dish_summary, get_distance_to_user, get_profile
 from app.services.confirmations import check_confirmation, issue_confirmation
 from app.services.guardrails import make_stricter_profile
+from app.services.locations import get_travel_minutes
 from app.services.refusals import refuse_if_not_allowed
 from app.services.simulator import (
     CANCELLABLE_STATUSES,
@@ -34,6 +35,8 @@ from app.services.simulator import (
     schedule_order,
     stop_order,
 )
+
+MAX_USUAL_DISHES = 3
 
 
 async def check_whole_cart(
@@ -116,11 +119,15 @@ async def place_order(
     cart = await lock_cart(session, user_id)
     contents = await load_contents(session, cart)
     confirmation = await check_confirmation(session, user_id, confirmation_id, contents, now)
-    if confirmation.high_value and not high_value_confirmed:
+    restaurant = await check_whole_cart(session, contents, profile, now)
+    if confirmation.high_value and not (confirmation.second_yes_asked_at and high_value_confirmed):
+        # The first call is always refused, and the server remembers that it asked. An assistant that says
+        # "confirmed twice" with its very first call can't skip the question.
+        confirmation.second_yes_asked_at = confirmation.second_yes_asked_at or now
+        await session.commit()
         limit = get_settings().high_value_threshold
         message = build_second_confirm_message(confirmation.total, confirmation.item_count, limit)
         raise TwiggyError("HIGH_VALUE_NEEDS_SECOND_CONFIRMATION", message, 409)
-    restaurant = await check_whole_cart(session, contents, profile, now)
 
     order = build_new_order(contents, restaurant, profile, confirmation.id, now)
     session.add(order)
@@ -169,6 +176,27 @@ async def build_order_response(session: AsyncSession, order: Order, now: datetim
         eta_remaining_minutes=get_remaining_minutes(order, now),
         timeline=[TimelineStep(status=status, at=time) for status, time in get_timeline(order, now)],
     )
+
+
+async def find_usual_dishes(session: AsyncSession, profile: Profile) -> list[UsualDish]:
+    """The dishes this user ordered most often, latest first if two are equal. Only places that deliver to them now."""
+    times_ordered = func.count(OrderItem.order_id.distinct())
+    rows = await session.execute(
+        select(Dish, Restaurant, times_ordered)
+        .join(Restaurant, Restaurant.id == Dish.restaurant_id)
+        .join(OrderItem, OrderItem.dish_id == Dish.id)
+        .join(Order, Order.id == OrderItem.order_id)
+        .where(Order.user_id == profile.user_id, Order.status != "CANCELLED", Restaurant.city == profile.city)
+        .group_by(Dish.id, Restaurant.id)
+        .order_by(times_ordered.desc(), func.max(Order.placed_at).desc())
+        .limit(MAX_USUAL_DISHES)
+    )
+    usual_dishes = []
+    for dish, restaurant, times in rows:
+        eta_minutes = dish.prep_minutes + get_travel_minutes(get_distance_to_user(restaurant, profile))
+        summary = build_dish_summary(dish, restaurant, eta_minutes)
+        usual_dishes.append(UsualDish(**summary.model_dump(), times_ordered=times))
+    return usual_dishes
 
 
 def build_order_not_found_error() -> TwiggyError:

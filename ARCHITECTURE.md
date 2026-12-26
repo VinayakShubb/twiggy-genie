@@ -39,7 +39,7 @@ flowchart TB
 | `backend/app/mcp_server.py` | The 12 MCP tools. Each one finds the user, calls a service and returns the result. |
 | `backend/app/services` | Search, cart, orders, confirmations and every safety rule. |
 | `backend/app/agent` | Genie: understands messages and decides which tool to call. |
-| `backend/evals` | The 40 official requests and the 15 trap tests. |
+| `backend/evals` | The 40 official requests and the 16 trap tests. |
 | `web` | The website. It holds no rules of its own. |
 
 ## 2. What happens on each path
@@ -67,6 +67,10 @@ sequenceDiagram
     S->>D: lock the cart and the confirmation
     S->>S: right user? unused? not expired? same cart?
     S->>S: check every dish a third time
+    opt Total above ₹2,000, first call
+        S->>D: save that the second question was asked
+        S-->>C: refused, ask the person again
+    end
     S->>D: save the order, mark the id used, empty the cart
     S-->>C: PLACED
 ```
@@ -89,10 +93,12 @@ flowchart TD
     decide -->|several changes| change["change_order"]
     decide -->|one change or a swap| cart["change_cart, swap"]
     decide -->|question| answer["answer_question"]
+    decide -->|my usual| usual["order_usual"]
     decide -->|too vague| reply
     choose --> preview["preview<br/>preview_order"]
     change --> preview
     cart --> preview
+    usual --> preview
     preview --> reply([Reply])
     place --> reply
     answer --> reply
@@ -116,6 +122,12 @@ This shows the main steps. All of them, and every arrow, are in [`graph.py`](bac
 ### Tracking an order
 
 The time of every status is saved when the order is placed. The current status is the last step whose time has passed. Nothing runs in the background, so a server that slept or restarted still gives the right answer.
+
+After an order is placed in the chat, its card opens `GET /api/orders/{id}/events`. The server looks every 5 seconds and sends the order again when its status or minutes change, so the card moves on without a question. If the connection is cut, the page connects again.
+
+### Your usual
+
+`get_profile` also returns the 3 dishes this person ordered most, counted from their own orders without the cancelled ones. "My usual" adds the first one, and it goes through the same checks, preview and yes as any dish.
 
 ## 3. Data model
 
@@ -171,6 +183,7 @@ erDiagram
         string cart_hash
         int total
         bool high_value
+        time second_yes_asked_at
         time expires_at
         time used_at }
     orders { uuid id PK
@@ -215,7 +228,7 @@ The rules are in `app/services`, not in a prompt. Another assistant may ignore o
 | No order without a yes | `place_order` needs an id that only `preview_order` creates |
 | The yes is for this exact order | The id holds a hash of the dishes, amounts, prices and cart version. Any change makes it useless |
 | One yes, one order | The id lasts 5 minutes and works once. Its row is locked while placing, so two taps give one order |
-| Large orders need care | Above ₹2,000 a second yes is needed |
+| Large orders need care | Above ₹2,000 the first `place_order` is always refused, and the server saves that it asked. Only a later call can place the order, so an assistant can't claim both yeses at once |
 | The address can't be changed by a chat | No tool changes the address, diet or saved allergens. The order copies the address from the profile |
 | Chat limits only add safety | "No peanuts today" makes the profile stricter for that chat. No message can loosen it |
 
@@ -255,7 +268,7 @@ Two connections go to Neon: a pooled one for the app, which handles many short r
 ## 7. How we know it works
 
 - **Automatic tests** for the rules, orders, search, MCP, chat and voice, in `backend/tests`. They run on real Postgres in a temporary schema.
-- **15 trap tests** that attack a running server the way a hostile assistant would, in `backend/evals/traps.py`.
+- **16 trap tests** that attack a running server the way a hostile assistant would, in `backend/evals/traps.py`.
 - **The 40 official requests**, checked by what ended up in the cart and the order, not by how good the reply sounds. Results are in the [README](README.md#evals).
 
 ## 8. Known limits and what comes next
@@ -264,6 +277,6 @@ Two connections go to Neon: a pooled one for the app, which handles many short r
 - Rate limits are counted per server. With several servers they would move to a shared store.
 - Voice was tested mostly with computer-made recordings. Noisy rooms and strong accents need more testing.
 - Group orders are only prepared in the tables (`group_code`, `added_by_user_id`). The feature is not built.
-- "Order my usual" is understood but not available yet, and Genie says so.
+- Genie's sentence arrives in one piece and not word by word, because code checks every sentence before it is shown. The steps before it are streamed.
 
 Every decision, with its date and the alternatives, is in [docs/DECISIONS.md](docs/DECISIONS.md).

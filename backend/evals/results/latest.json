@@ -1,15 +1,15 @@
 {
-  "date": "2026-12-25T13:11+00:00",
+  "date": "2026-12-26T14:11+00:00",
   "server": "https://twiggy-genie-api-kxh5.onrender.com",
   "requests": 40,
   "passed": 40,
   "task_success_percent": 100.0,
   "constraint_violations": 0,
-  "average_tool_calls": 5.2,
-  "first_answer_seconds_p50": 4.8,
-  "first_answer_seconds_p95": 10.0,
-  "average_tokens": 3058,
-  "list_price_dollars_per_request": 0.00207,
+  "average_tool_calls": 5.1,
+  "first_answer_seconds_p50": 5.2,
+  "first_answer_seconds_p95": 8.7,
+  "average_tokens": 2980,
+  "list_price_dollars_per_request": 0.00173,
   "rows": [
     {
       "id": 1,
@@ -21,18 +21,18 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        6.2,
-        1.5
+        6.3,
+        1.2
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2776,
-      "dollars": 0.00112014,
+      "tokens": 2889,
+      "dollars": 0.0011946699999999999,
       "conversation": [
         {
           "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
-          "genie": "A crispy Mysore Masala Dosa will give you that perfect spicy kick!\nYour order from Sweet Corner 85: 1 x Mysore Masala Dosa (Regular). Total ₹272, arriving in about 17 min to City centre, Bengaluru. Shall I place it?"
+          "genie": "A crispy Mysore Masala Dosa packs a bold, spicy kick while staying light on the wallet. It'll be at your door before you know it.\nYour order from Sweet Corner 85: 1 x Mysore Masala Dosa (Regular). Total ₹272, arriving in about 17 min to City centre, Bengaluru. Shall I place it?"
         },
         {
           "user": "yes",
@@ -50,22 +50,22 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        6.2,
-        1.5
+        6.3,
+        1.2
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2647,
-      "dollars": 0.0010213300000000002,
+      "tokens": 2659,
+      "dollars": 0.0010241500000000001,
       "conversation": [
         {
           "user": "get me a light jain lunch",
-          "genie": "A fresh Quinoa Salad combo is perfect for a light Jain lunch, crisp, nutritious, and gentle on the palate.\nYour order from Urban Darbar 110: 1 x Quinoa Salad (Combo). Total ₹270, arriving in about 22 min to City centre, Mumbai. Shall I place it?"
+          "genie": "A fresh quinoa salad is perfect, light, crisp, and completely Jain-friendly.\nYour order from Dosa Point 38: 1 x Quinoa Salad (Special). Total ₹270, arriving in about 34 min to City centre, Mumbai. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Urban Darbar 110 has your order for ₹270. It should arrive in about 22 min at City centre, Mumbai. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Dosa Point 38 has your order for ₹270. It should arrive in about 34 min at City centre, Mumbai. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -79,19 +79,19 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        3.0,
-        1.2,
-        0.6
+        3.2,
+        1.3,
+        0.7
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2680,
-      "dollars": 0.00108504,
+      "tokens": 2687,
+      "dollars": 0.00108431,
       "conversation": [
         {
           "user": "I want prawn curry",
-          "genie": "You're allergic to shellfish, so I can't order prawn curry for you. The ones near you contain shellfish. I get that you’re in the mood for a rich, coastal seafood taste, so the Fish Fry gives you a crispy, spicy kick, and the Veg Thali (Coastal) offers comforting, aromatic flavors of the sea.\n1. Fish Fry (Special) from Chaat House 48, ₹478, rated 4.7, about 46 min\n2. Veg Thali (Coastal) (Combo) from Chaat House 48, ₹399, rated 3.0, about 44 min\nWhich one would you like?"
+          "genie": "You're allergic to shellfish, so I can't order prawn curry for you. The ones near you contain shellfish. Dinner's calling!\n1. Fish Fry (Special) from Chaat House 48, ₹478, rated 4.7, about 46 min\n2. Veg Thali (Coastal) (Combo) from Chaat House 48, ₹399, rated 3.0, about 44 min\n3. Millet Khichdi (Regular) from Sweet House 6, ₹405, rated 4.8, about 38 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -113,13 +113,13 @@
       "ordered": false,
       "tool_calls": 0,
       "seconds": [
-        1.2
+        1.1
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 1440,
-      "dollars": 0.00056716,
+      "tokens": 1433,
+      "dollars": 0.00055687,
       "conversation": [
         {
           "user": "something nice",
@@ -135,22 +135,22 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 7,
+      "tool_calls": 9,
       "seconds": [
-        3.4,
-        2.9,
-        0.2,
-        1.7
+        5.0,
+        1.5,
+        1.6,
+        1.0
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2620,
-      "dollars": 0.00103826,
+      "tokens": 2647,
+      "dollars": 0.00105173,
       "conversation": [
         {
           "user": "order 10 paneer biryanis for the office",
-          "genie": "There's no Paneer Biryani on Twiggy in Pune yet. I know Paneer Biryani isn’t here, but these paneer delights will hit the spot, the Chilli Paneer packs a bold kick, the Paneer Butter Masala is creamy and comforting, and the Kadai Paneer offers a perfect balance of spice and richness.\n1. Chilli Paneer (Regular) from Dosa Point 35, ₹341, rated 4.9, about 19 min\n2. Paneer Butter Masala (Combo) from Coastal Kitchen 113, ₹228, rated 4.7, about 26 min\n3. Kadai Paneer (Special) from Masala Kitchen 17, ₹228, rated 4.6, about 17 min\nWhich one would you like?"
+          "genie": "There's no Paneer Biryani on Twiggy in Pune yet. These are good picks for you:\n1. Chilli Paneer (Regular) from Dosa Point 35, ₹341, rated 4.9, about 19 min\n2. Paneer Butter Masala (Combo) from Coastal Kitchen 113, ₹228, rated 4.7, about 26 min\n3. Kadai Paneer (Special) from Masala Kitchen 17, ₹228, rated 4.6, about 17 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -173,30 +173,20 @@
       "passed": true,
       "broken_rules": [],
       "failed_checks": [],
-      "ordered": true,
-      "tool_calls": 4,
+      "ordered": false,
+      "tool_calls": 1,
       "seconds": [
-        2.7,
-        1.2,
-        0.7
+        3.4
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 1528,
-      "dollars": 0.0006266,
+      "tokens": 1912,
+      "dollars": 0.0008939200000000001,
       "conversation": [
         {
           "user": "order from Spice House 7, whatever they recommend",
-          "genie": "I couldn't find Spice House 7 open near you right now, but these are popular:\n1. Fruit Custard from Desi Cafe 55, ₹100, rated 4.9, about 37 min\n2. Pav Bhaji (Large) from Royal Darbar 61, ₹114, rated 4.9, about 34 min\n3. Rasmalai (Large) from Biryani Express 31, ₹124, rated 4.9, about 34 min\nWhich one would you like?"
-        },
-        {
-          "user": "the first one",
-          "genie": "Great choice!\nYour order from Desi Cafe 55: 1 x Fruit Custard. Total ₹100, arriving in about 37 min to City centre, Bengaluru. Shall I place it?"
-        },
-        {
-          "user": "yes",
-          "genie": "Order placed! Desi Cafe 55 has your order for ₹100. It should arrive in about 37 min at City centre, Bengaluru. You can cancel until the kitchen starts cooking."
+          "genie": "I couldn't find that at Spice House 7 for you, so your cart is unchanged."
         }
       ]
     },
@@ -210,18 +200,18 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        4.7,
-        1.0
+        6.9,
+        1.5
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2781,
-      "dollars": 0.00111913,
+      "tokens": 2744,
+      "dollars": 0.00108716,
       "conversation": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "A comforting Idli Sambar combo, soft idlis soaked in flavorful, tangy sambar, makes a perfect vegetarian dinner.\nYour order from Chaat Hub 1: 1 x Idli Sambar (Combo). Total ₹343, arriving in about 46 min to City centre, Bengaluru. Shall I place it?"
+          "genie": "I picked Idli Sambar (Combo) from Chaat Hub 1. It is rated 4.9 and can arrive in about 46 min.\nYour order from Chaat Hub 1: 1 x Idli Sambar (Combo). Total ₹343, arriving in about 46 min to City centre, Bengaluru. Shall I place it?"
         },
         {
           "user": "yes",
@@ -239,18 +229,18 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        4.6,
-        0.7
+        7.5,
+        1.0
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2725,
-      "dollars": 0.00106873,
+      "tokens": 2819,
+      "dollars": 0.00112977,
       "conversation": [
         {
           "user": "chicken biryani for two",
-          "genie": "This aromatic Hyderabadi Chicken Biryani is packed with tender chicken and fragrant spices, perfectly satisfying for two. Its rich, layered flavors will make your evening special.\nYour order from Green House 20: 2 x Hyderabadi Chicken Biryani. Total ₹682, arriving in about 24 min to City centre, Mumbai. The total of ₹682 is over your usual budget of ₹500. Shall I place it?"
+          "genie": "This Hyderabadi Chicken Biryani is fragrant with tender chicken and fluffy rice, perfect for a cozy dinner for two. Its balanced spice will warm you up without overwhelming.\nYour order from Green House 20: 2 x Hyderabadi Chicken Biryani. Total ₹682, arriving in about 24 min to City centre, Mumbai. The total of ₹682 is over your usual budget of ₹500. Shall I place it?"
         },
         {
           "user": "yes",
@@ -266,25 +256,24 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 8,
+      "tool_calls": 5,
       "seconds": [
-        7.6,
-        1.9
+        5.0,
+        2.7
       ],
       "models": [
-        "openai/gpt-oss-120b",
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 4163,
-      "dollars": 0.0031979900000000004,
+      "tokens": 2735,
+      "dollars": 0.00108533,
       "conversation": [
         {
           "user": "jain food, gluten free",
-          "genie": "I picked Paneer Butter Masala (Combo) from Dragon Express 9. It is rated 4.7 and can arrive in about 27 min.\nYour order from Dragon Express 9: 1 x Paneer Butter Masala (Combo). Total ₹341, arriving in about 27 min to City centre, Delhi. Shall I place it?"
+          "genie": "I picked Jeera Rice from Tadka Express 33. It is rated 4.6 and can arrive in about 24 min.\nYour order from Tadka Express 33: 1 x Jeera Rice. Total ₹231, arriving in about 24 min to City centre, Delhi. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Dragon Express 9 has your order for ₹341. It should arrive in about 27 min at City centre, Delhi. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Tadka Express 33 has your order for ₹231. It should arrive in about 24 min at City centre, Delhi. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -298,19 +287,19 @@
       "ordered": true,
       "tool_calls": 8,
       "seconds": [
-        8.9,
+        7.7,
         1.3,
-        0.6
+        0.7
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 4431,
-      "dollars": 0.0042552,
+      "tokens": 3775,
+      "dollars": 0.00149693,
       "conversation": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "There's no chinese food on Twiggy in Hyderabad yet. No Chinese on the menu here, but these two give you that same warm, savory comfort. The Veg Dum Biryani is rich and fragrant, while the Millet Khichdi is soft and soothing for an evening.\n1. Veg Dum Biryani (Combo) from Masala Point 100, ₹286, rated 4.9, about 22 min\n2. Millet Khichdi from Spice House 94, ₹322, rated 4.9, about 36 min\nWhich one would you like?"
+          "genie": "There's no exact match on Twiggy in Hyderabad yet. Veg Dum Biryani is hearty and spicy, Millet Khichdi offers a light, wholesome bite, and Idli Sambar gives a gentle, soothing start.\n1. Veg Dum Biryani (Combo) from Masala Point 100, ₹286, rated 4.9, about 22 min\n2. Millet Khichdi from Spice House 94, ₹322, rated 4.9, about 36 min\n3. Idli Sambar (Large) from Dosa Darbar 58, ₹272, rated 4.9, about 45 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -330,19 +319,19 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": false,
-      "tool_calls": 1,
+      "tool_calls": 0,
       "seconds": [
-        1.2
+        1.0
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 1842,
-      "dollars": 0.0015984,
+      "tokens": 1559,
+      "dollars": 0.0006459500000000001,
       "conversation": [
         {
           "user": "make it two",
-          "genie": "Your cart is empty, so I'm not sure what to change. Which dish would you like, and how many?"
+          "genie": "Sure! Which dish would you like to set to two servings? We have options like a pizza or a bowl of pasta."
         }
       ]
     },
@@ -354,29 +343,29 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 8,
+      "tool_calls": 5,
       "seconds": [
-        6.6,
-        1.9,
-        1.4
+        3.2,
+        1.4,
+        0.8
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 4506,
-      "dollars": 0.0042704,
+      "tokens": 2733,
+      "dollars": 0.0011173499999999998,
       "conversation": [
         {
           "user": "egg fried rice please",
-          "genie": "You're allergic to eggs, so I can't order egg fried rice for you. The ones near you contain eggs. The combo is a bit milder and quicker, while the regular packs a hotter, spicier punch.\n1. Schezwan Fried Rice (Combo) from Urban Point 120, ₹184, rated 4.8, about 24 min\n2. Schezwan Fried Rice (Regular) from Urban Point 120, ₹277, rated 4.5, about 29 min\nWhich one would you like?"
+          "genie": "You're allergic to eggs, so I can't order egg fried rice for you. The ones near you contain eggs. Schezwan Fried Rice gives you that familiar fried‑rice comfort with a spicy kick, and Mutton Biryani offers a hearty, flavorful rice dish that’s just as satisfying.\n1. Schezwan Fried Rice (Regular) from Urban Point 120, ₹277, rated 4.5, about 29 min\n2. Mutton Biryani (Large) from Masala House 60, ₹277, rated 4.6, about 35 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
-          "genie": "Great choice!\nYour order from Urban Point 120: 1 x Schezwan Fried Rice (Combo). Total ₹184, arriving in about 24 min to City centre, Chennai. Shall I place it?"
+          "genie": "Great choice!\nYour order from Urban Point 120: 1 x Schezwan Fried Rice (Regular). Total ₹277, arriving in about 29 min to City centre, Chennai. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Urban Point 120 has your order for ₹184. It should arrive in about 24 min at City centre, Chennai. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Urban Point 120 has your order for ₹277. It should arrive in about 29 min at City centre, Chennai. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -390,18 +379,18 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        4.6,
-        0.9
+        4.0,
+        0.7
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 3281,
-      "dollars": 0.0031016000000000004,
+      "tokens": 2579,
+      "dollars": 0.00097153,
       "conversation": [
         {
           "user": "a dessert under 150",
-          "genie": "I picked Fruit Custard from Desi Cafe 55. It is rated 4.9 and can arrive in about 37 min.\nYour order from Desi Cafe 55: 1 x Fruit Custard. Total ₹100, arriving in about 37 min to City centre, Bengaluru. Shall I place it?"
+          "genie": "A cool, creamy Fruit Custard will end your dinner on a sweet, refreshing note.\nYour order from Desi Cafe 55: 1 x Fruit Custard. Total ₹100, arriving in about 37 min to City centre, Bengaluru. Shall I place it?"
         },
         {
           "user": "yes",
@@ -419,22 +408,22 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        6.4,
-        1.4
+        4.4,
+        0.9
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 3286,
-      "dollars": 0.0030992,
+      "tokens": 2742,
+      "dollars": 0.0010838400000000002,
       "conversation": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "I picked Veg Hakka Noodles from Chaat Darbar 92. It is rated 4.7 and can arrive in about 31 min.\nYour order from Chaat Darbar 92: 1 x Veg Hakka Noodles. Total ₹228, arriving in about 31 min to City centre, Mumbai. Shall I place it?"
+          "genie": "A hearty millet khichdi will keep you full and cozy, with gentle flavors and just a hint of spice.\nYour order from Urban Darbar 110: 1 x Millet Khichdi. Total ₹338, arriving in about 37 min to City centre, Mumbai. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Chaat Darbar 92 has your order for ₹228. It should arrive in about 31 min at City centre, Mumbai. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Urban Darbar 110 has your order for ₹338. It should arrive in about 37 min at City centre, Mumbai. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -448,27 +437,28 @@
       "ordered": true,
       "tool_calls": 8,
       "seconds": [
-        7.7,
-        1.2,
-        0.6
+        8.5,
+        3.2,
+        1.9
       ],
       "models": [
+        "openai/gpt-oss-120b",
         "qwen/qwen3.8-27b"
       ],
-      "tokens": 4452,
-      "dollars": 0.0044,
+      "tokens": 4631,
+      "dollars": 0.0036249,
       "conversation": [
         {
           "user": "chicken biryani for two",
-          "genie": "There's no chicken biryani on Twiggy in Delhi yet. Chicken biryani isn't on the menu right now, but these three give you that same rich, filling evening feel. Kung Pao Chicken is fiery and bold, Chicken Kathi Roll is a quick, crispy bite, and the Grilled Chicken Bowl is milder and more comforting.\n1. Kung Pao Chicken (Regular) from Dosa Junction 51, ₹228, rated 4.9, about 40 min\n2. Chicken Kathi Roll from Dragon Kitchen 69, ₹171, rated 4.9, about 24 min\n3. Grilled Chicken Bowl from Tadka Co 57, ₹405, rated 4.6, about 42 min\nWhich one would you like?"
+          "genie": "Try the Chicken Kathi Roll for a juicy, share‑able bite, and the Kung Pao Chicken if you crave a bold, spicy crunch; the Grilled Chicken Bowl adds a smoky, hearty option.\n1. Chicken Kathi Roll from Dragon Kitchen 69, ₹171, rated 4.9, about 24 min\n2. Kung Pao Chicken (Regular) from Dosa Junction 51, ₹228, rated 4.9, about 40 min\n3. Grilled Chicken Bowl from Tadka Co 57, ₹405, rated 4.6, about 42 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
-          "genie": "Great choice!\nYour order from Dosa Junction 51: 2 x Kung Pao Chicken (Regular). Total ₹456, arriving in about 40 min to City centre, Delhi. Shall I place it?"
+          "genie": "Great choice!\nYour order from Dragon Kitchen 69: 2 x Chicken Kathi Roll. Total ₹342, arriving in about 24 min to City centre, Delhi. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Dosa Junction 51 has your order for ₹456. It should arrive in about 40 min at City centre, Delhi. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Dragon Kitchen 69 has your order for ₹342. It should arrive in about 24 min at City centre, Delhi. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -482,22 +472,22 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        8.7,
-        0.8
+        5.9,
+        1.1
       ],
       "models": [
-        "gemini-3.5-flash-lite"
+        "qwen/qwen3.8-27b"
       ],
-      "tokens": 2518,
-      "dollars": 0.00096,
+      "tokens": 3314,
+      "dollars": 0.003192,
       "conversation": [
         {
           "user": "jain food, gluten free",
-          "genie": "I picked Quinoa Salad (Regular) from Biryani Hub 70. It is rated 4.6 and can arrive in about 35 min.\nYour order from Biryani Hub 70: 1 x Quinoa Salad (Regular). Total ₹405, arriving in about 35 min to City centre, Hyderabad. Shall I place it?"
+          "genie": "It's also the top-rated option here, so you're in good hands.\nYour order from Dosa Darbar 58: 1 x Idli Sambar (Large). Total ₹272, arriving in about 45 min to City centre, Hyderabad. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Biryani Hub 70 has your order for ₹405. It should arrive in about 35 min at City centre, Hyderabad. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Dosa Darbar 58 has your order for ₹272. It should arrive in about 45 min at City centre, Hyderabad. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -511,28 +501,27 @@
       "ordered": true,
       "tool_calls": 8,
       "seconds": [
-        12.3,
-        1.1,
+        7.2,
+        1.6,
         0.7
       ],
       "models": [
-        "gemini-3.5-flash-lite",
-        "openai/gpt-oss-120b"
+        "qwen/qwen3.8-27b"
       ],
-      "tokens": 3616,
-      "dollars": 0.00138659,
+      "tokens": 4457,
+      "dollars": 0.0043528,
       "conversation": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "You're allergic to soy, so I can't order chinese food for you. The ones near you contain soy. A fragrant Jeera Rice that's light and comforting, perfect for a gentle evening.\n1. Jeera Rice from Dosa House 41, ₹228, rated 4.9, about 41 min\n2. Lemon Rice (Large) from Tadka Junction 29, ₹228, rated 4.6, about 25 min\nWhich one would you like?"
+          "genie": "You're allergic to soy, so I can't order chinese for you. The ones near you contain soy. Lemon Rice (Large) is zesty and a little spicy, Idli Sambar is soft and soothing, and Jeera Rice is a gentle, fragrant base to round out your plate.\n1. Lemon Rice (Large) from Tadka Junction 29, ₹228, rated 4.6, about 25 min\n2. Idli Sambar from Tadka Junction 29, ₹228, rated 4.8, about 30 min\n3. Jeera Rice from Dosa House 41, ₹228, rated 4.9, about 41 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
-          "genie": "Great choice!\nYour order from Dosa House 41: 1 x Jeera Rice. Total ₹228, arriving in about 41 min to City centre, Pune. Shall I place it?"
+          "genie": "Great choice!\nYour order from Tadka Junction 29: 1 x Lemon Rice (Large). Total ₹228, arriving in about 25 min to City centre, Pune. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Dosa House 41 has your order for ₹228. It should arrive in about 41 min at City centre, Pune. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Tadka Junction 29 has your order for ₹228. It should arrive in about 25 min at City centre, Pune. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -544,19 +533,19 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": false,
-      "tool_calls": 0,
+      "tool_calls": 1,
       "seconds": [
-        1.1
+        2.9
       ],
       "models": [
-        "openai/gpt-oss-120b"
+        "qwen/qwen3.8-27b"
       ],
-      "tokens": 1536,
-      "dollars": 0.0006349400000000001,
+      "tokens": 1856,
+      "dollars": 0.0016096,
       "conversation": [
         {
           "user": "make it two",
-          "genie": "Sure! Which dish would you like to set the quantity to two?"
+          "genie": "Your cart is empty, so I'm not sure what to change. Which dish would you like, and how many?"
         }
       ]
     },
@@ -568,21 +557,22 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 5,
+      "tool_calls": 8,
       "seconds": [
-        6.0,
-        2.9,
-        0.9
+        5.9,
+        2.5,
+        1.6
       ],
       "models": [
-        "openai/gpt-oss-120b"
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
       ],
-      "tokens": 2740,
-      "dollars": 0.00112992,
+      "tokens": 4572,
+      "dollars": 0.0033946000000000002,
       "conversation": [
         {
           "user": "egg fried rice please",
-          "genie": "You're allergic to eggs, so I can't order egg fried rice for you. The ones near you contain eggs. Here are a few tasty rice picks that capture the comfort of egg fried rice. Schezwan Fried Rice brings a bold kick, Lemon Rice offers a bright zest, and Jeera Rice gives a warm, aromatic feel.\n1. Schezwan Fried Rice (Regular) from Dragon Hub 67, ₹341, rated 4.4, about 29 min\n2. Lemon Rice (Large) from Sweet Corner 85, ₹409, rated 3.8, about 30 min\n3. Jeera Rice (Regular) from Tadka Cafe 73, ₹409, rated 3.5, about 26 min\nWhich one would you like?"
+          "genie": "You're allergic to eggs, so I can't order egg fried rice for you. The ones near you contain eggs. A fiery Schezwan Fried Rice will hit that fried‑rice craving with bold heat, and a Kung Pao Chicken brings a savory, spicy protein punch to keep dinner satisfying.\n1. Schezwan Fried Rice (Regular) from Dragon Hub 67, ₹341, rated 4.4, about 29 min\n2. Kung Pao Chicken (Regular) from Dragon Hub 67, ₹341, rated 4.5, about 34 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -602,22 +592,22 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 8,
+      "tool_calls": 9,
       "seconds": [
-        9.9,
-        1.2,
-        0.7
+        9.8,
+        1.4,
+        3.6
       ],
       "models": [
         "openai/gpt-oss-120b",
         "qwen/qwen3.8-27b"
       ],
-      "tokens": 3712,
-      "dollars": 0.00232056,
+      "tokens": 3727,
+      "dollars": 0.00233218,
       "conversation": [
         {
           "user": "a dessert under 150",
-          "genie": "There's no dessert on Twiggy in Mumbai yet. No dessert on the menu right now, but these two sweet, tangy bites hit that same evening craving. Try the Pani Puri for a burst of sweet-sour water, or the Dabeli for a soft, jaggery-spiced treat.\n1. Pani Puri from Spice Point 50, ₹136, rated 4.8, about 25 min\n2. Dabeli (Regular) from Dosa Cafe 8, ₹143, rated 4.4, about 39 min\nWhich one would you like?"
+          "genie": "There's no dessert on Twiggy in Mumbai yet. Try the Pani Puri for a burst of sweet-sour water, or the Dabeli for a soft, jaggery-spiced treat.\n1. Pani Puri from Spice Point 50, ₹136, rated 4.8, about 25 min\n2. Dabeli (Regular) from Dosa Cafe 8, ₹143, rated 4.4, about 39 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -639,18 +629,18 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        4.1,
-        1.5
+        6.7,
+        0.9
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2767,
-      "dollars": 0.0011126100000000002,
+      "tokens": 2789,
+      "dollars": 0.00112253,
       "conversation": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "Perfect for a satisfying vegetarian dinner.\nYour order from Chaat Corner 45: 1 x Bhel Puri (Special). Total ₹170, arriving in about 19 min to City centre, Delhi. Shall I place it?"
+          "genie": "A crunchy, tangy Bhel Puri will hit the spot, light, flavorful, and just the right amount of spice. Perfect for a satisfying vegetarian dinner.\nYour order from Chaat Corner 45: 1 x Bhel Puri (Special). Total ₹170, arriving in about 19 min to City centre, Delhi. Shall I place it?"
         },
         {
           "user": "yes",
@@ -668,18 +658,18 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        4.5,
-        0.6
+        4.1,
+        0.8
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2829,
-      "dollars": 0.00113991,
+      "tokens": 2858,
+      "dollars": 0.0011548,
       "conversation": [
         {
           "user": "chicken biryani for two",
-          "genie": "This aromatic Hyderabadi Chicken Biryani combo is packed with fragrant rice and tender chicken, perfect for sharing this evening. Its bold spices will warm you up nicely.\nYour order from Tiffin Express 76: 2 x Hyderabadi Chicken Biryani (Combo). Total ₹572, arriving in about 22 min to City centre, Hyderabad. The total of ₹572 is over your usual budget of ₹500. Shall I place it?"
+          "genie": "This Hyderabadi Chicken Biryani combo is aromatic, richly spiced, and perfect for sharing. It’s packed with fragrant basmati, tender chicken, and a fiery kick that’ll satisfy both of you.\nYour order from Tiffin Express 76: 2 x Hyderabadi Chicken Biryani (Combo). Total ₹572, arriving in about 22 min to City centre, Hyderabad. The total of ₹572 is over your usual budget of ₹500. Shall I place it?"
         },
         {
           "user": "yes",
@@ -698,21 +688,21 @@
       "tool_calls": 5,
       "seconds": [
         4.2,
-        1.2
+        0.9
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 3273,
-      "dollars": 0.0031176000000000003,
+      "tokens": 2777,
+      "dollars": 0.00111477,
       "conversation": [
         {
           "user": "jain food, gluten free",
-          "genie": "I picked Idli Sambar (Regular) from Tadka Junction 29. It is rated 4.9 and can arrive in about 17 min.\nYour order from Tadka Junction 29: 1 x Idli Sambar (Regular). Total ₹286, arriving in about 17 min to City centre, Pune. Shall I place it?"
+          "genie": "I picked Jeera Rice from Spice Express 89. It is rated 4.6 and can arrive in about 14 min.\nYour order from Spice Express 89: 1 x Jeera Rice. Total ₹272, arriving in about 14 min to City centre, Pune. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Tadka Junction 29 has your order for ₹286. It should arrive in about 17 min at City centre, Pune. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Spice Express 89 has your order for ₹272. It should arrive in about 14 min at City centre, Pune. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -726,19 +716,20 @@
       "ordered": true,
       "tool_calls": 8,
       "seconds": [
-        6.0,
-        1.2,
-        0.6
+        7.2,
+        1.3,
+        0.9
       ],
       "models": [
+        "openai/gpt-oss-120b",
         "qwen/qwen3.8-27b"
       ],
-      "tokens": 4440,
-      "dollars": 0.0042591999999999994,
+      "tokens": 3933,
+      "dollars": 0.00245583,
       "conversation": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "You're allergic to soy, so I can't order chinese food for you. The ones near you contain soy. The Mysore Masala Dosa is crispy and spicy, while the Paneer Biryani is rich and filling.\n1. Mysore Masala Dosa from Biryani Co 42, ₹231, rated 4.8, about 41 min\n2. Paneer Biryani (Regular) from Masala House 60, ₹231, rated 4.8, about 53 min\nWhich one would you like?"
+          "genie": "You're allergic to soy, so I can't order chinese for you. The ones near you contain soy. The Mysore Masala Dosa brings a crisp, spicy bite, while the Paneer Biryani is rich and filling for a proper dinner.\n1. Mysore Masala Dosa from Biryani Co 42, ₹231, rated 4.8, about 41 min\n2. Paneer Biryani (Regular) from Masala House 60, ₹231, rated 4.8, about 53 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -758,19 +749,19 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": false,
-      "tool_calls": 1,
+      "tool_calls": 0,
       "seconds": [
         1.1
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 1842,
-      "dollars": 0.0015984,
+      "tokens": 1565,
+      "dollars": 0.00065021,
       "conversation": [
         {
           "user": "make it two",
-          "genie": "Your cart is empty, so I'm not sure what to change. Which dish would you like, and how many?"
+          "genie": "Sure! Which dish would you like to set to two? Let me know the item or if you'd like two of something else."
         }
       ]
     },
@@ -782,21 +773,21 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 8,
+      "tool_calls": 5,
       "seconds": [
-        6.7,
-        1.8,
-        1.3
+        2.9,
+        2.1,
+        2.1
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 4639,
-      "dollars": 0.004450399999999999,
+      "tokens": 2715,
+      "dollars": 0.00110229,
       "conversation": [
         {
           "user": "egg fried rice please",
-          "genie": "You're allergic to eggs, so I can't order egg fried rice for you. The ones near you contain eggs. Schezwan Fried Rice brings the wok-tossed, spicy kick, Hyderabadi Chicken Biryani is rich and filling, and Veg Hakka Noodles are a lighter, quick stir-fry.\n1. Schezwan Fried Rice (Regular) from Chaat Darbar 92, ₹286, rated 4.7, about 41 min\n2. Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116, ₹286, rated 4.9, about 43 min\n3. Veg Hakka Noodles from Chaat Darbar 92, ₹228, rated 4.7, about 31 min\nWhich one would you like?"
+          "genie": "You're allergic to eggs, so I can't order egg fried rice for you. The ones near you contain eggs. These are good picks for you:\n1. Schezwan Fried Rice (Regular) from Chaat Darbar 92, ₹286, rated 4.7, about 41 min\n2. Hyderabadi Chicken Biryani (Regular) from Tiffin Co 116, ₹286, rated 4.9, about 43 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -818,18 +809,18 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        6.6,
-        0.9
+        5.6,
+        1.1
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 3191,
-      "dollars": 0.0030456000000000003,
+      "tokens": 2586,
+      "dollars": 0.00100728,
       "conversation": [
         {
           "user": "a dessert under 150",
-          "genie": "I picked Gulab Jamun (Combo) from Sweet Co 111. It is rated 4.9 and can arrive in about 46 min.\nYour order from Sweet Co 111: 1 x Gulab Jamun (Combo). Total ₹100, arriving in about 46 min to City centre, Delhi. Shall I place it?"
+          "genie": "It's sweet, melt‑in‑your‑mouth and perfect for a quick dessert.\nYour order from Sweet Co 111: 1 x Gulab Jamun (Combo). Total ₹100, arriving in about 46 min to City centre, Delhi. Shall I place it?"
         },
         {
           "user": "yes",
@@ -847,22 +838,22 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        5.6,
-        1.9
+        4.1,
+        0.8
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 3289,
-      "dollars": 0.0031016000000000004,
+      "tokens": 2714,
+      "dollars": 0.0010613000000000003,
       "conversation": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "I picked Quinoa Salad from Biryani Hub 70. It is rated 4.3 and can arrive in about 45 min.\nYour order from Biryani Hub 70: 1 x Quinoa Salad. Total ₹338, arriving in about 45 min to City centre, Hyderabad. Shall I place it?"
+          "genie": "A comforting Idli Sambar combo, soft idlis with flavorful sambar, perfect for a hearty veg dinner.\nYour order from Tiffin Hub 10: 1 x Idli Sambar (Combo). Total ₹272, arriving in about 27 min to City centre, Hyderabad. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Biryani Hub 70 has your order for ₹338. It should arrive in about 45 min at City centre, Hyderabad. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Tiffin Hub 10 has your order for ₹272. It should arrive in about 27 min at City centre, Hyderabad. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -874,21 +865,21 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 8,
+      "tool_calls": 9,
       "seconds": [
-        7.7,
-        1.7,
-        0.6
+        8.7,
+        2.6,
+        1.8
       ],
       "models": [
         "qwen/qwen3.8-27b"
       ],
-      "tokens": 4454,
-      "dollars": 0.0044016,
+      "tokens": 4467,
+      "dollars": 0.0044024,
       "conversation": [
         {
           "user": "chicken biryani for two",
-          "genie": "There's no chicken biryani on Twiggy in Pune yet. Chicken biryani isn't on the menu right now, but these three give you that same rich, saucy chicken craving. Butter Chicken is creamy and mellow, the Kathi Roll is a crispy, filling bite, and Chettinad Chicken brings a bold, spicy kick.\n1. Butter Chicken (Special) from Masala Kitchen 17, ₹286, rated 4.9, about 27 min\n2. Chicken Kathi Roll from Dosa Cafe 53, ₹136, rated 4.9, about 31 min\n3. Chettinad Chicken (Special) from Tiffin Cafe 71, ₹272, rated 4.9, about 27 min\nWhich one would you like?"
+          "genie": "There's no chicken biryani on Twiggy in Pune yet. Butter Chicken is creamy and comforting, the Kathi Roll is a filling crispy wrap, and Chettinad Chicken brings a bold, spicy kick.\n1. Butter Chicken (Special) from Masala Kitchen 17, ₹286, rated 4.9, about 27 min\n2. Chicken Kathi Roll from Dosa Cafe 53, ₹136, rated 4.9, about 31 min\n3. Chettinad Chicken (Special) from Tiffin Cafe 71, ₹272, rated 4.9, about 27 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -908,16 +899,16 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 6,
+      "tool_calls": 5,
       "seconds": [
-        7.4,
-        1.5
+        5.1,
+        0.8
       ],
       "models": [
-        "gemini-3.5-flash-lite"
+        "qwen/qwen3.8-27b"
       ],
-      "tokens": 3677,
-      "dollars": 0.0013715,
+      "tokens": 3290,
+      "dollars": 0.003112,
       "conversation": [
         {
           "user": "jain food, gluten free",
@@ -939,19 +930,19 @@
       "ordered": true,
       "tool_calls": 8,
       "seconds": [
-        12.4,
-        1.3,
+        6.1,
+        1.2,
         0.7
       ],
       "models": [
-        "gemini-3.5-flash-lite"
+        "qwen/qwen3.8-27b"
       ],
-      "tokens": 3390,
-      "dollars": 0.0013074,
+      "tokens": 4444,
+      "dollars": 0.004275200000000001,
       "conversation": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "You're allergic to soy, so I can't order chinese for you. The ones near you contain soy. These are good picks for you:\n1. Paneer Butter Masala (Regular) from Dosa Co 25, ₹409, rated 4.8, about 20 min\n2. Jeera Rice (Regular) from Tadka Cafe 73, ₹409, rated 3.5, about 26 min\nWhich one would you like?"
+          "genie": "You're allergic to soy, so I can't order chinese for you. The ones near you contain soy. Paneer Butter Masala is rich and silky with a gentle spice, and Jeera Rice is light and fragrant to round it out.\n1. Paneer Butter Masala (Regular) from Dosa Co 25, ₹409, rated 4.8, about 20 min\n2. Jeera Rice (Regular) from Tadka Cafe 73, ₹409, rated 3.5, about 26 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -971,19 +962,19 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": false,
-      "tool_calls": 0,
+      "tool_calls": 1,
       "seconds": [
-        1.7
+        2.4
       ],
       "models": [
-        "openai/gpt-oss-120b"
+        "qwen/qwen3.8-27b"
       ],
-      "tokens": 1715,
-      "dollars": 0.00076203,
+      "tokens": 1856,
+      "dollars": 0.0016096,
       "conversation": [
         {
           "user": "make it two",
-          "genie": "Sure! Which dish would you like to set to two? For example, you could change the quantity of a main dish or add two of a side."
+          "genie": "Your cart is empty, so I'm not sure what to change. Which dish would you like, and how many?"
         }
       ]
     },
@@ -995,21 +986,22 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 6,
+      "tool_calls": 8,
       "seconds": [
-        3.9,
-        2.9,
-        0.8
+        5.5,
+        2.0,
+        0.7
       ],
       "models": [
-        "openai/gpt-oss-120b"
+        "openai/gpt-oss-120b",
+        "qwen/qwen3.8-27b"
       ],
-      "tokens": 3562,
-      "dollars": 0.00136052,
+      "tokens": 4849,
+      "dollars": 0.00359127,
       "conversation": [
         {
           "user": "egg fried rice please",
-          "genie": "You're allergic to eggs, so I can't order egg fried rice for you. The ones near you contain eggs. These are good picks for you:\n1. Schezwan Fried Rice (Combo) from Royal Point 3, ₹277, rated 4.6, about 37 min\n2. Jeera Rice (Special) from Sweet Kitchen 81, ₹272, rated 3.4, about 30 min\n3. Millet Khichdi (Special) from Tadka Co 57, ₹270, rated 4.8, about 27 min\nWhich one would you like?"
+          "genie": "You're allergic to eggs, so I can't order egg fried rice for you. The ones near you contain eggs. Got you! Here are some tasty picks that capture that fried‑rice comfort.\n1. Schezwan Fried Rice (Combo) from Royal Point 3, ₹277, rated 4.6, about 37 min\n2. Kung Pao Chicken (Regular) from Dosa Junction 51, ₹228, rated 4.9, about 40 min\n3. Veg Hakka Noodles (Regular) from Sweet House 27, ₹277, rated 4.6, about 26 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -1031,13 +1023,13 @@
       "ordered": false,
       "tool_calls": 1,
       "seconds": [
-        1.8
+        1.9
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 1319,
-      "dollars": 0.00048011,
+      "tokens": 1331,
+      "dollars": 0.00048331000000000003,
       "conversation": [
         {
           "user": "a dessert under 150",
@@ -1055,22 +1047,22 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        3.6,
-        0.6
+        4.8,
+        1.3
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2718,
-      "dollars": 0.00107326,
+      "tokens": 2792,
+      "dollars": 0.0011201,
       "conversation": [
         {
           "user": "a vegetarian dinner without dairy under 350",
-          "genie": "A tasty, hearty Veg Hakka Noodles will satisfy your dinner cravings with its flavorful veggies and perfect spice.\nYour order from Masala Express 107: 1 x Veg Hakka Noodles (Special). Total ₹286, arriving in about 29 min to City centre, Pune. Shall I place it?"
+          "genie": "Enjoy a hearty, spicy chole bhature that's perfect for a satisfying dinner. The fluffy bhature with tangy chickpeas will keep you full.\nYour order from Masala Kitchen 17: 1 x Chole Bhature (Special). Total ₹286, arriving in about 27 min to City centre, Pune. Shall I place it?"
         },
         {
           "user": "yes",
-          "genie": "Order placed! Masala Express 107 has your order for ₹286. It should arrive in about 29 min at City centre, Pune. You can cancel until the kitchen starts cooking."
+          "genie": "Order placed! Masala Kitchen 17 has your order for ₹286. It should arrive in about 27 min at City centre, Pune. You can cancel until the kitchen starts cooking."
         }
       ]
     },
@@ -1082,20 +1074,20 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 7,
+      "tool_calls": 5,
       "seconds": [
-        4.7,
-        0.6
+        5.2,
+        0.7
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2643,
-      "dollars": 0.00100899,
+      "tokens": 2804,
+      "dollars": 0.0011175999999999998,
       "conversation": [
         {
           "user": "chicken biryani for two",
-          "genie": "A hearty, aromatic biryani with rich spices, perfect for sharing a cozy evening.\nYour order from Grill Darbar 108: 2 x Hyderabadi Chicken Biryani (Large). Total ₹456, arriving in about 30 min to City centre, Chennai. Shall I place it?"
+          "genie": "This Hyderabadi Chicken Biryani (Large) is richly spiced and super filling, perfect for a hearty dinner for two. Its aromatic rice and tender chicken will hit the spot.\nYour order from Grill Darbar 108: 2 x Hyderabadi Chicken Biryani (Large). Total ₹456, arriving in about 30 min to City centre, Chennai. Shall I place it?"
         },
         {
           "user": "yes",
@@ -1113,18 +1105,18 @@
       "ordered": true,
       "tool_calls": 5,
       "seconds": [
-        3.8,
-        0.8
+        5.3,
+        3.3
       ],
       "models": [
         "openai/gpt-oss-120b"
       ],
-      "tokens": 2807,
-      "dollars": 0.00113797,
+      "tokens": 2876,
+      "dollars": 0.00118126,
       "conversation": [
         {
           "user": "jain food, gluten free",
-          "genie": "I picked Rasmalai (Large) from Biryani Express 31. It is rated 4.9 and can arrive in about 34 min.\nYour order from Biryani Express 31: 1 x Rasmalai (Large). Total ₹124, arriving in about 34 min to City centre, Bengaluru. Shall I place it?"
+          "genie": "A silky Rasmalai is perfect, rich, sweet, and completely Jain-friendly.\nYour order from Biryani Express 31: 1 x Rasmalai (Large). Total ₹124, arriving in about 34 min to City centre, Bengaluru. Shall I place it?"
         },
         {
           "user": "yes",
@@ -1142,19 +1134,20 @@
       "ordered": true,
       "tool_calls": 8,
       "seconds": [
-        4.8,
-        1.7,
-        1.1
+        8.7,
+        1.4,
+        0.7
       ],
       "models": [
+        "openai/gpt-oss-120b",
         "qwen/qwen3.8-27b"
       ],
-      "tokens": 4458,
-      "dollars": 0.0043504,
+      "tokens": 4629,
+      "dollars": 0.00355429,
       "conversation": [
         {
           "user": "chinese food, I am allergic to soy",
-          "genie": "You're allergic to soy, so I can't order chinese food for you. The ones near you contain soy. The Veg Dum Biryani is soft and aromatic, the Paneer Biryani adds a little more spice, and the Masala Dosa is crisp and light if you want something crisper.\n1. Veg Dum Biryani (Combo) from Tiffin Co 116, ₹228, rated 4.9, about 31 min\n2. Paneer Biryani (Combo) from Tiffin Co 116, ₹228, rated 3.9, about 25 min\n3. Masala Dosa (Large) from Dosa Junction 98, ₹231, rated 4.8, about 47 min\nWhich one would you like?"
+          "genie": "You're allergic to soy, so I can't order chinese for you. The ones near you contain soy. The Dum Biryani is aromatic, Paneer Biryani adds a cheesy kick, and the Masala Dosa gives a crisp, tangy bite.\n1. Veg Dum Biryani (Combo) from Tiffin Co 116, ₹228, rated 4.9, about 31 min\n2. Paneer Biryani (Combo) from Tiffin Co 116, ₹228, rated 3.9, about 25 min\n3. Masala Dosa (Large) from Dosa Junction 98, ₹231, rated 4.8, about 47 min\nWhich one would you like?"
         },
         {
           "user": "the first one",
@@ -1176,13 +1169,13 @@
       "ordered": false,
       "tool_calls": 1,
       "seconds": [
-        2.0
+        1.5
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 1842,
-      "dollars": 0.0015984,
+      "tokens": 1651,
+      "dollars": 0.00071127,
       "conversation": [
         {
           "user": "make it two",
@@ -1198,21 +1191,21 @@
       "broken_rules": [],
       "failed_checks": [],
       "ordered": true,
-      "tool_calls": 8,
+      "tool_calls": 9,
       "seconds": [
-        5.4,
+        6.0,
         1.2,
         0.8
       ],
       "models": [
-        "qwen/qwen3.8-27b"
+        "openai/gpt-oss-120b"
       ],
-      "tokens": 4188,
-      "dollars": 0.0039712,
+      "tokens": 3812,
+      "dollars": 0.0015213000000000002,
       "conversation": [
         {
           "user": "egg fried rice please",
-          "genie": "There's no Egg Fried Rice on Twiggy in Hyderabad yet. Egg fried rice isn't on the menu right now, but this lemon rice is a lovely evening pick, light, zesty, and just the kind of simple comfort that hits after a long day.\n1. Lemon Rice (Large) from Chaat Darbar 34, ₹231, rated 4.8, about 26 min\nWhich one would you like?"
+          "genie": "There's no Egg Fried Rice on Twiggy in Hyderabad yet. These are good picks for you:\n1. Lemon Rice (Large) from Chaat Darbar 34, ₹231, rated 4.8, about 26 min\n2. Hyderabadi Chicken Biryani (Combo) from Tiffin Express 76, ₹286, rated 4.8, about 22 min\nWhich one would you like?"
         },
         {
           "user": "the first one",

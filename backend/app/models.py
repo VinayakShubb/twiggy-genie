@@ -146,6 +146,8 @@ class Confirmation(Base):
     item_count: Mapped[int]
     high_value: Mapped[bool]
     expires_at: Mapped[datetime]
+    # When the server asked for the second yes. Without it, a large order can't be placed.
+    second_yes_asked_at: Mapped[datetime | None]
     used_at: Mapped[datetime | None]
     created_at: Mapped[datetime] = mapped_column(server_default=func.now())
 

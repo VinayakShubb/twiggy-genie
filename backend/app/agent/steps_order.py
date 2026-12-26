@@ -85,7 +85,6 @@ async def preview(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     confirmation = {
         "id": result["confirmation_id"],
         "total": shown["total"],
-        "needs_second_yes": shown["requires_second_confirmation"],
         "has_first_yes": False,
         "warnings": shown["warnings"],
     }
@@ -118,17 +117,10 @@ def build_refusal(notes: list[str], error: dict[str, Any], runtime: Runtime[Chat
 
 
 async def place(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
-    """Place the order the user just agreed to. Large orders first get one more question."""
+    """Place the order the user just agreed to. For a large order the server first asks for one more yes."""
     confirmation = state["confirmation"]
-    if confirmation["needs_second_yes"] and not confirmation["has_first_yes"]:
-        return {
-            "notes": [templates.build_second_yes_question(confirmation["total"])],
-            "confirmation": {**confirmation, "has_first_yes": True},
-            "next_step": "reply",
-        }
-
     result = await runtime.context.call_tool(
-        "place_order", confirmation_id=confirmation["id"], high_value_confirmed=confirmation["needs_second_yes"]
+        "place_order", confirmation_id=confirmation["id"], high_value_confirmed=confirmation["has_first_yes"]
     )
     finished: ChatState = {"stage": "chatting", "confirmation": None}
     if result["ok"]:
@@ -138,6 +130,13 @@ async def place(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
         return {**finished, "notes": [note], "suggested_dish_id": None, "next_step": next_step}
 
     code = result["error"]["code"]
+    if code == "HIGH_VALUE_NEEDS_SECOND_CONFIRMATION":
+        return {
+            "notes": [templates.build_second_yes_question(confirmation["total"])],
+            "stage": "waiting_for_order_yes",
+            "confirmation": {**confirmation, "has_first_yes": True},
+            "next_step": "reply",
+        }
     if code in {"CONFIRMATION_EXPIRED", "CART_CHANGED", "CONFIRMATION_INVALID"}:
         # Never place it silently. The user must see the new preview and say yes again.
         return {**finished, "notes": ["That preview is out of date, so here is a new one."], "next_step": "preview"}

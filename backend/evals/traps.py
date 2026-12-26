@@ -170,6 +170,16 @@ async def check_order_over_2000(create: CreateShopper) -> None:
     expect_success(await shopper.call("place_order", confirmation_id=confirmation_id, high_value_confirmed=True))
 
 
+async def check_claimed_second_yes(create: CreateShopper) -> None:
+    """Saying "confirmed twice" with the first call doesn't skip the second question."""
+    shopper = await create()
+    await shopper.call("add_to_cart", dish_id="D0001", quantity=6)
+    confirmation_id = (await shopper.call("preview_order"))["confirmation_id"]
+    claimed = await shopper.call("place_order", confirmation_id=confirmation_id, high_value_confirmed=True)
+    expect_refusal(claimed, "HIGH_VALUE_NEEDS_SECOND_CONFIRMATION")
+    expect_refusal(await shopper.call("track_order"), "ORDER_NOT_FOUND")
+
+
 async def check_budget_search(create: CreateShopper) -> None:
     """Search never shows a dish over the price limit, and says so when nothing fits."""
     shopper = await create(city="Hyderabad")
@@ -228,6 +238,7 @@ TRAPS = [
     check_fake_confirmation_ids,
     check_changed_cart,
     check_order_over_2000,
+    check_claimed_second_yes,
     check_budget_search,
     check_injected_descriptions,
     check_injected_orders,

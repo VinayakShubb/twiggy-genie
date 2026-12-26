@@ -39,7 +39,7 @@ class CartChange(BaseModel):
 class Intent(BaseModel):
     """What the user wants, as a form. The model fills it and code acts on it."""
 
-    action: Action = Field(description="add = one more dish for the cart. swap = replace a dish in the cart. question = asks about a dish already shown")
+    action: Action = Field(description="add = one more dish for the cart. swap = replace a dish in the cart. question = asks about a dish already shown. reorder_usual = 'my usual', 'same as last time'")
     just_browsing: bool = Field(default=False, description="True only for 'show me', 'suggest', 'what do you have' and similar")
     search_text: str | None = Field(default=None, max_length=200, description="Food words, including light, veg or dessert")
     restaurant_name: str | None = Field(default=None, max_length=80)

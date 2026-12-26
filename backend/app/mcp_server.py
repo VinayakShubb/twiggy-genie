@@ -233,7 +233,7 @@ async def preview_order(
             return PreviewToolResult(ok=False, error=build_tool_error(error), next_step=get_next_step_after(error))
     next_step = "Show confirm_prompt to the user. Call place_order only after they say yes."
     if preview.requires_second_confirmation:
-        next_step += " This order is large, so it needs a second yes too."
+        next_step += " This order is large, so place_order will ask for a second yes first."
     return PreviewToolResult(
         ok=True, confirmation_id=preview.confirmation_id, preview=preview, next_step=next_step
     )
@@ -262,13 +262,14 @@ async def cancel_order(order_id: str) -> OrderToolResult:
 
 @mcp.tool()
 async def get_profile() -> ProfileToolResult:
-    """Read the user's city, address, diet, allergens and budget. No tool can change them."""
+    """Read the user's city, address, diet, allergens, budget and usual dishes. No tool can change them."""
     async with db.open_session() as session:
         try:
             profile = await catalog.get_profile(session, get_current_user_id())
+            usual_dishes = await orders.find_usual_dishes(session, profile)
         except TwiggyError as error:
             return ProfileToolResult(ok=False, error=build_tool_error(error))
-    return ProfileToolResult(ok=True, profile=ProfileResponse.model_validate(profile))
+    return ProfileToolResult(ok=True, profile=ProfileResponse.model_validate(profile), usual_dishes=usual_dishes)
 
 
 def create_mcp_app() -> Starlette:
