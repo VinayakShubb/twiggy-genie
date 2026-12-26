@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { loadScrollTools } from "@/lib/scroll";
+import { BIG_SCREEN, loadScrollTools } from "@/lib/scroll";
 
 /** Fingers already scroll smoothly, so this is only for a mouse or trackpad. */
 const HAS_MOUSE = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
@@ -15,6 +15,9 @@ export function SmoothScroll() {
     let isGone = false;
     let undo = () => {};
     async function start() {
+      const hasMouse = window.matchMedia(HAS_MOUSE).matches;
+      // On a phone there is nothing to do: no mouse, and no pinned sections.
+      if (!hasMouse && !window.matchMedia(BIG_SCREEN).matches) return;
       const { gsap, ScrollTrigger } = await loadScrollTools();
       // A link such as "/#faq" was followed before the pinned sections made the page longer, so go there again.
       const target = window.location.hash && document.querySelector(window.location.hash);
@@ -22,7 +25,7 @@ export function SmoothScroll() {
         ScrollTrigger.refresh();
         target.scrollIntoView();
       }
-      if (!window.matchMedia(HAS_MOUSE).matches) return;
+      if (!hasMouse) return;
       const { default: Lenis } = await import("lenis");
       if (isGone) return;
       const lenis = new Lenis({ lerp: 0.12 });

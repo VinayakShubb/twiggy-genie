@@ -24,19 +24,48 @@ export type Gsap = Awaited<ReturnType<typeof loadScrollTools>>["gsap"];
 /** Sets up the animations of one section. Text such as ".phone" only finds elements inside that section. */
 export type BuildStory = (gsap: Gsap, section: HTMLElement) => void;
 
-/** Runs `build` while the screen matches `query`. GSAP undoes everything when it stops matching or the page closes. */
+/** Waits until `element` is less than one and a half screens away. */
+function waitUntilNear(element: Element): Promise<void> {
+  return new Promise((resolve) => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        resolve();
+      },
+      { rootMargin: "150% 0px" },
+    );
+    observer.observe(element);
+  });
+}
+
+/**
+ * Runs `build` while the screen matches `query`. GSAP undoes everything when it stops matching or the page closes.
+ * On a big screen all sections are set up at once, because pinning one makes the page longer for the ones below it.
+ * Phones have no pinned sections, so there each one waits until it is near, and the page opens faster.
+ */
 export function useScrollStory(section: RefObject<HTMLElement | null>, query: string, build: BuildStory) {
   useEffect(() => {
+    const screen = window.matchMedia(query);
+    let isStarted = false;
     let isGone = false;
     let undo = () => {};
-    loadScrollTools().then(({ gsap }) => {
+    async function start() {
+      if (isStarted || !screen.matches) return;
+      isStarted = true;
+      if (query !== BIG_SCREEN) await waitUntilNear(section.current!);
+      const { gsap } = await loadScrollTools();
       if (isGone || !section.current) return;
       const media = gsap.matchMedia(section.current);
       media.add(query, () => build(gsap, section.current!));
       undo = () => media.revert();
-    });
+    }
+    start();
+    // A tablet that is turned, or a window that is made larger, can start to match later.
+    screen.addEventListener("change", start);
     return () => {
       isGone = true;
+      screen.removeEventListener("change", start);
       undo();
     };
   }, [section, query, build]);

@@ -434,14 +434,17 @@
 .hero-phone {
   position: relative;
   width: var(--phone);
+  /* On a small screen it comes from nearby. Otherwise most of it would start below the edge, and count as drawn late. */
+  --rise: 3%;
   animation: phone-up 1.1s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
   @media (width >= 64rem) {
+    --rise: 18%;
     margin-top: -1.5vh;
   }
 }
 @keyframes phone-up {
   from {
-    transform: translateY(18%);
+    transform: translateY(var(--rise));
   }
 }
 .hero-plate {
