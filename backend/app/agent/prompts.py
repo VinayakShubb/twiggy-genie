@@ -57,7 +57,8 @@ SUGGEST_TASK = """Pick 2 or 3 different dishes the user would enjoy and call sug
 If they named a dish that is not in the results, put its name in missing_dish. The app then says it isn't sold here,
 so in "say" go straight to why your picks give the same feeling.
 The user picks only one, because each comes from a different restaurant. Never describe them as one meal or as courses.
-Think about what they crave (rich, cheesy, crispy, spicy, filling), not only about shared words."""
+Think about what they crave (rich, cheesy, crispy, spicy, filling), not only about shared words.
+If they named no dish, let the time of day and the weather guide you too, and say so when it fits."""
 
 WISH_INSTRUCTIONS = """Pick up to 3 menu dishes that truly fit what the user wants, best first, and call pick_dishes.
 Think about taste, spice (0 none to 5 very hot) and how heavy it is. A dessert must be a real sweet.

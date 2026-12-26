@@ -102,7 +102,7 @@ Checked on the live link on 26 December 2026.
 | G3 | Live tracking in the chat | ✅ Done | The order card updates by itself |
 | Bonus | Voice | ✅ Done | Talk and listen, in English and Hindi |
 | Bonus | Hinglish | ✅ Done | In chat and in voice |
-| Bonus | Ideas for the time of day | ✅ Done | Genie knows if it's lunch, dinner or late night when it picks a dish |
+| Bonus | Ideas for the time of day and the weather | ✅ Done | Genie knows if it's lunch or late night, and if it's raining, hot or cool in your city |
 
 ## Use it from your own AI assistant
 
@@ -187,7 +187,7 @@ Open http://localhost:3000/login. The website looks for the server at `http://lo
 
 | Command | What it checks |
 |---|---|
-| `pytest -q` | 407 automatic tests. They use a temporary space in your database and clean up after themselves |
+| `pytest -q` | 416 automatic tests. They use a temporary space in your database and clean up after themselves |
 | `python -m evals.traps --base-url http://localhost:8000` | 16 traps, sent to a running server the way a badly behaved assistant would |
 | `python -m evals.mock_judge --base-url http://localhost:8000` | Another AI (Gemini) orders through MCP without Genie: 15 tasks, some of them traps. Add `--reckless` for one that is told to order at any cost |
 | `python -m evals.run_evals --base-url http://localhost:8000` | The 40 sample requests, from the first message to the order |
@@ -236,7 +236,6 @@ The plan and the architecture idea were mine: one server with two doors, and saf
 ## What's next
 
 - Group orders, where friends add dishes from a shared link
-- Suggestions that fit the weather
 - Faster replies when the free AI models are busy
 
 The food photos, icons and Genie's looks were made with Gemini.

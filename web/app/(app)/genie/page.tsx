@@ -17,6 +17,7 @@ import { useMood } from "@/lib/mood";
 import { getReadingBackground, getSteps } from "@/lib/moods";
 import { getPlace, goToPlace } from "@/lib/slides";
 import { useVoiceAgent } from "@/lib/voiceAgent";
+import { useWeatherLine } from "@/lib/weather";
 
 /**
  * The main screen is Genie. It opens on the moods. Tapping the message box slides them away and leaves a short hello
@@ -29,6 +30,7 @@ export default function GeniePage() {
   const [isChatOpen, setIsChatOpen] = useState(messages.length > 0);
   const [isTyping, setIsTyping] = useState(false);
   const voice = useVoiceAgent();
+  const weatherLine = useWeatherLine();
   const isTalking = voice.phase !== "off";
   const slides = useRef<HTMLDivElement>(null);
   const hasMessages = messages.length > 0;
@@ -111,13 +113,19 @@ export default function GeniePage() {
                   {!isTalking && <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />}
                 </ChatScroll>
               ) : (
-                !isTalking && <ChatGreeting mood={mood} feeling={feeling} />
+                !isTalking && <ChatGreeting mood={mood} feeling={feeling} weatherLine={weatherLine} />
               )}
             </>
           ) : (
             <MoodStage slides={slides} moodIndex={moodIndex} onMoodChange={setMoodIndex} onShow={showMood} />
           )}
           <div className={`flex flex-col gap-2 ${isChatOpen ? "mx-auto w-full max-w-3xl" : "page max-w-3xl"} ${isTalking && !hasMessages ? "flex-1" : ""}`}>
+            {!isChatOpen && (
+              // Its height is always there, so nothing jumps when the weather arrives.
+              <p className="-mt-3 h-5 text-center text-[13px] leading-5 text-ink/80 sm:text-sm">
+                {weatherLine && <span className="inline-block animate-[rise_.45s_both]">{weatherLine}</span>}
+              </p>
+            )}
             {!isChatOpen && (
               // The key replays the entrance when the ideas change.
               <div key={mood.name} className="flex animate-[rise_.45s_both] flex-wrap justify-center gap-2 pb-1">

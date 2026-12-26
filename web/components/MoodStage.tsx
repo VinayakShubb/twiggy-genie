@@ -76,7 +76,7 @@ export function MoodStage({ slides, moodIndex, onMoodChange, onShow }: Props) {
         className="-mt-6 flex snap-x snap-mandatory pt-6 overflow-x-auto overscroll-x-contain outline-none [scrollbar-width:none]"
       >
         {MOOD_LOOP.map(({ title, tint }, place) => (
-          <div key={place} aria-hidden={isCopy(place)} className="h-[min(37dvh,440px)] w-full shrink-0 snap-center px-5 text-center sm:h-[clamp(260px,100dvh_-_410px,580px)]">
+          <div key={place} aria-hidden={isCopy(place)} className="h-[min(35dvh,440px)] w-full shrink-0 snap-center px-5 text-center sm:h-[clamp(244px,100dvh_-_426px,580px)]">
             <h1
               style={{ color: tint, textShadow: "0 0 28px rgb(21 21 23 / 0.9)" }}
               className="mx-auto max-w-4xl font-display text-[27px] leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl"

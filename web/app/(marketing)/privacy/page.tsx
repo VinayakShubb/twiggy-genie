@@ -55,6 +55,9 @@ const SECTIONS: LegalSection[] = [
         <p>
           Genie’s answers can contain your delivery address, for example when it asks if it should place your order. Your name, email address and password are not sent along, unless you type or say them yourself. So please don’t put private things into the chat.
         </p>
+        <p>
+          The weather comes from <a href="https://open-meteo.com/">Open-Meteo</a>. We only ask it about our six cities. It never learns who you are or where you live.
+        </p>
         <p>Our website, server and database run on computers of hosting companies, which store the data for us.</p>
       </>
     ),

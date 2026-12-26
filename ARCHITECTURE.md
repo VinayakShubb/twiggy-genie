@@ -82,6 +82,10 @@ There is no real rider, so the order follows a timetable that is saved when you 
 
 In the chat, the order card keeps a connection open, and the server sends an update when the status changes.
 
+### Weather
+
+The line under Genie comes from Open-Meteo, a free weather service. One request covers all six cities, and the server keeps the answer for 30 minutes. If the service is down, the line isn't shown and the server tries again after 5 minutes. Genie only reads the saved answer, so a chat never waits for the weather. Only the city centres are sent, never your address.
+
 ## What is stored
 
 ```mermaid
@@ -160,7 +164,7 @@ These are the main tables and columns. All of them are in [`models.py`](backend/
 
 ## How it's tested
 
-- **407 automatic tests** cover the rules, orders, search, MCP, chat and voice. They run on a real Postgres database.
+- **416 automatic tests** cover the rules, orders, search, MCP, chat and voice. They run on a real Postgres database.
 - **16 trap tests** attack a running server: made-up confirmation ids, a cart changed after the preview, unsafe dishes, hidden instructions, a skipped second yes, and so on.
 - **15 tasks for another AI.** Gemini gets only the MCP tools and a list of orders to place, without Genie. Code checks what was really ordered.
 - **The 40 sample requests** run from the first message to the order. The results are in the [README](README.md#test-results).

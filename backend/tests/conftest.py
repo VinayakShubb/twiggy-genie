@@ -23,6 +23,7 @@ from app.config import get_settings
 from app.main import app
 from app.models import Base
 from app.seed import seed_catalogue
+from app.services import weather
 
 CreateToken = Callable[..., Awaitable[str]]
 
@@ -31,6 +32,17 @@ CreateToken = Callable[..., Awaitable[str]]
 def anyio_backend() -> tuple[str, dict]:
     """Run async tests on asyncio. The Postgres driver can't use the default Windows event loop."""
     return "asyncio", {"loop_factory": asyncio.SelectorEventLoop}
+
+
+@pytest.fixture(autouse=True)
+def no_real_weather(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Tests never ask the real weather service, and every test starts with nothing saved."""
+
+    async def fail() -> dict:
+        raise TimeoutError
+
+    monkeypatch.setattr(weather, "ask_weather_service", fail)
+    monkeypatch.setattr(weather, "saved", weather.SavedWeather())
 
 
 @pytest.fixture(scope="session")

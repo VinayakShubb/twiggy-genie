@@ -162,6 +162,14 @@ class MeResponse(BaseModel):
     profile: ProfileResponse | None
 
 
+class WeatherResponse(BaseModel):
+    """The weather in a city, in one word that says what food suits it."""
+
+    city: str
+    kind: Literal["rainy", "hot", "cool", "pleasant"]
+    temperature: int
+
+
 class HealthResponse(BaseModel):
     """Shows that the app and its database are both reachable."""
 
