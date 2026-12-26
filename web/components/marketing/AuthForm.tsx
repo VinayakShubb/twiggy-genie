@@ -55,8 +55,8 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
 
   return (
     <div className="flex animate-[rise_.4s_both] flex-col gap-6">
-      <h1 className="font-display text-2xl leading-tight font-bold tracking-tight sm:text-3xl">
-        {isNewAccount ? "Create your account" : "Welcome back"}
+      <h1 className="font-display text-4xl leading-none font-bold tracking-tighter sm:text-5xl">
+        {isNewAccount ? "Naya face? Aao, baitho." : "Phir se bhook lagi?"}
       </h1>
       <form
         onSubmit={submit}
@@ -107,14 +107,14 @@ export function AuthForm({ isNewAccount = false }: { isNewAccount?: boolean }) {
           {working === "form" ? "One moment..." : isNewAccount ? "Create account" : "Log in"}
         </button>
       </form>
-      <div className="glass flex flex-col gap-4 rounded-2xl p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-4 border-t border-white/14 pt-6 sm:flex-row sm:items-center">
         <div className="flex-1">
           <h2 className="font-semibold">Just looking?</h2>
           <p className="text-[15px] text-muted">The demo is vegetarian, avoids peanuts and needs no sign-up.</p>
         </div>
         <button
           type="button"
-          className="button-glass shrink-0 px-5! disabled:opacity-70"
+          className="button-outline min-h-12! shrink-0 px-5! disabled:opacity-70"
           disabled={working !== null}
           onClick={() => openAccount("demo", "/api/auth/demo")}
         >

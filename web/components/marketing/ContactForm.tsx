@@ -68,7 +68,7 @@ export function ContactForm() {
             <button className="button-warm" onClick={() => copy(email)}>
               {isCopied ? "Copied" : "Copy the message"}
             </button>
-            <button className="button-glass" onClick={() => setEmail(null)}>
+            <button className="button-outline min-h-12! px-6!" onClick={() => setEmail(null)}>
               Change the message
             </button>
           </div>
