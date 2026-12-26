@@ -1,6 +1,7 @@
 """Checks the cart, the confirmation id and the life of an order, with a pretend clock."""
 
 import asyncio
+import json
 from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
@@ -8,6 +9,7 @@ from typing import Any
 import httpx
 import pytest
 
+from app.api import orders as orders_api
 from app.config import get_settings
 from app.services import clock
 from tests.conftest import CreateToken, build_auth_header
@@ -196,6 +198,22 @@ async def test_order_over_2000_needs_a_second_yes(
     assert second_yes.status_code == 201
 
 
+async def test_the_second_yes_cannot_come_with_the_first_call(
+    client: httpx.AsyncClient, create_token: CreateToken, set_time: SetTime
+) -> None:
+    token = await create_token()
+    await add(client, token, "D0001", 6)
+    first_id = (await preview(client, token)).json()["confirmation_id"]
+    skipped = await place(client, token, first_id, high_value_confirmed=True)
+    assert get_error_code(skipped) == "HIGH_VALUE_NEEDS_SECOND_CONFIRMATION"
+    assert (await client.get("/api/orders", headers=build_auth_header(token))).json() == []
+    # The question belongs to one preview. A new one starts from the beginning.
+    second_id = (await preview(client, token)).json()["confirmation_id"]
+    skipped = await place(client, token, second_id, high_value_confirmed=True)
+    assert get_error_code(skipped) == "HIGH_VALUE_NEEDS_SECOND_CONFIRMATION"
+    assert (await place(client, token, second_id, high_value_confirmed=True)).status_code == 201
+
+
 async def test_empty_cart_cannot_be_previewed(
     client: httpx.AsyncClient, create_token: CreateToken, set_time: SetTime
 ) -> None:
@@ -244,3 +262,23 @@ async def test_other_users_orders_look_missing(
         await client.get("/api/orders/not-an-id", headers=stranger),
     ):
         assert (response.status_code, get_error_code(response)) == (404, "ORDER_NOT_FOUND")
+
+
+async def test_a_live_order_sends_each_new_status(
+    client: httpx.AsyncClient, create_token: CreateToken, set_time: SetTime, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(orders_api, "SECONDS_BETWEEN_CHECKS", 0)
+    token = await create_token()
+    order_id = (await place(client, token, await preview_one_dish(client, token))).json()["id"]
+    statuses = []
+    # Each look at the clock is five minutes later than the last one.
+    times = (LUNCH_TIME + timedelta(minutes=5 * step) for step in range(100))
+    monkeypatch.setattr(clock, "get_now", lambda: next(times))
+    response = await client.get(f"/api/orders/{order_id}/events", headers=build_auth_header(token))
+    for line in response.text.splitlines():
+        if line.startswith("data: "):
+            statuses.append(json.loads(line.removeprefix("data: "))["status"])
+    assert statuses[0] == "PLACED" and statuses[-1] == "DELIVERED"
+
+    stranger = build_auth_header(await create_token())
+    assert (await client.get(f"/api/orders/{order_id}/events", headers=stranger)).status_code == 404

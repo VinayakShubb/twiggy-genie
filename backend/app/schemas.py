@@ -347,7 +347,7 @@ class PreviewResponse(BaseModel):
 
 
 class PlaceOrderRequest(BaseModel):
-    """The confirmation id from a preview, and the second yes for a large order."""
+    """The confirmation id from a preview. The second yes only counts after the server has asked for it."""
 
     confirmation_id: str
     high_value_confirmed: bool = False
@@ -398,10 +398,18 @@ class OrderToolResult(ToolResult):
     order: OrderResponse | None = None
 
 
+class UsualDish(DishSummary):
+    """A dish this user has ordered before."""
+
+    times_ordered: int
+
+
 class ProfileToolResult(ToolResult):
     """Result of get_profile."""
 
     profile: ProfileResponse | None = None
+    # What the user orders most, so an assistant can offer "your usual".
+    usual_dishes: list[UsualDish] = []
 
 
 class VoiceTurn(BaseModel):

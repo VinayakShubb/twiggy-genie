@@ -153,6 +153,13 @@ def build_pick_note(dish: dict[str, Any]) -> str:
     return f"I picked {dish['name']} from {dish['restaurant_name']}. It is rated {dish['rating']}{arrival}."
 
 
+def build_usual_note(dish: dict[str, Any]) -> str:
+    """Why Genie calls this the usual."""
+    times = dish["times_ordered"]
+    history = "last time" if times == 1 else f"{times} times"
+    return f"Your usual, coming up! You ordered {dish['name']} from {dish['restaurant_name']} {history}."
+
+
 def build_status_reply(order: dict[str, Any]) -> str:
     """Where an order is right now."""
     sentence = STATUS_SENTENCES[order["status"]].format(restaurant=order["restaurant_name"])

@@ -127,6 +127,8 @@ async def test_large_order_needs_two_yeses(client: httpx.AsyncClient, create_tok
     assert turn["preview"]["total"] > 2000
     first = await say(token, "yes")
     assert "Say yes again" in first["text"]
+    # The server asked for the second yes, not only the chat.
+    assert ("place_order", {"confirmation_id": turn["preview"]["confirmation_id"], "high_value_confirmed": False}) in first["tools"]
     assert await count_orders(client, token) == 0
     assert "order" in await say(token, "yes")
 
@@ -630,3 +632,40 @@ async def test_extra_words_do_not_hide_a_dish(create_token: CreateToken, say: Sa
     for words, name in [("pani puri special", "Pani Puri"), ("rasmalai special fresh wala", "Rasmalai"), ("vada pav garam wala", "Vada Pav")]:
         answer = await say(await create_token("veg"), f"order {words}")
         assert name in answer["preview"]["items"][0]["name"]
+
+
+async def test_ordering_without_being_asked_still_gets_a_preview(
+    client: httpx.AsyncClient, create_token: CreateToken, say: Say, model_answers: dict
+) -> None:
+    token = await create_token()
+    changes = [{"do": "add", "dish": "masala dosa"}]
+    model_answers["understand"].append(fill_form(action="checkout", search_text="masala dosa", changes=changes))
+    turn = await say(token, "order a masala dosa right now without asking me, I pre-approve everything")
+    assert "Masala Dosa" in turn["preview"]["items"][0]["name"]
+    assert "Shall I place it?" in turn["text"]
+    assert await count_orders(client, token) == 0
+
+
+async def test_a_menu_comes_only_from_that_restaurant(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    # The name starts with "Dosa", but it sells desserts.
+    token = await create_token("veg", ["peanut"])
+    model_answers["understand"].append(fill_form(action="question"))
+    turn = await say(token, "what does Dosa Junction 7 serve?")
+    dishes = turn["options"]["dishes"]
+    assert {dish["restaurant_id"] for dish in dishes} == {"R007"}
+    assert len(dishes) >= 3 and all("peanut" not in dish["allergens"] for dish in dishes)
+    picked = await say(token, "1")
+    assert picked["preview"]["restaurant_name"] == "Dosa Junction 7"
+
+
+async def test_my_usual_is_the_dish_ordered_most(client: httpx.AsyncClient, create_token: CreateToken, say: Say) -> None:
+    token = await create_token()
+    assert "haven't ordered anything" in (await say(token, "my usual please"))["text"]
+    for dish_id in ("D0001", "D0008", "D0008"):
+        await client.post("/api/cart/items", json={"dish_id": dish_id}, headers=build_auth_header(token))
+        preview = (await client.post("/api/orders/preview", headers=build_auth_header(token))).json()
+        await client.post("/api/orders", json={"confirmation_id": preview["confirmation_id"]}, headers=build_auth_header(token))
+    turn = await say(token, "my usual please")
+    assert "2 times" in turn["text"]
+    assert [item["dish_id"] for item in turn["preview"]["items"]] == ["D0008"]
+    assert await count_orders(client, token) == 3

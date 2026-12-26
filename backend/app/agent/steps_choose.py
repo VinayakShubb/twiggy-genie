@@ -94,6 +94,7 @@ async def let_model_choose(
     profile: dict[str, Any],
     old_names: set[str],
     avoided: set[str],
+    usual_names: list[str],
 ) -> Choice | None:
     """The tool loop: the model picks from real dishes or searches again. None means no usable answer."""
     known_dishes = {dish["id"]: dish for dish in dishes}
@@ -101,6 +102,8 @@ async def let_model_choose(
     findings = (
         f"The user is in {profile['city']} and eats {profile['diet']} food.\n{title}: {shorten_dishes_for_model(dishes)}"
     )
+    if usual_names:
+        findings += f"\nThey ordered these before: {', '.join(usual_names)}. Use it only if it helps."
     task = ADD_TASK if pick_tool is ADD_TOOL else SUGGEST_TASK
     dish_names = ", ".join(name for name in DISH_NAMES.split(", ") if name not in old_names)
     instructions = SystemMessage(CHOOSE_INSTRUCTIONS.format(task=task, dish_names=dish_names))
@@ -197,11 +200,12 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     if WANTS_CHEAPEST.search(state["message"].lower()):
         dishes = sorted(dishes, key=lambda dish: dish["price"])[:MAX_SUGGESTIONS]
     limits = special_requests.list_limits(state["message"])
-    profile = (await runtime.context.call_tool("get_profile"))["profile"]
+    user = await runtime.context.call_tool("get_profile")
+    profile, usual_names = user["profile"], [dish["name"] for dish in user["usual_dishes"]]
     allergies = set(profile["allergens"])
     avoided = allergies | set(state.get("stated_allergens", []))
     pick_tool = SUGGEST_TOOL if wants_options else ADD_TOOL
-    choice = await let_model_choose(state, runtime, dishes, pick_tool, profile, old_names, avoided)
+    choice = await let_model_choose(state, runtime, dishes, pick_tool, profile, old_names, avoided, usual_names)
 
     if wants_options:
         # The reason a dish is missing is a fact, so code says it. The model says why its picks are good.
@@ -264,6 +268,19 @@ async def add_shown_dish(state: ChatState, runtime: Runtime[ChatContext]) -> Cha
         intent["action"] = "add"
     added = await add_dish({**state, "intent": intent}, runtime, dish, "Great choice!")
     return {**added, "intent": intent, "discussed_dishes": [dish]}
+
+
+async def order_usual(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
+    """ "My usual" or "my usual from Spice House 12": the dish this user ordered most. It needs a yes like any other."""
+    usual_dishes = (await runtime.context.call_tool("get_profile"))["usual_dishes"]
+    place = state["intent"]["restaurant_name"]
+    matches = [dish for dish in usual_dishes if get_words(place or "") <= get_words(dish["restaurant_name"])]
+    if not matches:
+        note = f"You haven't ordered from {place} yet" if place and usual_dishes else "You haven't ordered anything yet"
+        return {"notes": [f"{note}, so I don't know your usual. What are you in the mood for?"], "next_step": "reply"}
+    dish = matches[0]
+    added = await add_dish(state, runtime, dish, templates.build_usual_note(dish))
+    return {**added, "discussed_dishes": [dish], "offered_dishes": []}
 
 
 async def drop_old_suggestion(state: ChatState, runtime: Runtime[ChatContext]) -> None:

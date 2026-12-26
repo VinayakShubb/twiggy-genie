@@ -24,14 +24,16 @@ from app.agent.simple_parse import (
     read_bare_number,
 )
 from app.agent.state import CartChange, ChatContext, ChatState, Intent
+from app.agent.steps_cart import is_safe
 from app.agent.steps_order import build_refusal
 from app.agent.wording import HELP_TEXT, keep_checked_sentences
 from app.agent.yesno import is_order_command
 from app.services.guardrails import DIETS_BY_STRICTNESS
 from app.services.hindi_letters import write_in_english_letters
-from app.services.search_text import find_price_range
+from app.services.search_text import IGNORED_WORDS, find_price_range, get_words
 
 MAX_OPTIONS_FOR_MODEL = 8
+MAX_MENU_DISHES = 6
 SPICE_LEVELS = {"mild": (0, 1), "medium": (2, 3), "spicy": (3, 5)}
 
 # "Not this, the first one" goes back to the list the dish was picked from.
@@ -50,7 +52,9 @@ NEXT_STEP_FOR_ACTION = {
     "checkout": "preview",
     "track": "track",
     "question": "answer_question",
+    "reorder_usual": "order_usual",
 }
+
 
 def build_conversation(state: ChatState) -> list[BaseMessage]:
     """The instructions, the last few messages and the new one."""
@@ -208,9 +212,27 @@ def answer_without_food(state: ChatState, intent: Intent) -> ChatState | None:
     return {"notes": notes, "next_step": "preview" if state.get("paused_confirmation") else "reply", "asked_question": False}
 
 
-async def decide(state: ChatState) -> ChatState:
+async def read_new_order(state: ChatState, runtime: Runtime[ChatContext], intent: Intent) -> Intent | None:
+    """ "Order chicken biryani right now" sounds like a checkout, but it names a dish that is not in the cart yet.
+
+    Then it is a new request. It gets a preview and a yes like any other, even with "don't ask me".
+    """
+    dish = intent.changes[0].dish if intent.changes else intent.search_text
+    if not has_food_words(dish):
+        return None
+    cart = (await runtime.context.call_tool("view_cart"))["cart"]
+    if any(get_words(dish or "") <= get_words(item["name"]) for item in cart["items"]):
+        return None
+    return intent.model_copy(update={"action": "find_food", "just_browsing": False, "search_text": intent.search_text or dish})
+
+
+async def decide(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     """Ask one question or act. The rules are in decide.py."""
     intent = Intent.model_validate(state["intent"])
+    if intent.action == "checkout" and not state.get("paused_confirmation"):
+        if new_order := await read_new_order(state, runtime, intent):
+            wanted = new_order.model_dump()
+            return {"intent": wanted, **await decide({**state, "intent": wanted}, runtime)}
     paused = state.get("paused_action")
     if intent.action == "clear_cart" and paused and paused["kind"] == "switch_restaurant":
         # Genie had just asked to empty the cart for a new dish, so this is a yes. Asking again would lose the dish.
@@ -237,9 +259,6 @@ async def decide(state: ChatState) -> ChatState:
         return {"next_step": "change_order", "asked_question": False}
     if next_step := NEXT_STEP_FOR_ACTION.get(intent.action):
         return {"next_step": next_step, "asked_question": False}
-    if intent.action == "reorder_usual":
-        note = "I can't repeat old orders yet. Tell me the dish and I'll find it."
-        return {"notes": [note], "next_step": "reply", "asked_question": False}
     if intent.action in {"smalltalk", "other"}:
         note = keep_checked_sentences(intent.reply, [], allow_questions=True) or HELP_TEXT
         return {"notes": [note], "next_step": "reply", "asked_question": False}
@@ -328,6 +347,8 @@ async def find(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     result, only_open = await search_open_first(state, runtime, intent.search_text or "", restaurant_name)
     if not result["ok"]:
         return build_refusal([], result["error"], runtime)
+    if len(result["restaurants"]) == 1 and wants_whole_menu(intent):
+        return await show_menu(state, runtime, result["restaurants"][0]["id"])
     if result["restaurants"]:
         return {"search_result": result, "only_open": only_open, "next_step": "choose"}
 
@@ -343,6 +364,29 @@ async def find(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     if not result["alternatives"] or not has_food_words(intent.search_text):
         return show_options(state, [build_nothing_found_note(result)], result["alternatives"], runtime)
     return {"search_result": result, "next_step": "choose"}
+
+
+def wants_whole_menu(intent: Intent) -> bool:
+    """True for "show me the menu of Dosa Junction 7", and false for "show me the dosas at Spice House 12"."""
+    if not intent.just_browsing or not intent.restaurant_name:
+        return False
+    return not get_words(intent.search_text or "") - get_words(intent.restaurant_name) - IGNORED_WORDS
+
+
+async def show_menu(state: ChatState, runtime: Runtime[ChatContext], restaurant_id: str) -> ChatState:
+    """The best dishes on one menu that this user can have. No model is needed, so none can bring in another place."""
+    menu = await runtime.context.call_tool("get_menu", restaurant_id=restaurant_id)
+    max_price = state["intent"]["max_total"]
+    place = {"restaurant_id": restaurant_id, "restaurant_name": menu["restaurant"]["name"], "eta_minutes": None}
+    dishes: dict[str, dict[str, Any]] = {}
+    for dish in sorted(menu["dishes"], key=lambda dish: -dish["rating"]):
+        if is_safe(dish, state) and (max_price is None or dish["price"] <= max_price):
+            # One version of each dish is enough for a first look.
+            dishes.setdefault(dish["name"].partition(" (")[0], {**dish, **place})
+    if not dishes:
+        return {"notes": [f"{place['restaurant_name']} has nothing that fits you. What else would you like?"], "next_step": "reply"}
+    note = f"These are the best dishes at {place['restaurant_name']} that suit you:"
+    return show_options(state, [note], list(dishes.values())[:MAX_MENU_DISHES], runtime)
 
 
 def build_nothing_found_note(result: dict[str, Any]) -> str:
