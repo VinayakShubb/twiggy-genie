@@ -6,14 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { Genie } from "@/components/Genie";
 import type { Feeling } from "@/lib/genieFace";
 import { getStillPicture, type Mood } from "@/lib/moods";
+import { waitForPage } from "@/lib/scroll";
 
 type Props = { mood: Mood; feeling: Feeling; className?: string; /** For the Genie at the top of the page. */ isUrgent?: boolean };
-
-/** Waits until the page has finished loading. */
-function waitForPage(): Promise<unknown> {
-  if (document.readyState === "complete") return Promise.resolve();
-  return new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
-}
 
 /**
  * The same Genie as in the app. It redraws 60 times a second, so it only lives while it is on the screen

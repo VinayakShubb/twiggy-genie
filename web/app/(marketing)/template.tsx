@@ -13,5 +13,5 @@ export default function PageTransition({ children }: { children: React.ReactNode
   useEffect(() => {
     hasOpenedAPage = true;
   }, []);
-  return <div className={`flex flex-1 flex-col ${isFirstPage ? "" : "animate-[rise_.45s_both]"}`}>{children}</div>;
+  return <div className={`flex flex-1 flex-col ${isFirstPage ? "" : "animate-[rise_.45s]"}`}>{children}</div>;
 }

@@ -8,6 +8,7 @@ import { LaterSection } from "@/components/marketing/LaterSection";
 import { MenuInNumbers } from "@/components/marketing/MenuInNumbers";
 import { PeopleAsk } from "@/components/marketing/PeopleAsk";
 import { SafetyPromise } from "@/components/marketing/SafetyPromise";
+import { SmoothScroll } from "@/components/marketing/SmoothScroll";
 import { Specialities } from "@/components/marketing/Specialities";
 import { VoiceShowcase } from "@/components/marketing/VoiceShowcase";
 import { getStillPicture, MOODS } from "@/lib/moods";
@@ -58,6 +59,7 @@ export default function LandingPage() {
       <LaterSection>
         <FinalCall />
       </LaterSection>
+      <SmoothScroll />
     </>
   );
 }

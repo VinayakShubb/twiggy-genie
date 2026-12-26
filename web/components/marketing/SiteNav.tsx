@@ -7,11 +7,15 @@ import { useRef, useState } from "react";
 import { Brand } from "@/components/Brand";
 import { Icon } from "@/components/Icons";
 import { useSession } from "@/lib/session";
+import { MOODS } from "@/lib/moods";
 import { NAV_LINKS } from "@/lib/site";
 import { GenieButton } from "./GenieButton";
+import { LiveGenie } from "./LiveGenie";
 
 /** After this many pixels the bar gets its glass, so the page can scroll under it. */
 const GLASS_AFTER = 12;
+/** The home page has its own big button, so the small one waits until that one is gone. */
+const BUTTON_AFTER = 500;
 
 /** The bar at the top of every public page. On small screens the links move into a drawer. */
 export function SiteNav() {
@@ -19,9 +23,13 @@ export function SiteNav() {
   const { session } = useSession();
   const drawer = useRef<HTMLDialogElement>(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isFarDown, setIsFarDown] = useState(false);
   const { scrollY } = useScroll();
-  // Setting the same value again does nothing, so this only redraws when the line is crossed.
-  useMotionValueEvent(scrollY, "change", (pixels) => setIsScrolled(pixels > GLASS_AFTER));
+  // Setting the same value again does nothing, so this only redraws when a line is crossed.
+  useMotionValueEvent(scrollY, "change", (pixels) => {
+    setIsScrolled(pixels > GLASS_AFTER);
+    setIsFarDown(pixels > BUTTON_AFTER);
+  });
 
   const isLoggedIn = session.status === "logged-in";
   // Both buttons open the log in page, so they would do nothing there.
@@ -35,9 +43,7 @@ export function SiteNav() {
         className={`absolute inset-0 border-b border-white/10 bg-page/70 backdrop-blur-xl transition-opacity duration-300 ${isScrolled ? "" : "opacity-0"}`}
       />
       <div className="site-width relative flex h-16 items-center gap-6 lg:h-18">
-        <Link href="/" className="shrink-0">
-          <Brand />
-        </Link>
+        <LogoWithGenie />
         <nav aria-label="Main" className="hidden gap-1 lg:flex">
           {NAV_LINKS.map((link) => (
             <Link
@@ -56,7 +62,9 @@ export function SiteNav() {
               Log in
             </Link>
           )}
-          {!isAccountPage && <GenieButton className="min-h-11! px-4!" />}
+          {!isAccountPage && (
+            <GenieButton className={`min-h-11! px-4! duration-300! ${pathname === "/" && !isFarDown ? "invisible opacity-0" : ""}`} />
+          )}
           <button
             aria-label="Open the menu"
             onClick={() => drawer.current!.showModal()}
@@ -99,5 +107,29 @@ export function SiteNav() {
         </div>
       </dialog>
     </header>
+  );
+}
+
+/** A small secret: hold the mouse over the logo and Genie drops in, in another mood every time. */
+function LogoWithGenie() {
+  const [visits, setVisits] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+  const mood = MOODS[visits % MOODS.length];
+
+  function dropIn(event: React.PointerEvent) {
+    if (event.pointerType !== "mouse") return;
+    setVisits(visits + 1);
+    setIsHovered(true);
+  }
+
+  return (
+    <Link href="/" onPointerEnter={dropIn} onPointerLeave={() => setIsHovered(false)} className="relative shrink-0">
+      <Brand />
+      {isHovered && (
+        <span aria-hidden="true" className="pointer-events-none absolute top-full left-0 w-28 animate-[drop_.7s_cubic-bezier(.16,1,.3,1)_both]">
+          <LiveGenie mood={mood} feeling={mood.feeling} isUrgent />
+        </span>
+      )}
+    </Link>
   );
 }
