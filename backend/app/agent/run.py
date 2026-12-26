@@ -29,6 +29,9 @@ running_turns: set[asyncio.Task[None]] = set()
 # Enough for the first voice to fail and a backup to answer. After that the browser speaks.
 MAX_SPEECH_SECONDS = 12
 
+# A normal answer takes about five seconds. This stops a turn that hangs, so the chat can be used again.
+MAX_TURN_SECONDS = 45
+
 FAILURE_TEXT = "Sorry, something went wrong on my side. Please check your cart and orders, then try again."
 
 
@@ -81,7 +84,8 @@ def start_turn(
                 "message": write_in_english_letters(message),
                 "spoken_words": original if has_hindi_letters(original) else None,
             }
-            await graph.ainvoke(question, settings, context=context, durability="exit")
+            async with asyncio.timeout(MAX_TURN_SECONDS):
+                await graph.ainvoke(question, settings, context=context, durability="exit")
             await asyncio.gather(*speaking)
         except Exception:
             # The page is already receiving events, so the error is logged here and explained in the chat.

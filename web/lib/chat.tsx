@@ -74,6 +74,10 @@ function removeOrderDetails(text: string, preview: Preview): string {
   return text.replace(preview.confirm_prompt, "Shall I place it?");
 }
 
+// The server ends a stuck answer after 45 seconds. This covers a connection that goes quiet without closing.
+const MAX_QUIET_SECONDS = 60;
+const NO_ANSWER_TEXT = "Genie took too long to answer. Please check your cart and orders, then try again.";
+
 /** Keeps the conversation while the user moves between screens. A page reload starts a new one. */
 export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { showCart, reload } = useCart();
@@ -124,18 +128,30 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       isSending.current = true;
       addMessage({ from: "user", text: shownAs });
       setProgress("Thinking");
+      const connection = new AbortController();
+      const stopWaiting = () => connection.abort();
+      let quietTimer = setTimeout(stopWaiting, MAX_QUIET_SECONDS * 1000);
+      let isAnswered = false;
       try {
-        const response = await sendRequest("/api/chat", "POST", { thread_id: threadId, message: text, voice });
+        const response = await sendRequest("/api/chat", "POST", { thread_id: threadId, message: text, voice }, connection.signal);
         const cards: Cards = {};
         for await (const event of readEvents(response)) {
+          clearTimeout(quietTimer);
+          quietTimer = setTimeout(stopWaiting, MAX_QUIET_SECONDS * 1000);
+          if (event.name === "message" || event.name === "error") isAnswered = true;
           handleEvent(event, cards);
           if (event.name === "speech") onSpeech?.(event.details as Speech);
         }
+        // The connection can also close early, for example when the server restarts.
+        if (!isAnswered) addMessage({ from: "genie", text: NO_ANSWER_TEXT, isProblem: true });
         // Placing an order empties the cart on the server.
         if (cards.order) await reload();
       } catch (error) {
-        addMessage({ from: "genie", text: getErrorMessage(error), isProblem: true });
+        // After an answer, a lost connection changes nothing for the user.
+        const reason = connection.signal.aborted ? NO_ANSWER_TEXT : getErrorMessage(error);
+        if (!isAnswered) addMessage({ from: "genie", text: reason, isProblem: true });
       } finally {
+        clearTimeout(quietTimer);
         isSending.current = false;
         setProgress(null);
         setSteps([]);

@@ -13,6 +13,7 @@ export type ToolAnswer = {
     error?: { message: string } | null;
     restaurants?: RestaurantResult[];
     alternatives?: DishSummary[];
+    filtered_note?: string | null;
     dishes?: MenuDish[];
     cart?: Cart | null;
     preview?: Preview | null;
@@ -47,7 +48,12 @@ function describeResult({ ok, result }: ToolAnswer): string {
     return count > 0 ? `Cart: ${countThings(count, "item")}, ₹${result.cart.subtotal}` : "The cart is empty";
   }
   if (result.restaurants?.length) return `Found ${countThings(result.restaurants.length, "restaurant")}`;
-  if (result.restaurants) return `No match, ${countThings(result.alternatives?.length ?? 0, "suggestion")}`;
+  if (result.restaurants) {
+    const suggestions = countThings(result.alternatives?.length ?? 0, "suggestion");
+    // The note reads "13 matching dishes hidden: 13 contain dairy." The dish exists, so "no match" would be wrong.
+    const reason = result.filtered_note?.match(/hidden: ([^.]+)\./)?.[1];
+    return reason ? `Left out: ${reason}. ${suggestions}` : `No match, ${suggestions}`;
+  }
   if (result.dishes?.length) {
     const allowed = result.dishes.filter((dish) => dish.allowed_for_you).length;
     return `${result.dishes.length} dishes, ${allowed} suit you`;

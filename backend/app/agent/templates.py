@@ -84,6 +84,11 @@ def build_no_allergen_note(allergens: set[str], profile_allergens: set[str], dis
     return f"{explain_avoided(allergens, profile_allergens)}, so I picked {dish_name} without {name_allergens(allergens)}."
 
 
+def build_only_without_note(allergens: set[str], profile_allergens: set[str]) -> str:
+    """The user asked for something they must avoid, so say why the suggestions are different."""
+    return f"{explain_avoided(allergens, profile_allergens)}, so I'll only show dishes without {name_allergens(allergens)}."
+
+
 def build_blocked_note(search_text: str | None, filtered_note: str, avoided: set[str], profile_allergens: set[str]) -> str:
     """Why the dish the user asked for is not offered. The reasons come from the search, never from a model."""
     reasons = re.findall(r"\d+ (contain [a-z_ ]+|don't fit [a-z ]+)", filtered_note)

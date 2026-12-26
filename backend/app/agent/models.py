@@ -1,5 +1,6 @@
 """The AI models, in order of preference. If one is busy, the next one answers."""
 
+import asyncio
 import logging
 import re
 import time
@@ -19,6 +20,10 @@ logger = logging.getLogger(__name__)
 
 # Google refuses a time limit below 10 seconds.
 MODEL_TIMEOUT_SECONDS = 10
+# A good answer takes one or two seconds. After this long, the next model is asked.
+MAX_MODEL_SECONDS = 6
+# All models together get this long for one step. Then the simple rules answer, so the user never waits forever.
+MAX_STEP_SECONDS = 12
 # After a model is over its limit or overloaded, don't ask it again for this long.
 REST_SECONDS = 60
 resting_until: dict[str, float] = {}
@@ -76,12 +81,18 @@ async def ask_models[Answer](
 
     Models whose name starts with `first` go to the front, for a step they are better at.
     """
+    # A model on your own computer is slower and has no replacement, so only the limit for the whole turn counts.
+    is_local = get_settings().llm_provider == "ollama"
+    step_ends_at = time.monotonic() + MAX_STEP_SECONDS
     for name, model in sorted(get_models().items(), key=lambda item: not item[0].startswith(first)):
         if resting_until.get(name, 0) > time.monotonic():
             continue
         started = time.monotonic()
+        if started >= step_ends_at and not is_local:
+            break
         try:
-            message = await model.bind_tools(tools, tool_choice=must_use).ainvoke(list(messages))
+            async with asyncio.timeout(None if is_local else min(MAX_MODEL_SECONDS, step_ends_at - started)):
+                message = await model.bind_tools(tools, tool_choice=must_use).ainvoke(list(messages))
             answer = read_answer(message)
         except Exception as error:  # Each provider raises its own error types, and any of them means "try the next".
             logger.warning("Model %s failed at %s: %s", name, step, type(error).__name__)

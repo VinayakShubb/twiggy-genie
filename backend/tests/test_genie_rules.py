@@ -1,7 +1,9 @@
 """Checks the parts of Genie that use no model and no database."""
 
 import asyncio
+import time
 from itertools import permutations
+from typing import Any
 
 import pytest
 from langchain_core.messages import AIMessage
@@ -174,6 +176,26 @@ class FakeModel:
         if self.error:
             raise self.error
         return AIMessage("ok")
+
+
+def test_models_that_hang_cannot_hold_up_the_chat(monkeypatch: pytest.MonkeyPatch) -> None:
+    class HangingModel(FakeModel):
+        async def ainvoke(self, messages: Any) -> AIMessage:
+            """Never answer."""
+            self.calls += 1
+            await asyncio.sleep(60)
+            raise AssertionError("The time limit did not work.")
+
+    hanging = {f"model#{number}": HangingModel() for number in range(10)}
+    monkeypatch.setattr(models, "get_models", lambda: hanging)
+    monkeypatch.setattr(models, "resting_until", {})
+    monkeypatch.setattr(models, "MAX_MODEL_SECONDS", 0.05)
+    monkeypatch.setattr(models, "MAX_STEP_SECONDS", 0.12)
+    started = time.monotonic()
+    with pytest.raises(models.AllModelsFailedError):
+        asyncio.run(models.ask_models("step", [], [], lambda message: message.content, lambda name, details: None))
+    assert time.monotonic() - started < 2
+    assert sum(model.calls for model in hanging.values()) < 10
 
 
 def test_an_overloaded_model_is_skipped_and_then_rested(monkeypatch: pytest.MonkeyPatch) -> None:

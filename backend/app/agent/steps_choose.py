@@ -98,6 +98,7 @@ async def let_model_choose(
 ) -> Choice | None:
     """The tool loop: the model picks from real dishes or searches again. None means no usable answer."""
     known_dishes = {dish["id"]: dish for dish in dishes}
+    is_blocked = state["search_result"]["alternatives_kind"] == "blocked"
     title = "Dishes that match" if state["search_result"]["restaurants"] else "No exact match. The closest dishes"
     findings = (
         f"The user is in {profile['city']} and eats {profile['diet']} food.\n{title}: {shorten_dishes_for_model(dishes)}"
@@ -119,12 +120,15 @@ async def let_model_choose(
         except AllModelsFailedError:
             return None
         if call["name"] != "search_dishes":
-            choice = read_choice(call, known_dishes, state["message"], avoided, state["search_result"]["alternatives_kind"] == "blocked")
+            choice = read_choice(call, known_dishes, state["message"], avoided, is_blocked)
             if choice:
                 return choice
             findings += "\nThat dish_id was not in the results. Use one that is."
             continue
         for name in list(call["args"].get("names") or [])[:MAX_SEARCHES_PER_CALL]:
+            if is_blocked and get_words(str(name)) == get_words(state["intent"]["search_text"] or ""):
+                # The first search already showed that this dish isn't suitable for the user.
+                continue
             found = await search(state, runtime, str(name)[:100])
             # Two of each are enough to choose from, and short results save tokens.
             new_dishes = drop_old_dishes(list_dishes(found), old_names)[:2] if found["ok"] else []
@@ -204,6 +208,7 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     profile, usual_names = user["profile"], [dish["name"] for dish in user["usual_dishes"]]
     allergies = set(profile["allergens"])
     avoided = allergies | set(state.get("stated_allergens", []))
+    refused_allergens = find_wanted_allergens(state["message"]) & avoided
     pick_tool = SUGGEST_TOOL if wants_options else ADD_TOOL
     choice = await let_model_choose(state, runtime, dishes, pick_tool, profile, old_names, avoided, usual_names)
 
@@ -213,6 +218,8 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
         reason = ""
         if kind == "blocked":
             reason = templates.build_blocked_note(wanted, result["filtered_note"], avoided, allergies)
+        elif refused_allergens:
+            reason = templates.build_only_without_note(refused_allergens, allergies)
         elif choice and choice.missing_dish:
             reason = await explain_missing_dish(state, runtime, choice.missing_dish, profile, avoided)
         elif not is_exact and wanted and (kind == "popular" or not choice):
@@ -236,8 +243,8 @@ async def choose(state: ChatState, runtime: Runtime[ChatContext]) -> ChatState:
     words = choice.words if choice and not limits else None
     if limits:
         words = " ".join([*limits, templates.build_pick_note(dish)])
-    if refused := find_wanted_allergens(state["message"]) & avoided:
-        note = templates.build_no_allergen_note(refused, allergies, get_base_name(dish))
+    if refused_allergens:
+        note = templates.build_no_allergen_note(refused_allergens, allergies, get_base_name(dish))
         words = f"{note} {words or ''}".strip()
     added = await add_dish(state, runtime, dish, words)
     # An older list has nothing to do with this dish.

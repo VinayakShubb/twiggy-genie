@@ -10,7 +10,7 @@ import httpx
 import pytest
 from langchain_core.messages import AIMessage
 
-from app.agent import steps_changes, steps_choose, steps_food, steps_talk
+from app.agent import run, steps_changes, steps_choose, steps_food, steps_talk
 from app.agent.models import AllModelsFailedError
 from app.config import get_settings
 from app.services import clock
@@ -142,6 +142,30 @@ async def test_blocked_dish_gets_alternatives(create_token: CreateToken, say: Sa
     assert "Fish Fry" in turn["options"]["dishes"][0]["name"]
     picked = await say(token, "the first one")
     assert "Fish Fry" in picked["preview"]["items"][0]["name"]
+
+
+async def test_a_wish_for_an_allergen_is_explained(create_token: CreateToken, say: Say, model_answers: dict) -> None:
+    token = await create_token("nonveg", ["dairy"], "Bengaluru")
+    model_answers["understand"] = [fill_form(action="find_food", search_text="milk product")]
+    turn = await say(token, "i craving some milk product")
+    assert turn["text"].startswith("You're allergic to dairy, so")
+    assert all("dairy" not in dish["allergens"] for dish in turn["options"]["dishes"])
+
+
+async def test_a_turn_that_hangs_ends_and_frees_the_chat(
+    client: httpx.AsyncClient, create_token: CreateToken, say: Say, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def hang(*args: Any, **kwargs: Any) -> None:
+        await asyncio.sleep(60)
+
+    token = await create_token("veg")
+    with monkeypatch.context() as patch:
+        patch.setattr(run, "MAX_TURN_SECONDS", 0.3)
+        patch.setattr(steps_food, "ask_models", hang)
+        body = {"thread_id": "chat", "message": "something nice"}
+        response = await client.post("/api/chat", json=body, headers=build_auth_header(token))
+    assert "event: error" in response.text and "event: done" in response.text
+    assert (await say(token, "hello"))["text"]
 
 
 async def test_an_allergic_user_hears_why_there_are_no_peanuts(create_token: CreateToken, say: Say, model_answers: dict) -> None:
