@@ -148,7 +148,7 @@ export default function AboutPage() {
         </Reveal>
       </section>
 
-      <FinalCall title="Hungry already?" />
+      <FinalCall />
     </>
   );
 }

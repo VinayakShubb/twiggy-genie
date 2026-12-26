@@ -1,16 +1,12 @@
 import { preload } from "react-dom";
+import { AllergyMoment } from "@/components/marketing/AllergyMoment";
 import { Cities } from "@/components/marketing/Cities";
 import { Faq } from "@/components/marketing/Faq";
 import { FinalCall } from "@/components/marketing/FinalCall";
 import { Hero } from "@/components/marketing/Hero";
-import { HowItWorks } from "@/components/marketing/HowItWorks";
-import { LaterSection } from "@/components/marketing/LaterSection";
-import { MenuInNumbers } from "@/components/marketing/MenuInNumbers";
-import { PeopleAsk } from "@/components/marketing/PeopleAsk";
-import { SafetyPromise } from "@/components/marketing/SafetyPromise";
+import { Moods } from "@/components/marketing/Moods";
+import { OrderStory } from "@/components/marketing/OrderStory";
 import { SmoothScroll } from "@/components/marketing/SmoothScroll";
-import { Specialities } from "@/components/marketing/Specialities";
-import { VoiceShowcase } from "@/components/marketing/VoiceShowcase";
 import { getStillPicture, MOODS } from "@/lib/moods";
 import { buildMetadata } from "@/lib/site";
 
@@ -28,37 +24,17 @@ export const metadata = {
 
 /** The home page of the public site. People who are logged in see it too, with a button that takes them back to Genie. */
 export default function LandingPage() {
-  preload(getStillPicture(MOODS[0]), { as: "image", fetchPriority: "high" });
+  // The first chat in the hero is a spicy one.
+  preload(getStillPicture(MOODS[1]), { as: "image", fetchPriority: "high" });
   return (
     <>
       <Hero />
-      <LaterSection>
-        <MenuInNumbers />
-      </LaterSection>
-      <LaterSection>
-        <HowItWorks />
-      </LaterSection>
-      <LaterSection>
-        <Specialities />
-      </LaterSection>
-      <LaterSection>
-        <VoiceShowcase />
-      </LaterSection>
-      <LaterSection>
-        <SafetyPromise />
-      </LaterSection>
-      <LaterSection>
-        <PeopleAsk />
-      </LaterSection>
-      <LaterSection>
-        <Cities />
-      </LaterSection>
-      <LaterSection>
-        <Faq />
-      </LaterSection>
-      <LaterSection>
-        <FinalCall />
-      </LaterSection>
+      <OrderStory />
+      <Moods />
+      <AllergyMoment />
+      <Cities />
+      <Faq />
+      <FinalCall />
       <SmoothScroll />
     </>
   );

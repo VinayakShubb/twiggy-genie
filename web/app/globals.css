@@ -610,3 +610,432 @@
     transform: translateY(-60%) rotate(-14deg) scale(0.6);
   }
 }
+
+/* One order, told while the visitor scrolls. */
+.story {
+  --phone: min(21rem, 86vw);
+  display: grid;
+  justify-items: center;
+  gap: 3rem;
+  overflow: clip;
+  padding: 5rem 1.25rem;
+  @media (width >= 64rem) {
+    --phone: min(24rem, (100dvh - 7.5rem) * 0.484);
+    position: relative;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+    height: 100dvh;
+    min-height: 36rem;
+    padding: 4.5rem max(2rem, calc(50% - 41rem)) 0;
+  }
+}
+.story-steps {
+  position: relative;
+  display: grid;
+  gap: 1.75rem;
+  width: 100%;
+  max-width: 27rem;
+}
+/* It runs behind the numbers, from the middle of the first one to the middle of the last one. */
+.story-line {
+  position: absolute;
+  top: 2.5rem;
+  bottom: 2.5rem;
+  left: 1.6rem;
+  width: 2px;
+  background: var(--color-warm);
+  transform-origin: top;
+}
+.story-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 3.4rem 1fr;
+  gap: 1rem;
+  align-items: center;
+  min-height: 5rem;
+}
+.story-number {
+  position: relative;
+  padding-block: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  /* Hides the line behind the number, also while the number itself is dim. */
+  background: var(--color-page);
+}
+.story-digit {
+  display: block;
+  color: var(--color-page);
+  -webkit-text-stroke: 1.5px var(--color-ink);
+}
+.story-fill {
+  position: absolute;
+  inset: 0;
+  padding-block: 0.35rem;
+  color: var(--color-warm);
+  -webkit-text-stroke: 1.5px var(--color-warm);
+}
+.story-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.1vw, 1.95rem);
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.story-tracking,
+.story-food {
+  display: none;
+}
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  .story-tracking {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--spacing) * 5);
+    padding: calc(var(--spacing) * 15) calc(var(--spacing) * 5) 0;
+    opacity: 0;
+    & > svg {
+      height: 36%;
+      flex-shrink: 0;
+    }
+  }
+  .story-food {
+    position: absolute;
+    inset: 0 0 0 calc(50% + var(--phone) / 2);
+    display: block;
+    & > * {
+      position: absolute;
+    }
+  }
+  .story-plate {
+    top: 50%;
+    right: -9rem;
+    width: min(38vw, 36rem);
+    max-width: none;
+    margin-top: max(-19vw, -18rem);
+    border-radius: 50%;
+  }
+  .story-price,
+  .story-haan {
+    top: 38%;
+    left: 1rem;
+    opacity: 0;
+    font-family: var(--font-display);
+    font-size: min(11vw, 11rem);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.05em;
+    text-shadow: 0 8px 40px rgb(0 0 0 / 0.55);
+  }
+  .story-haan {
+    font-size: min(9.5vw, 9rem);
+    color: var(--color-warm);
+  }
+  .story-scooter {
+    right: 2vw;
+    bottom: 12%;
+    width: min(28vw, 26rem);
+    opacity: 0;
+  }
+}
+
+
+/* The six moods, side by side. */
+.moods {
+  overflow: clip;
+}
+.moods-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 82vw;
+  gap: 0.75rem;
+  overflow-x: auto;
+  padding: 0 1.25rem 1rem;
+  scroll-padding: 1.25rem;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  @media (width >= 64rem) {
+    grid-auto-columns: auto;
+    gap: 0;
+    padding: 0;
+  }
+}
+@media (width >= 64rem) and (prefers-reduced-motion: no-preference) {
+  .moods-track,
+  .moods-strip {
+    display: flex;
+    width: max-content;
+    height: 100dvh;
+    overflow: visible;
+  }
+}
+.moods-title {
+  align-self: center;
+  padding: 3rem 1.25rem 2rem;
+  font-family: var(--font-display);
+  font-size: 17vw;
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  @media (width >= 64rem) {
+    flex: none;
+    width: 46vw;
+    padding: 4.5rem 0 0 max(2rem, calc(50vw - 40rem));
+    font-size: 9.5vw;
+  }
+}
+.mood-panel {
+  position: relative;
+  flex: none;
+  height: 74dvh;
+  max-height: 40rem;
+  overflow: clip;
+  scroll-snap-align: start;
+  @media (width >= 64rem) {
+    height: 100dvh;
+    max-height: none;
+  }
+}
+.mood-photo {
+  position: absolute;
+  top: 0;
+  left: -8%;
+  width: 116%;
+  max-width: none;
+  height: 100%;
+  object-fit: cover;
+}
+/* A shadow only behind the words, so the rest of the photo keeps its own light. */
+.mood-words {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 9rem 1.25rem 1.5rem;
+  background: linear-gradient(to top, rgb(10 8 6 / 0.92), rgb(10 8 6 / 0.7) 45%, transparent);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.6);
+  @media (width >= 64rem) {
+    padding: 12rem 3rem 3rem;
+  }
+}
+.mood-words-top {
+  @media (width >= 64rem) {
+    inset: 0 0 auto;
+    padding: 5.5rem 3rem 12rem;
+    background: linear-gradient(to bottom, rgb(10 8 6 / 0.92), rgb(10 8 6 / 0.7) 45%, transparent);
+  }
+}
+.mood-name {
+  font-family: var(--font-display);
+  font-size: 13vw;
+  font-weight: 700;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  @media (width >= 64rem) {
+    font-size: 6.6vw;
+  }
+}
+
+/* The dish that is stopped, and the three that may come in. */
+.allergy {
+  overflow: clip;
+  padding: 7rem 1.25rem 5rem;
+  background: #0e0e10;
+  @media (width >= 64rem) {
+    position: relative;
+    height: 100dvh;
+    min-height: 36rem;
+    padding: 0;
+  }
+}
+.allergy-text {
+  font-family: var(--font-display);
+  font-size: clamp(1.9rem, 3.5vw, 3.6rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  @media (width >= 64rem) {
+    position: absolute;
+    bottom: 11vh;
+    left: max(2rem, calc(50% - 41rem));
+    z-index: 1;
+    max-width: 11.5em;
+  }
+}
+.allergy-stage {
+  position: relative;
+  margin-top: 3rem;
+  @media (width >= 64rem) {
+    position: absolute;
+    inset: 4.5rem 0 0 44%;
+    margin: 0;
+  }
+}
+.allergy-dish {
+  position: relative;
+  width: 74%;
+  margin-inline: auto;
+  aspect-ratio: 5 / 6;
+  rotate: -3deg;
+  @media (width >= 64rem) {
+    position: absolute;
+    top: 7%;
+    left: 12%;
+    width: auto;
+    height: 82%;
+  }
+}
+.allergy-cross {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  height: 88%;
+  overflow: visible;
+  color: #ff4a3d;
+}
+.allergy-no {
+  position: absolute;
+  top: 12rem;
+  left: 0;
+  font-family: var(--font-display);
+  font-size: 21vw;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  text-shadow: 0 6px 40px rgb(0 0 0 / 0.6);
+  @media (width >= 64rem) {
+    top: 12%;
+    left: -22%;
+    font-size: 14vw;
+  }
+}
+.allergy-safe {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+/* With motion, the safe dishes land where the stopped one was. */
+@media (prefers-reduced-motion: no-preference) {
+  .allergy-stage {
+    min-height: 27rem;
+  }
+  .allergy-safe {
+    position: absolute;
+    inset: 0;
+    display: block;
+    margin: 0;
+    & > li {
+      position: absolute;
+    }
+    & > :nth-child(1) {
+      top: 4%;
+      left: 0;
+      width: 42%;
+    }
+    & > :nth-child(2) {
+      top: 26%;
+      left: 48%;
+      width: 50%;
+    }
+    & > :nth-child(3) {
+      top: 58%;
+      left: 9%;
+      width: 34%;
+    }
+  }
+}
+/* Without motion the stopped dish has not left, so the safe ones stand next to it instead of on top of it. */
+@media (width >= 64rem) and (prefers-reduced-motion: reduce) {
+  .allergy-safe > li {
+    position: absolute;
+  }
+  .allergy-dish {
+    left: -4%;
+    height: 52%;
+  }
+  .allergy-no {
+    display: none;
+  }
+  .allergy-safe > :nth-child(1) {
+    top: 10%;
+    left: 62%;
+    width: 28%;
+  }
+  .allergy-safe > :nth-child(2) {
+    top: 56%;
+    left: 66%;
+    width: 26%;
+  }
+  .allergy-safe > :nth-child(3) {
+    top: 62%;
+    left: 34%;
+    width: 24%;
+  }
+}
+
+.cities {
+  display: grid;
+  gap: 3rem;
+  padding-block: 7rem 3rem;
+  @media (width >= 64rem) {
+    grid-template-columns: 1fr auto;
+    padding-block: 12rem 6rem;
+  }
+}
+.city {
+  width: max-content;
+  font-family: var(--font-display);
+  font-size: 13vw;
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.045em;
+  @media (width >= 64rem) {
+    font-size: 9vw;
+  }
+}
+.city-counts {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  @media (width >= 64rem) {
+    position: sticky;
+    top: 50dvh;
+    flex-direction: column;
+    justify-content: start;
+    align-self: start;
+    gap: 1.75rem;
+    /* As wide as "3,000", so nothing moves while the numbers grow. */
+    min-width: 15rem;
+  }
+}
+
+.final {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 100dvh;
+  overflow: clip;
+  padding: 5rem 0 3rem;
+}
+.final-word {
+  font-family: var(--font-display);
+  font-size: min(27vw, 46dvh);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--color-warm);
+}
+.final-genie {
+  width: min(72vw, 62dvh);
+  margin: -9vw 0 1.5rem;
+  @media (width >= 64rem) {
+    width: min(36vw, 52dvh);
+    margin-top: -13dvh;
+  }
+}
