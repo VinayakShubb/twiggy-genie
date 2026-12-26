@@ -24,6 +24,8 @@ export function SiteNav() {
   useMotionValueEvent(scrollY, "change", (pixels) => setIsScrolled(pixels > GLASS_AFTER));
 
   const isLoggedIn = session.status === "logged-in";
+  // Both buttons open the log in page, so they would do nothing there.
+  const isAccountPage = pathname === "/login" || pathname === "/signup";
   const closeDrawer = () => drawer.current!.close();
 
   return (
@@ -49,12 +51,12 @@ export function SiteNav() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          {!isLoggedIn && (
+          {!isLoggedIn && !isAccountPage && (
             <Link href="/login" className="hidden min-h-11 items-center px-3 font-semibold hover:text-warm sm:flex">
               Log in
             </Link>
           )}
-          <GenieButton className="min-h-11! px-4!" />
+          {!isAccountPage && <GenieButton className="min-h-11! px-4!" />}
           <button
             aria-label="Open the menu"
             onClick={() => drawer.current!.showModal()}
