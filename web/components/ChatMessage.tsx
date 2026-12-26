@@ -3,19 +3,26 @@
 import Link from "next/link";
 import { useChat, type ChatMessage } from "@/lib/chat";
 import { formatPrice, STATUS_NAMES } from "@/lib/format";
-import type { Order, Preview } from "@/lib/types";
+import type { Order, OrderStatus, Preview } from "@/lib/types";
+import { useLiveOrder } from "@/lib/useLiveOrder";
 import { DeliveryFacts } from "./DeliveryFacts";
 import { DishCard } from "./DishCard";
 import { OrderLines } from "./OrderLines";
+import { ToolSteps } from "./ToolSteps";
 
 /** Quick answers that make sense under an order card and under a placed order. */
 const PREVIEW_REPLIES = ["Make it two", "Something less spicy", "Is it filling?"];
 const ORDER_REPLIES = ["Where is my order?"];
 
-type Props = { message: ChatMessage; isLatest: boolean };
+type Props = {
+  message: ChatMessage;
+  isLatest: boolean;
+  /** No later message shows the same order, so this card follows it live. */
+  isNewestOfOrder: boolean;
+};
 
 /** One message with its cards. Only the latest one keeps its buttons, because older offers may have changed. */
-export function ChatMessageView({ message, isLatest }: Props) {
+export function ChatMessageView({ message, isLatest, isNewestOfOrder }: Props) {
   const { send, progress } = useChat();
   const canAnswer = isLatest && progress === null;
   const replies = message.preview ? PREVIEW_REPLIES : message.order ? ORDER_REPLIES : [];
@@ -36,7 +43,8 @@ export function ChatMessageView({ message, isLatest }: Props) {
         </DishCard>
       ))}
       {message.preview && <PreviewCard preview={message.preview} canAnswer={canAnswer} />}
-      {message.order && <OrderCard order={message.order} />}
+      {message.order && <OrderCard order={message.order} isFollowed={isNewestOfOrder} />}
+      {message.steps && message.steps.length > 0 && <ToolSteps steps={message.steps} />}
       {canAnswer && !message.preview && isYesNoQuestion(message) && (
         <div className="flex gap-2">
           <button className="chip" onClick={() => send("yes", "Yes")}>
@@ -87,18 +95,33 @@ function PreviewCard({ preview, canAnswer }: { preview: Preview; canAnswer: bool
   );
 }
 
-function OrderCard({ order }: { order: Order }) {
+const DELIVERY_STEPS: OrderStatus[] = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
+
+/** An order in the chat. Its status changes by itself while the food is on the way. */
+function OrderCard({ order: orderInMessage, isFollowed }: { order: Order; isFollowed: boolean }) {
+  const order = useLiveOrder(orderInMessage, isFollowed);
+  const currentStep = DELIVERY_STEPS.indexOf(order.status);
   return (
-    <div className="flex w-full max-w-xl items-center justify-between gap-4 glass rounded-2xl p-4">
-      <div>
-        <p className="font-semibold">{order.restaurant_name}</p>
-        <p className="text-muted">
-          {STATUS_NAMES[order.status]} · {formatPrice(order.total)}
-        </p>
+    <div className="flex w-full max-w-xl flex-col gap-3.5 glass rounded-2xl p-4">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <p className="font-semibold">{order.restaurant_name}</p>
+          <p role="status" className="text-muted">
+            {STATUS_NAMES[order.status]} · {formatPrice(order.total)}
+            {order.eta_remaining_minutes > 0 && ` · ${order.eta_remaining_minutes} min left`}
+          </p>
+        </div>
+        <Link href={`/orders/${order.id}`} className="button-outline shrink-0">
+          View order
+        </Link>
       </div>
-      <Link href={`/orders/${order.id}`} className="button-outline shrink-0">
-        View order
-      </Link>
+      {order.status !== "CANCELLED" && (
+        <div aria-hidden="true" className="grid grid-cols-5 gap-1.5">
+          {DELIVERY_STEPS.map((step, index) => (
+            <span key={step} className={`h-1 rounded-full transition-colors duration-500 ${index <= currentStep ? "bg-good" : "bg-white/14"}`} />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

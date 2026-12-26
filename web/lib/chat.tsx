@@ -5,6 +5,7 @@ import { getErrorMessage, sendRequest, type Heard } from "./api";
 import { useCart } from "./cart";
 import { readEvents, type StreamEvent } from "./sse";
 import type { Speech } from "./sound";
+import { finishStep, startStep, type ToolAnswer, type ToolCall, type ToolStep } from "./toolSteps";
 import type { Cart, DishSummary, Order, Preview } from "./types";
 
 /** One bubble in the chat, with the cards that belong to it. */
@@ -15,11 +16,13 @@ export type ChatMessage = {
   dishes?: DishSummary[];
   preview?: Preview;
   order?: Order;
+  /** The tools Genie used for this answer. */
+  steps?: ToolStep[];
   /** Something went wrong, so Genie looks worried. */
   isProblem?: boolean;
 };
 
-type Cards = Pick<ChatMessage, "dishes" | "preview" | "order">;
+type Cards = Pick<ChatMessage, "dishes" | "preview" | "order" | "steps">;
 
 /** What the server needs to know to answer aloud, see VoiceTurn in schemas.py. */
 type VoiceTurn = {
@@ -33,6 +36,8 @@ type Chat = {
   messages: ChatMessage[];
   /** What Genie is doing right now, or null when it is waiting for the user. */
   progress: string | null;
+  /** The tools used so far for the answer that is still coming. */
+  steps: ToolStep[];
   /** Send a message. `shownAs` is what the bubble says when a button sends something shorter. */
   send: (text: string, shownAs?: string) => Promise<void>;
   /** Send a message from the voice agent. The spoken answer comes before the promise ends. */
@@ -74,6 +79,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   const { showCart, reload } = useCart();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
+  const [steps, setSteps] = useState<ToolStep[]>([]);
   const [threadId, setThreadId] = useState(() => crypto.randomUUID());
   // A ref changes at once, so a double tap can't send twice.
   const isSending = useRef(false);
@@ -86,7 +92,17 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   /** Show one event. Cards arrive before the sentence they belong to, so they are collected first. */
   const handleEvent = useCallback(
     ({ name, details }: StreamEvent, cards: Cards) => {
-      if (name === "tool_call") setProgress(PROGRESS_TEXTS[(details as { name: string }).name] ?? "Thinking");
+      if (name === "tool_call") {
+        const call = details as ToolCall;
+        setProgress(PROGRESS_TEXTS[call.name] ?? "Thinking");
+        cards.steps = [...(cards.steps ?? []), startStep(call)];
+        setSteps(cards.steps);
+      }
+      if (name === "tool_result") {
+        const answer = details as ToolAnswer;
+        cards.steps = cards.steps?.map((step) => (step.id === answer.id ? finishStep(step, answer) : step));
+        setSteps(cards.steps ?? []);
+      }
       if (name === "cart") showCart(details as Cart);
       if (name === "options") cards.dishes = (details as { dishes: DishSummary[] }).dishes;
       if (name === "preview") cards.preview = details as Preview;
@@ -122,6 +138,7 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
       } finally {
         isSending.current = false;
         setProgress(null);
+        setSteps([]);
       }
     },
     [addMessage, handleEvent, reload, threadId],
@@ -147,8 +164,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ messages, progress, send, sendSpoken: sendNow, setTakeOver, startOver }),
-    [messages, progress, send, sendNow, setTakeOver, startOver],
+    () => ({ messages, progress, steps, send, sendSpoken: sendNow, setTakeOver, startOver }),
+    [messages, progress, steps, send, sendNow, setTakeOver, startOver],
   );
   return <ChatContext value={value}>{children}</ChatContext>;
 }

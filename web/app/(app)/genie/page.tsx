@@ -24,7 +24,7 @@ import { useVoiceAgent } from "@/lib/voiceAgent";
  * The message box is the same one all along, so it keeps its focus.
  */
 export default function GeniePage() {
-  const { messages, progress, send, startOver } = useChat();
+  const { messages, progress, steps, send, startOver } = useChat();
   const { mood, moodIndex, setMoodIndex } = useMood();
   const [isChatOpen, setIsChatOpen] = useState(messages.length > 0);
   const [isTyping, setIsTyping] = useState(false);
@@ -105,7 +105,7 @@ export default function GeniePage() {
                 )}
               </div>
               {hasMessages ? (
-                <ChatScroll newest={`${messages.length} ${progress} ${isTalking}`}>
+                <ChatScroll newest={`${messages.length} ${progress} ${steps.length} ${isTalking}`}>
                   <Conversation />
                   {/* Genie stands after the last message and scrolls with it, so it never covers a button. */}
                   {!isTalking && <GenieStatus mood={mood} feeling={feeling} pokes={messages.length} progress={progress} />}

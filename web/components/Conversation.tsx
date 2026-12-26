@@ -3,10 +3,11 @@
 import { useChat, type ChatMessage } from "@/lib/chat";
 import type { Feeling } from "@/lib/genieFace";
 import { ChatMessageView } from "./ChatMessage";
+import { ToolStepList } from "./ToolSteps";
 
 /** Everything said so far. */
 export function Conversation() {
-  const { messages } = useChat();
+  const { messages, progress, steps } = useChat();
 
   return (
     <>
@@ -14,9 +15,14 @@ export function Conversation() {
       <div role="log" aria-label="Conversation" className="flex flex-1 flex-col gap-6">
         {messages.map((message, index) => (
           <div key={message.id} className="animate-[rise_.35s_both]">
-            <ChatMessageView message={message} isLatest={index === messages.length - 1} />
+            <ChatMessageView
+              message={message}
+              isLatest={index === messages.length - 1}
+              isNewestOfOrder={!messages.slice(index + 1).some((later) => later.order?.id === message.order?.id)}
+            />
           </div>
         ))}
+        {progress !== null && steps.length > 0 && <ToolStepList steps={steps} />}
       </div>
     </>
   );

@@ -29,7 +29,7 @@ export function forgetToken(): void {
 }
 
 /** Send a request and return the raw response. The chat needs it raw, because its answer arrives in pieces. */
-export async function sendRequest(path: string, method = "GET", body?: unknown): Promise<Response> {
+export async function sendRequest(path: string, method = "GET", body?: unknown, signal?: AbortSignal): Promise<Response> {
   // A recording is sent as it is, and everything else as JSON.
   const isRecording = body instanceof Blob;
   const headers: Record<string, string> = { "Content-Type": isRecording ? body.type : "application/json" };
@@ -38,7 +38,7 @@ export async function sendRequest(path: string, method = "GET", body?: unknown):
 
   let response: Response;
   try {
-    response = await fetch(path, { method, headers, body: isRecording ? body : JSON.stringify(body) });
+    response = await fetch(path, { method, headers, body: isRecording ? body : JSON.stringify(body), signal });
   } catch {
     throw new ApiError(0, "OFFLINE", "We can't reach Twiggy right now. Check your connection and try again.");
   }

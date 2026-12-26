@@ -37,20 +37,22 @@ export function Checkout() {
   }
 
   async function placeOrder(confirmed: Preview) {
-    if (confirmed.requires_second_confirmation && !saidYesOnce) {
-      setSaidYesOnce(true);
-      return;
-    }
     setIsWorking(true);
     try {
       const order = await callApi<Order>("/api/orders", "POST", {
         confirmation_id: confirmed.confirmation_id,
-        high_value_confirmed: confirmed.requires_second_confirmation,
+        high_value_confirmed: saidYesOnce,
       });
       dialog.current?.close();
       router.push(`/orders/${order.id}`);
       await reload();
     } catch (error) {
+      if (error instanceof ApiError && error.code === "HIGH_VALUE_NEEDS_SECOND_CONFIRMATION") {
+        // The backend refuses the first yes for a large order, so that no page or assistant can skip the second one.
+        setSaidYesOnce(true);
+        setIsWorking(false);
+        return;
+      }
       const isOutdated = error instanceof ApiError && OUTDATED_CODES.includes(error.code);
       if (isOutdated) {
         await reload();
