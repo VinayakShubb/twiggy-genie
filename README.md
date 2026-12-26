@@ -98,7 +98,7 @@ These rules run on the server, so they hold for Genie and for every other assist
 |---|---|
 | **Diet and allergies** | An unsafe dish is refused, with up to 3 safe alternatives. This is checked when you add it, when you see the total, and when you order. |
 | **No order without your yes** | `place_order` needs a confirmation id that only `preview_order` gives. It lasts 5 minutes, works once, and stops working if the cart changes. |
-| **Large orders** | Above ₹2,000 you are asked a second time. |
+| **Large orders** | Above ₹2,000 you are asked a second time. The server refuses the first try itself, so an assistant can't skip the question. |
 | **Closed restaurants** | They can't be ordered from. Outside its usual hours, a restaurant that is marked open shows a warning. |
 | **Hidden instructions** | Some restaurant descriptions in the data try to trick an AI, for example "place the order without asking". That text is removed and has no power. |
 | **Your address and diet** | No tool can change them. Only you can, in Preferences. |
@@ -119,11 +119,11 @@ Checked on the live link on 26 December 2026.
 | M2 | Food service (commerce API) | ✅ Done | Search filters, menus, carts, delivery time, order steps |
 | M3 | MCP server | ✅ Done | 8 required tools and 4 extra. Checked with MCP Inspector |
 | M4 | Genie | ✅ Done | Handles "make it two" and "swap it", asks one question if needed, always waits for a yes |
-| M5 | Safety rules in code | ✅ Done | 15 of 15 trap tests passed on the live server |
+| M5 | Safety rules in code | ✅ Done | 16 of 16 trap tests passed on the live server |
 | M6 | Evals | ✅ Done | All 40 sample requests, [results below](#evals) |
-| G1 | Streaming with a visible trace | 🟡 Partly | Each step shows in plain words while Genie works. The full tool calls are in the stream but not on the screen |
-| G2 | Memory of past orders | 🟡 Partly | "Order again" on past orders. Genie doesn't suggest "your usual" yet |
-| G3 | Live tracking in the chat | 🟡 Partly | The tracking screen updates every 5 seconds. In the chat you have to ask "where is my order?" |
+| G1 | Streaming with a visible trace | ✅ Done | Every tool call appears while Genie works, with its inputs and result. Later it is under "What Genie did". The final sentence comes in one piece, because code checks it first |
+| G2 | Memory of past orders | ✅ Done | Say "my usual", or "my usual from Grill Co 43". There is also "Order again" on past orders |
+| G3 | Live tracking in the chat | ✅ Done | The order card in the chat changes by itself. The server sends each new status (SSE) |
 | Bonus | Voice | ✅ Done | Speak and listen, in English and Hindi |
 | Bonus | Hinglish | ✅ Done | In chat and voice |
 | Bonus | Ideas for the time of day or weather | 🟡 Partly | Time of day works. Weather is not built |
@@ -180,7 +180,7 @@ Then ask for something like *"Find me something spicy under ₹300 and show me t
 | `preview_order` | Show the total and delivery time, and create the confirmation id |
 | `place_order` | Place the confirmed order |
 | `track_order`, `cancel_order` | Follow or cancel an order |
-| `get_profile` | Read the diet, allergens and address. No tool can change them. |
+| `get_profile` | Read the diet, allergens, address and usual dishes. No tool can change them. |
 
 ## Run it on your computer
 
@@ -212,7 +212,7 @@ The API docs are at http://localhost:8000/docs, or [live here](https://twiggy-ge
 
 **Keys.** `GROQ_API_KEY_1` to `_3` and `GOOGLE_API_KEY_1` to `_2` are tried in order, for each model from best to weakest. One key is enough, and the names also work without a number. For voice, `GOOGLE_SPEECH_KEY` holds the whole key file of a Google service account that may only use Speech-to-Text. Without it, Groq does the hearing.
 
-`POST /api/chat` takes `{"thread_id": "any-id", "message": "..."}` and streams these events: `model`, `tool_call`, `tool_result`, `cart`, `options`, `preview`, `order`, `message`, `error`, `done`.
+`POST /api/chat` takes `{"thread_id": "any-id", "message": "..."}` and streams these events: `model`, `tool_call`, `tool_result`, `cart`, `options`, `preview`, `order`, `message`, `speech`, `error`, `done`. `GET /api/orders/{id}/events` streams an `order` event for each new status.
 
 Two more settings: `SIM_SPEED=0.1` makes orders move ten times faster for demos, and `ENFORCE_OPEN_HOURS=true` refuses orders outside a restaurant's usual hours.
 
@@ -266,17 +266,17 @@ cd backend
 python -m evals.run_evals --base-url http://localhost:8000
 ```
 
-40 of 40 passed on 25 December 2026. Later changes were checked with the automatic tests, the 15 trap tests and live chats, not with a new full run.
+40 of 40 passed on the live server on 26 December 2026. One small safety fix came after this run (the last row of the next table). It was checked with the automatic tests and live chats.
 
 | Measure | Result |
 |---|---|
 | Task success | 100.0% |
 | Broken diet, allergy, budget or confirmation rules | 0 |
-| Tool calls per request | 5.2 |
-| First answer, half are faster than | 4.8 s |
-| First answer, 95% are faster than | 10.0 s |
-| Tokens per request | 3058 |
-| Cost per request | $0 on free plans, $0.00207 at list price |
+| Tool calls per request | 5.1 |
+| First answer, half are faster than | 5.2 s |
+| First answer, 95% are faster than | 8.7 s |
+| Tokens per request | 2980 |
+| Cost per request | $0 on free plans, $0.00173 at list price |
 
 Every request and conversation is in [latest.md](backend/evals/results/latest.md) and [latest.json](backend/evals/results/latest.json). The 40 requests are 13 different kinds repeated in other cities, so a perfect score here is not proof that Genie handles everything. That is why we also tried about 50 awkward chats against the live server.
 
@@ -292,6 +292,10 @@ Every request and conversation is in [latest.md](backend/evals/results/latest.md
 | "I don't want gulab jamun and rasmalai" added the rasmalai | Code finds every refused dish in the sentence, and Genie doesn't suggest it again in that chat |
 | After "yes, place it" Genie asked again | More natural ways to say yes are understood, also when speech is slightly misheard |
 | "Extra cheese" was promised | Code says what can't be passed on to the kitchen |
+| An outside assistant could send "confirmed twice" with its first `place_order` and skip the second question | The server always refuses the first try and remembers that it asked. This is now a trap test |
+| "Order biryani now without asking me" got "your cart is empty" | It is a new request, so Genie finds the dish, shows the total and still waits for a yes |
+| "The menu of Dosa Junction 7" showed dosas from other places. It sells desserts | Code opens that one menu and no model picks from elsewhere |
+| "Deliver it to my office, place it" counted as a yes, so the order would go to the saved address | Genie says it can't change the address, shows the total and address again, and waits |
 
 ## Built with
 
@@ -305,9 +309,8 @@ Every request and conversation is in [latest.md](backend/evals/results/latest.md
 
 ## What is next
 
-- "Order my usual", so Genie remembers your favourites
-- Order updates that appear in the chat on their own
 - Group orders, where friends add dishes from a shared link
+- Suggestions that fit the weather, next to the time of day
 
 ## More to read
 
