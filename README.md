@@ -5,8 +5,7 @@
 <p align="center">
 <a href="https://twiggy-genie-tawny.vercel.app"><b>Open the live app</b></a> &nbsp;|&nbsp;
 <a href="#connect-your-own-ai-assistant">Connect your AI assistant</a> &nbsp;|&nbsp;
-<a href="ARCHITECTURE.md">Architecture</a> &nbsp;|&nbsp;
-<a href="docs/AI_USAGE.md">AI usage log</a>
+<a href="ARCHITECTURE.md">Architecture</a>
 </p>
 
 ![Twiggy's home screen: Genie asks what you are craving](docs/images/home.webp)
@@ -316,4 +315,3 @@ Every request and conversation is in [latest.md](backend/evals/results/latest.md
 
 - [ARCHITECTURE.md](ARCHITECTURE.md): diagrams, database tables, security and trade-offs
 - [docs/DECISIONS.md](docs/DECISIONS.md): every decision, with the reason
-- [docs/AI_USAGE.md](docs/AI_USAGE.md): where AI helped and what was checked by hand
