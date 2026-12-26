@@ -356,6 +356,30 @@
     transform: scaleX(1);
   }
 }
+/* The Privacy and Terms pages. Styled here, so their text stays easy to read and change. */
+.legal-text {
+  & p,
+  & li {
+    max-width: 68ch;
+    line-height: 1.7;
+    color: rgb(245 245 247 / 0.86);
+  }
+  & ul {
+    display: grid;
+    gap: 0.6rem;
+    padding-left: 1.2rem;
+    list-style: disc;
+  }
+  & li::marker {
+    color: var(--color-warm);
+  }
+  & a {
+    font-weight: 600;
+    color: var(--color-warm);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
 /* Only keyboard users need it, so it hides above the page until it has the focus. */
 .skip-link {
   position: fixed;
