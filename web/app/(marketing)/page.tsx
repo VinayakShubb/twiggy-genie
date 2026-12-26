@@ -12,11 +12,17 @@ import { VoiceShowcase } from "@/components/marketing/VoiceShowcase";
 import { MOODS } from "@/lib/moods";
 import { buildMetadata } from "@/lib/site";
 
-export const metadata = buildMetadata(
-  "Twiggy: tell Genie what you feel like eating",
-  "Say what you feel like, in your own words. Genie finds dishes that fit your taste, diet and budget, and orders once you say yes.",
-  "/",
-);
+const TITLE = "Twiggy: tell Genie what you feel like eating";
+
+export const metadata = {
+  ...buildMetadata(
+    TITLE,
+    "Say what you feel like, in your own words. Genie finds dishes that fit your taste, diet and budget, and orders once you say yes.",
+    "/",
+  ),
+  // The name is already in this title, so the layout must not add it again.
+  title: { absolute: TITLE },
+};
 
 /** The home page of the public site. People who are logged in see it too, with a button that takes them back to Genie. */
 export default function LandingPage() {

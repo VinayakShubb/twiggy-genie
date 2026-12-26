@@ -59,7 +59,7 @@ export function SafetyPromise() {
                   </div>
                   <div className="p-3 sm:p-4">
                     <p className="font-semibold">{name}</p>
-                    <p className={`text-[15px] ${isBlocked ? "text-alert" : "text-fresh"}`}>{isBlocked ? `Has ${found.join(", ").toLowerCase()}` : "Good for you"}</p>
+                    <p className={`text-[15px] ${isBlocked ? "text-alert" : "text-fresh"}`}>{isBlocked ? `Has ${found.join(", ").toLowerCase()}` : "OK for you"}</p>
                   </div>
                 </li>
               );

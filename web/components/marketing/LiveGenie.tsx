@@ -21,7 +21,7 @@ export function LiveGenie({ mood, feeling, className = "", isUrgent = false }: P
       {isVisible ? (
         <Genie mood={mood} feeling={feeling} className="size-full" />
       ) : (
-        <Image src={mood.body} alt="" width={900} height={810} unoptimized loading={isUrgent ? "eager" : "lazy"} fetchPriority={isUrgent ? "high" : "auto"} className="size-full" />
+        <Image src={mood.body} alt="" width={900} height={810} unoptimized loading={isUrgent ? "eager" : "lazy"} fetchPriority={isUrgent ? "high" : "auto"} className="h-auto w-full" />
       )}
     </div>
   );

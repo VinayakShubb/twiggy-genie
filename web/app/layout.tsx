@@ -12,7 +12,8 @@ const hanken = Hanken_Grotesk({ subsets: ["latin", "latin-ext"], variable: "--fo
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Twiggy",
+  // Public pages add their own title in front, such as "About us | Twiggy".
+  title: { default: "Twiggy", template: "%s | Twiggy" },
   description: "Tell Genie what you feel like eating. It finds dishes that fit your budget, diet and allergies.",
   icons: { icon: "/logo.png" },
 };
