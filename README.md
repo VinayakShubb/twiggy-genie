@@ -234,7 +234,7 @@ The website passes `/api`, `/mcp` and `/health` on to the backend at `http://loc
 |---|---|
 | `web/app` | One file per screen |
 | `web/components` | The parts the screens share, such as the cart and the dish card |
-| `web/components/marketing` | The public pages: landing, About, Contact, log in, Privacy and Terms. The support address and other facts are in `web/lib/site.ts` |
+| `web/components/marketing` | The public pages: landing, About, Contact, log in, Privacy and Terms. Their scroll animations start in `web/lib/scroll.ts`. The support address and other facts are in `web/lib/site.ts` |
 | `web/lib` | Calls to the backend, the login, the cart, the chat stream and the data types |
 | `web/public/dishes`, `web/public/restaurants` | Pictures of the food and the restaurants, because the dataset has none |
 
